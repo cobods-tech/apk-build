@@ -50,7 +50,7 @@ textarea.cd{overflow:hidden}
 .bh b{font-size:12px;color:var(--sub);flex:1;font-weight:500}
 .bh button{width:32px;height:30px;border-radius:9px;background:rgba(127,127,127,.14);font-size:13px}
 .row{display:grid;grid-template-columns:1.35fr 1fr .8fr;gap:6px;margin-bottom:6px}
-.row.ga{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 44px 44px}.row.ga .pill{height:auto;min-height:36px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:7px 10px}
+.row.ga{display:flex;flex-wrap:nowrap;gap:3px;align-items:center}.row.ga .pill.pa{flex:0 0 40%;min-width:0}.row.ga .ga-btn{flex:1 1 0;width:auto;min-width:0}.row.ga .pill{height:auto;min-height:36px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:7px 10px}
 .go{height:32px;border-radius:99px;background:var(--ac);color:#fff;font-size:11px;padding:0 2px}
 .ping{font-size:12px;font-weight:600;padding:5px 11px;border-radius:99px;background:rgba(127,127,127,.14)}
 .pill{height:32px;border-radius:99px;background:var(--pill);display:grid;place-items:center;padding:0 8px;font-size:14px;white-space:nowrap;overflow:hidden;cursor:pointer;transition:transform .12s}
@@ -115,7 +115,7 @@ mark{background:#fde68a;color:#1f2937;border-radius:3px}.em{color:var(--sub);pad
 /* Quiet surfaces and clear, persistent edit actions */
 :root{--bg:#f2f5f6;--ac:#266d74;--sh:0 2px 10px #19343e0c}.hd{gap:8px;padding-top:10px;padding-bottom:8px}.hd h1{font-size:27px}.blk,.card,.th,.li2{border:1px solid var(--ln);border-radius:17px}.blk{padding:12px;margin-bottom:10px}.meta input{border:1px solid var(--ln);min-width:0}.edit #st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ur button{box-shadow:none;border:1px solid var(--ln)}.edit .body{padding-bottom:120px}.edit .t{min-height:2.6em}.bh button{width:auto;min-width:32px;padding-inline:5px}.eb#eb{touch-action:manipulation}.sh{border-radius:20px 20px 0 0}.sh h4{font-weight:700;color:var(--tx);font-size:16px}
 #vN.edit #tw,#vN.edit #tw.l{display:flex;position:fixed;top:auto;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);align-items:center;gap:5px;padding:5px;border:1px solid var(--ln);border-radius:16px;background:var(--card);box-shadow:0 4px 18px #152b3426}#tw>#addDirect,#tw>#th,#tw>#fsb{display:flex;align-items:center;justify-content:center;position:static;width:auto;height:42px;min-width:0;padding:0 11px;border-radius:12px;white-space:nowrap;touch-action:manipulation;font-weight:600;box-shadow:none}#addDirect{background:var(--ac);color:white}#tw>#th,#tw>#fsb{background:var(--pill);color:var(--tx)}#tw.open .tp,#tw.l.open .tp{width:min(330px,calc(100vw - 30px));top:auto;right:auto;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--ln)}.tp button{font-size:12px}.insert-group{margin:10px 0 6px;color:var(--sub);font-size:12px;font-weight:700}.insert-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}.insert-tile{text-align:left;border:1px solid var(--ln);border-radius:12px;padding:9px 10px;min-height:55px;background:var(--bg)}.insert-tile strong,.insert-tile small{display:block;line-height:1.45}.insert-tile small{color:var(--sub);font-size:11px}
-.airport-label{font-size:15px;color:var(--tx)}.airport-item{padding:10px 0;border-top:1px solid var(--ln)}.airport-item:last-child{padding-bottom:0}.airport-item .row{align-items:center}.airport-item .go{min-height:36px;border-radius:11px}.airport-item .pill{border-radius:10px}.quota{border-radius:12px;padding:9px 11px;font-size:12px;background:var(--pill);color:var(--tx);--bar:currentColor}.quota-head,.quota-meta{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}.quota-number{font-weight:700;font-variant-numeric:tabular-nums}.quota-track{background:rgba(110,110,110,.22);height:5px;margin:7px 0;border-radius:10px;overflow:hidden}.quota-track i{background:var(--bar);height:100%;display:block;border-radius:inherit}.quota-total{font-size:11px;opacity:.88}.quota-good{background:#e0f2e7;color:#235b42;--bar:#4e986b}.quota-warn{background:#f9ebcc;color:#714d17;--bar:#be882b}.quota-danger{background:#f5e0df;color:#783e40;--bar:#b96b70}.quota-full{background:#e6e9ec;color:#4b535c;--bar:#818c95}
+.airport-label{font-size:15px;color:var(--tx)}.airport-item{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:10px}.airport-item:last-child{margin-bottom:0}.airport-item .row{align-items:center}.airport-item .go{min-height:36px;border-radius:11px}.airport-item .pill{border-radius:10px}.quota{border-radius:12px;padding:9px 11px;font-size:12px;background:var(--pill);color:var(--tx);--bar:currentColor}.quota-head,.quota-meta{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}.quota-number{font-weight:700;font-variant-numeric:tabular-nums}.quota-track{background:rgba(110,110,110,.22);height:5px;margin:7px 0;border-radius:10px;overflow:hidden}.quota-track i{background:var(--bar);height:100%;display:block;border-radius:inherit}.quota-total{font-size:11px;opacity:.88}.quota-good{background:#e0f2e7;color:#235b42;--bar:#4e986b}.quota-warn{background:#f9ebcc;color:#714d17;--bar:#be882b}.quota-danger{background:#f5e0df;color:#783e40;--bar:#b96b70}.quota-full{background:#e6e9ec;color:#4b535c;--bar:#818c95}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1416;--ac:#347f85}.quota-good{background:#223c2e;color:#c5ead0}.quota-warn{background:#44371e;color:#f7db9b}.quota-danger{background:#462e32;color:#f5c3c6}.quota-full{background:#333940;color:#d8dfe6}}
 .airport-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.airport-hint{color:var(--sub);font-size:12px}.airport-batch{flex:none;min-height:40px;padding:0 14px;border-radius:12px}
 .air-stop{background:#875551}.air-stats{font-size:12px;text-decoration:underline;padding:4px 0;min-height:30px}.quota-track.air-track{width:100%;height:12px;display:block;cursor:pointer}.air-chart{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;height:120px;border-bottom:1px solid var(--ln)}.air-chart button{height:100%;display:flex;align-items:flex-end}.air-chart i{display:block;width:100%;background:var(--ac);border-radius:2px 2px 0 0}.air-chart .missing{background:var(--sub);opacity:.35}
@@ -232,20 +232,24 @@ mark{background:#fde68a;color:#1f2937;border-radius:3px}.em{color:var(--sub);pad
 :root[data-theme="dark"][data-pill="lilac"]{--pl-bg:#2e2746;--pill:#2e2746;--pl-tx:#e2d9f7;--pl-bd:#443a63;--pw-bg:#352c4f;--pw-tx:#c9b6f5;--pw-bd:#4c3f70;--lg-bg:#211c31;--lg-tx:#c3b6dc;--lg-bd:#382f4c;--cb1:linear-gradient(135deg,#8a76cc,#7360b8);--cb1sh:rgba(138,118,204,.26);--cb2:rgba(138,118,204,.20);--cb2tx:#c9b6f5;--cb2bd:rgba(138,118,204,.34)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"])[data-pill="grey"]{--pl-bg:#2a333a;--pill:#2a333a;--pl-tx:#dfe7ec;--pl-bd:#3c4952;--pw-bg:#2f3a42;--pw-tx:#cfdae1;--pw-bd:#434f58;--lg-bg:#1d2429;--lg-tx:#aab9c1;--lg-bd:#2f3b43;--cb1:linear-gradient(135deg,#7a8b96,#65757f);--cb1sh:rgba(140,158,168,.22);--cb2:rgba(140,158,168,.20);--cb2tx:#cfdae1;--cb2bd:rgba(140,158,168,.34)}}
 :root[data-theme="dark"][data-pill="grey"]{--pl-bg:#2a333a;--pill:#2a333a;--pl-tx:#dfe7ec;--pl-bd:#3c4952;--pw-bg:#2f3a42;--pw-tx:#cfdae1;--pw-bd:#434f58;--lg-bg:#1d2429;--lg-tx:#aab9c1;--lg-bd:#2f3b43;--cb1:linear-gradient(135deg,#7a8b96,#65757f);--cb1sh:rgba(140,158,168,.22);--cb2:rgba(140,158,168,.20);--cb2tx:#cfdae1;--cb2bd:rgba(140,158,168,.34)}
-.row.ga{grid-template-columns:minmax(0,1fr) 28px minmax(0,1.06fr) 40px 40px;gap:3px;align-items:center}
+.row.ga{display:flex;flex-wrap:nowrap;gap:3px;align-items:center;margin-bottom:4px}
 .row .pill{background:var(--pl-bg);color:var(--pl-tx);border:1px solid var(--pl-bd)}
 .row .pill.e{color:var(--sub)}
-.row.ga .pill{height:30px;min-height:30px;max-height:30px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:0 8px;box-shadow:none}
+.row.ga .pill{height:30px;min-height:30px;max-height:30px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:0 9px;box-shadow:none}
 .row.ga .pill.pa{display:block;line-height:28px;font-weight:600;letter-spacing:.1px}
-.row.ga .pwbtn{display:grid;place-items:center;justify-items:center;width:28px;min-width:28px;padding:0;font-size:13px;font-weight:700;letter-spacing:0;text-align:center;background:var(--pw-bg);color:var(--pw-tx);border:1px solid var(--pw-bd)}
-.row.ga .pwbtn:disabled{opacity:.55}
-.plog{display:block;height:30px;min-height:30px;max-height:30px;border-radius:99px;padding:0 4px;background:var(--lg-bg);color:var(--lg-tx);border:1px solid var(--lg-bd);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:8.5px;font-weight:600;line-height:28px;letter-spacing:-.35px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;box-shadow:none;transition:transform .12s}
-.plog:active{transform:scale(.96)}
-.row.ga .go{height:30px;min-height:30px;max-height:30px;border-radius:99px;font-size:10px;font-weight:650;padding:0 1px;letter-spacing:0}
-.row.ga .go.login{background:var(--cb1)!important;color:#fff!important;border:1px solid transparent!important;box-shadow:0 2px 8px var(--cb1sh)!important}
-.row.ga .go.auth{background:var(--cb2)!important;color:var(--cb2tx)!important;border:1px solid var(--cb2bd)!important;box-shadow:none!important}
+.row.ga .ga-btn{height:30px;min-height:30px;max-height:30px;border-radius:99px;font-size:10.5px;font-weight:650;padding:0;display:grid;place-items:center;cursor:pointer;transition:transform .12s;letter-spacing:0;white-space:nowrap}
+.row.ga .ga-btn:active{transform:scale(.95)}
+.row.ga .ga-btn:disabled{opacity:.5;cursor:default}
+.row.ga .ga-btn.pw{background:var(--pw-bg);color:var(--pw-tx);border:1px solid var(--pw-bd)}
+.row.ga .ga-btn.lg{background:var(--lg-bg);color:var(--lg-tx);border:1px solid var(--lg-bd)}
+.row.ga .ga-btn.lg.has{color:var(--ac);border-color:var(--btn-soft-bd);font-weight:700}
+.row.ga .ga-btn.login{background:var(--cb1)!important;color:#fff!important;border:1px solid transparent!important;box-shadow:0 2px 6px var(--cb1sh)!important}.row.ga .ga-btn.lg2{background:var(--ac)!important;color:#fff!important;border:1px solid transparent!important}
+.row.ga .ga-btn.auth{background:var(--cb2)!important;color:var(--cb2tx)!important;border:1px solid var(--cb2bd)!important;box-shadow:none!important}
+.ov.center{align-items:center;justify-content:center;padding:20px}
+.ov.center .sh{width:min(360px,100%);border-radius:22px;padding:18px 18px 16px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.nf-log-box{background:#181C24;color:#E6EDF3;border:1px solid #2A3342;border-radius:14px;padding:14px 16px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;margin-bottom:12px;user-select:text}.nf-log-box .lc{color:#7DD3FC}.nf-log-box .lm{color:#94A3B8}.nf-log-box .lg{color:#4ADE80}.nf-log-box .lr{color:#F87171}
 .minirow .miniaction{background:var(--cb1)!important;color:#fff!important}
-@media(max-width:370px){.row.ga{grid-template-columns:minmax(0,1fr) 26px minmax(0,1.08fr) 36px 36px;gap:3px}.row.ga .pwbtn{width:26px;min-width:26px;font-size:12px}.row.ga .go{font-size:9.5px}.plog{font-size:7.5px;letter-spacing:-.3px;padding:0 3px}.row.ga .pill{font-size:11.5px;padding:0 6px}}
+@media(max-width:370px){.row.ga{gap:2px}.row.ga .ga-btn{font-size:9px}.row.ga .pill{font-size:11px;padding:0 6px}}
 
 </style></head><body>
 <div id="vL">
@@ -264,7 +268,7 @@ mark{background:#fde68a;color:#1f2937;border-radius:3px}.em{color:var(--sub);pad
   <button class="eb" id="eb" aria-label="编辑笔记"><i></i><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></span></button>
   <button class="eb" id="db" hidden><span>完成</span></button>
  </div>
- <div id="ttl"></div><div class="meta" id="meta"></div><div class="body" id="body"></div><aside class="air-log" id="airLog" hidden><button type="button" id="airToggle" aria-expanded="false" aria-controls="airDetails"></button><div id="airDetails" hidden><div id="airLines"></div><button type="button" id="airReveal" hidden>显示完整订阅链接</button><div id="airUrl" hidden></div></div></aside><div id="webFab" hidden></div>
+ <div id="ttl"></div><div class="meta" id="meta"></div><div class="body" id="body"></div><aside class="air-log" id="nfLiveBox" hidden style="z-index:22;height:auto;max-height:36px;padding:7px 12px;background:rgba(12,17,20,.94);border:1px solid rgba(134,239,172,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:max-height .2s"></aside><aside class="air-log" id="airLog" hidden><button type="button" id="airToggle" aria-expanded="false" aria-controls="airDetails"></button><div id="airDetails" hidden><div id="airLines"></div><button type="button" id="airReveal" hidden>显示完整订阅链接</button><div id="airUrl" hidden></div></div></aside><div id="webFab" hidden></div>
  <div id="tw" aria-label="编辑工具"><button type="button" id="addDirect">＋ 添加</button><button type="button" id="th" aria-expanded="false" aria-controls="tb">Aa 格式</button><button type="button" id="fsb" aria-label="全屏编辑">全屏</button><div class="tp" id="tb"><button data-a="b">加粗</button><button data-a="sz">字号</button><button data-a="fc">字色</button><button data-a="hl">底色</button><button data-a="ln">链接</button></div></div>
 </div>
 <div id="vS" hidden><div class="hd"><button class="ib" id="sb">←</button><input class="fld" id="si" placeholder="搜索所有文字，例如 @ 或账号"></div><div id="sr" style="padding:4px 16px 60px"></div></div>
@@ -288,8 +292,140 @@ function pingPill(){const p=h('button',{class:'ping',type:'button','aria-label':
 function logAction(a,action){S.logs=S.logs||[];S.logs.unshift({a,action,t:Date.now()});if(S.logs.length>500)S.logs.length=500;save()}
 const pad2=n=>String(n).padStart(2,'0');
 function fmtLogTime(t){const d=new Date(t);return pad2(d.getMonth()+1)+'/'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds())}
-function credLogText(r){return r&&r.log&&Number.isFinite(r.log.ts)?fmtLogTime(r.log.ts)+' '+r.log.s:'--/-- --:--:-- 未记录'}
-function paintCredLog(r){if(!r||!r.id)return;document.querySelectorAll('.plog').forEach(el=>{if(el.dataset.lk===r.id){const t=credLogText(r);el.textContent=t;el.title=t}})}
+function fmtZhSec(t){const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日'+d.getHours()+'时'+pad2(d.getMinutes())+'分'+pad2(d.getSeconds())+'秒'}
+function credLogText(r){if(!r||!r.log||!Number.isFinite(r.log.ts))return '未记录';const d=new Date(r.log.ts);return pad2(d.getMonth()+1)+'/'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())+' '+r.log.s}
+function nfDetailText(r){
+  const lines=[];
+  if(r&&r.log&&Number.isFinite(r.log.ts)){
+    const st=String(r.log.s||'').replace(/^登录/,'');
+    lines.push(fmtZhSec(r.log.ts)+'登录  '+(st||'成功'));
+  }else{
+    lines.push('暂无登录记录');
+  }
+  const nf=r&&r.nfDetail;
+  if(nf){
+    lines.push('到期时间:'+(nf.expiry||'未知'));
+    const labels=['A','B','C','D','E'];
+    (nf.profiles||[]).slice(0,5).forEach((p,idx)=>{
+      const tag=labels[idx]||String(idx+1);
+      const info=p.summary||(p.lastDate?(p.lastDate+'('+(p.count>5?'5+':p.count)+'次)'):'无记录');
+      lines.push((p.name||tag)+'观影记录:'+info);
+    });
+  }else{
+    lines.push('到期时间:待自动获取');
+    lines.push('观影记录:点登录后后台拟人采集显示');
+  }
+  return lines.join('\n');
+}
+
+function nfDetailHtml(r){
+  const e=(s)=>esc(String(s==null?'':s));
+  const col=(s)=>{s=String(s||'');if(/失败|未识别|超限|超时|异常|错误|不可达|未找到|过期/.test(s))return'lr';if(/成功|正常|已完成|已更新|已复制|已保存|通过/.test(s))return'lg';return'lm';};
+  const sp=(s,c)=>'<span class="'+c+'">'+e(s)+'</span>';
+  const lines=[];
+  if(r&&r.log&&Number.isFinite(r.log.ts)){
+    const st=String(r.log.s||'').replace(/^登录/,'')||'成功';
+    lines.push(sp(fmtZhSec(r.log.ts),'lc')+' 登录 '+sp(st,col(st)));
+  }else{
+    lines.push(sp('暂无登录记录','lm'));
+  }
+  const nf=r&&r.nfDetail;
+  if(nf){
+    const ex=String(nf.expiry||'未知');
+    lines.push('到期时间 '+sp(ex,/未知|待自动/.test(ex)?'lm':'lg'));
+    const labels=['A','B','C','D','E'];
+    (nf.profiles||[]).slice(0,5).forEach((p,idx)=>{
+      const tag=labels[idx]||String(idx+1);
+      const info=p.summary||(p.lastDate?(p.lastDate+'('+(p.count>5?'5+':p.count)+'次)'):'无记录');
+      lines.push(sp(tag,'lc')+' 观影记录 '+sp(info,col(info)));
+    });
+  }else{
+    lines.push('到期时间 '+sp('待自动获取','lm'));
+    lines.push('观影记录 '+sp('点登录后后台拟人采集显示','lm'));
+  }
+  return lines.join('\n');
+}
+window.__nfLogs=[];
+window.__nfBoxOpen=false;
+$('#nfLiveBox').onclick=function(){
+  window.__nfBoxOpen=!window.__nfBoxOpen;
+  const b=this;
+  if(window.__nfBoxOpen){
+    b.style.whiteSpace='pre-wrap';
+    b.style.maxHeight='215px';
+    b.style.overflowY='auto';
+    b.textContent=window.__nfLogs.slice(-10).join('\n')||'暂无采集日志';
+    b.scrollTop=b.scrollHeight;
+  }else{
+    b.style.whiteSpace='nowrap';
+    b.style.maxHeight='36px';
+    b.style.overflowY='hidden';
+    b.textContent=window.__nfLogs[window.__nfLogs.length-1]||'';
+  }
+};
+window.nfStatusLog=function(text,isErr,logsArr){
+  const box=$('#nfLiveBox');
+  if(!box)return;
+  var _vN=document.getElementById('vN');
+  var _isNf=_vN&&!_vN.hidden&&cur&&Array.isArray(cur.blocks)&&cur.blocks.some(function(b){return b&&b.t==='cred'&&String(b.site||'').toLowerCase()==='netflix';});
+  if(!_isNf){box.hidden=true;return;}
+  if(Array.isArray(logsArr)&&logsArr.length){
+    window.__nfLogs=logsArr.slice(-40);
+  }else if(text&&window.__nfLogs[window.__nfLogs.length-1]!==text){
+    window.__nfLogs.push(text);
+    if(window.__nfLogs.length>40)window.__nfLogs.shift();
+  }
+  box.hidden=false;
+  box.classList.toggle('air-error',!!isErr);
+  if(window.__nfBoxOpen){
+    box.textContent=window.__nfLogs.slice(-10).join('\n');
+    box.scrollTop=box.scrollHeight;
+  }else{
+    box.textContent=text||(window.__nfLogs[window.__nfLogs.length-1]||'');
+  }
+};
+window.nfDetailResult=window.nfDetailResult||function(account,payload){
+  try{
+    const data=typeof payload==='string'?JSON.parse(payload):payload;
+    for(const n of S.notes)for(const b of n.blocks||[])if(b.t==='cred')for(const r of b.rows||[]){
+      if(String(r.a||'')===String(account||'')){
+        if(data.status)r.log={ts:data.ts||Date.now(),s:data.status};
+        if(data.detail)r.nfDetail=data.detail;
+        save();
+        if(cur&&mode==='read'&&!$('#vN').hidden){const y=scrollY;renderNote();scrollTo(0,y)}
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+};
+function showNfLogSheet(r){
+  const txt=nfDetailText(r);
+  const box=h('div',{class:'nf-log-box'});
+  box.innerHTML=nfDetailHtml(r);
+  modal(
+    h('h4',{},(r.a||'账号')+' · 详细日志'),
+    box,
+    h('button',{class:'btn',onclick:()=>{copy(txt,'日志')}},'复制完整日志'),
+    h('button',{class:'li',style:'text-align:center;border:0;padding-bottom:4px',onclick:close},'关闭')
+  );
+}
+window.netflixDetailResult=function(account,payload){
+  try{
+    const data=typeof payload==='string'?JSON.parse(payload):payload;
+    for(const n of S.notes)for(const b of n.blocks||[])if(b.t==='cred')for(const r of b.rows||[]){
+      if(String(r.a||'')===String(account||'')){
+        r.nfDetail=data;save();
+        if(cur&&mode==='read'&&!$('#vN').hidden){const y=scrollY;renderNote();scrollTo(0,y)}
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+};
+function nfSyncCache(){try{let changed=false;for(const n of S.notes)for(const b of n.blocks||[])if(b.t==='cred')for(const r of b.rows||[]){if(!r.a)continue;const raw=localStorage.getItem('nf_sync_'+encodeURIComponent(r.a));if(!raw)continue;let obj=null;try{obj=JSON.parse(raw)}catch(e){obj=null}if(!obj||!obj.ts||(r.nfSyncTs&&obj.ts<=r.nfSyncTs))continue;r.nfSyncTs=obj.ts;if(obj.status)r.log={ts:obj.ts,s:obj.status};if(obj.detail)r.nfDetail=obj.detail;changed=true}if(changed){save();if(cur&&mode==='read'&&!$('#vN').hidden){const y=scrollY;renderNote();scrollTo(0,y)}}return changed}catch(e){return false}}
+window.nfSyncCache=nfSyncCache;
+function paintCredLog(r){if(!r||!r.id)return;document.querySelectorAll('.ga-btn.lg').forEach(el=>{if(el.dataset.lk===r.id){const t=credLogText(r);el.classList.add('has');el.title=t}})}
 function setCredLog(r,s){if(!r)return 0;r.id=r.id||uid();r.log={ts:Date.now(),s:String(s||'')};save();paintCredLog(r);return r.log.ts}
 function credDetect(r,kind,seed){if(!r)return;const t0=performance.now();let ac=null;try{ac=window.AbortController?new AbortController():null}catch(e){ac=null}const to=setTimeout(()=>{try{ac&&ac.abort()}catch(e){}},9000);const fin=x=>{clearTimeout(to);if(!r.log||r.log.ts!==seed)return;setCredLog(r,x)};fetch('https://www.netflix.com/favicon.ico',{mode:'no-cors',cache:'no-store',signal:ac?ac.signal:undefined}).then(()=>{const ms=performance.now()-t0;fin(ms<2600?kind+'成功':'需验证')}).catch(()=>fin(kind+'失败'))}
 function syncLogByPing(ms){if(!cur||!cur.blocks)return;let hit=null;for(const b of cur.blocks)if(b.t==='cred')for(const r of b.rows||[])if(r.log&&Number.isFinite(r.log.ts)&&(!hit||r.log.ts>hit.log.ts))hit=r;if(!hit)return;const st=String(hit.log.s||'');if(/中$/.test(st)&&Date.now()-hit.log.ts<10000)return;const verb=/^认证/.test(st)?'认证':'登录';setCredLog(hit,ms==null?verb+'失败':ms>3500?'需验证':verb+'成功')}
@@ -302,13 +438,14 @@ const txt=s=>{const d=document.createElement('div');d.innerHTML=s;return d.textC
 const fixA=a=>{a.target='_blank';a.rel='noopener noreferrer'};
 function clean(s){const d=document.createElement('template');d.innerHTML=s;d.content.querySelectorAll('script,iframe,object,embed').forEach(x=>x.remove());d.content.querySelectorAll('*').forEach(x=>[...x.attributes].forEach(a=>{if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))x.removeAttribute(a.name)}));return d.innerHTML}
 function md(s){s=esc(s).replace(/^### (.*)$/gm,'<h4>$1</h4>').replace(/^## (.*)$/gm,'<h3>$1</h3>').replace(/^# (.*)$/gm,'<h2>$1</h2>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>').replace(/\[(.+?)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/^[-*] (.*)$/gm,'<li>$1</li>').replace(/<\/li>\n<li>/g,'</li><li>').replace(/(<li>.*?<\/li>)+/g,m=>'<ul>'+m+'</ul>').replace(/(<\/h[234]>|<\/ul>)\n/g,'$1');return s}
-function cut(s,k){s=s||'';if(k==='p')return s;if(k==='a'&&s.includes('@')){const i=s.indexOf('@'),l=s.slice(0,i),d=s.slice(i+1),domain=d.split('.')[0];return l.slice(0,6)+(l.length>6?'…':'')+'@'+domain+(d.includes('.')?'.…':'')}return s.length>12?s.slice(0,12)+'…':s}
+function cut(s,k){s=s||'';if(k==='p')return s;if(k==='a'&&s.includes('@')){const i=s.indexOf('@'),l=s.slice(0,i),d=s.slice(i+1),domain=d.split('.')[0];return l.slice(0,6)+(l.length>6?'……':'')+'@'+domain+(d.includes('.')?'.…':'')}return s.length>12?s.slice(0,12)+'…':s}
 function parse(t){return t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s*-{3,}\s*|\s+/).filter(Boolean);return{a:p[0]||'',p:p[1]||'',n:p.slice(2).join(' '),c:['','','']}}).filter(r=>r.a)}
 function copy(v,lab,el){const ok=()=>{toast('已复制'+(lab||''));if(el)mark(el)};function fb(){const t=h('textarea',{style:'position:fixed;opacity:0'});t.value=v;document.body.append(t);t.select();try{document.execCommand('copy');ok()}catch(e){toast('复制失败')}t.remove()}if(window.App){App.copy(v);ok()}else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(ok,fb);else fb()}
 function press(el,ms,long,tap){let t,f,m,x,y;const c=()=>clearTimeout(t);el.onpointerdown=e=>{f=m=0;x=e.clientX;y=e.clientY;t=setTimeout(()=>{f=1;navigator.vibrate&&navigator.vibrate(15);long()},ms)};el.onpointermove=e=>{if(Math.abs(e.clientX-x)+Math.abs(e.clientY-y)>10){m=1;c()}};el.onpointerup=()=>{c();if(!f&&!m&&tap)tap()};el.onpointercancel=el.onpointerleave=c;el.oncontextmenu=e=>e.preventDefault()}
 /* sheets */
-function sheet(...c){$('#sh').replaceChildren(...c);$('#ov').classList.add('on')}
-const close=()=>$('#ov').classList.remove('on');
+function sheet(...c){$('#ov').classList.remove('center');$('#sh').replaceChildren(...c);$('#ov').classList.add('on')}
+function modal(...c){$('#ov').classList.add('center');$('#sh').replaceChildren(...c);$('#ov').classList.add('on')}
+const close=()=>{$('#ov').classList.remove('on','center')};
 $('#ov').onclick=e=>{if(e.target.id==='ov')close()};
 function pickColor(t,pal,cb,none){sheet(h('h4',{},t),h('div',{class:'sw'},...pal.map(c=>h('button',{style:'background:'+c,onclick:()=>{close();cb(c)}})),h('input',{type:'color',onchange:e=>{close();cb(e.target.value)}})),none?h('button',{class:'li',onclick:()=>{close();cb('')}},none):'')}
 /* list */
@@ -337,7 +474,7 @@ function renderList(){const st=S.set,k=st.sort[0],d=st.sort[1]==='+'?1:-1,tm=n=>
   const c=st.view[0]==='g'?h('div',{class:'cd2'},h('div',{class:'th'+(n.color?' c':''),style:bgs},preview(n)),h('div',{class:'nm'},badge,nm),h('div',{class:'dt'},dt)):st.view==='list'?h('div',{class:'li2'+(n.color?' c':''),style:bgs},h('b',{},badge,nm),h('span',{class:'dt'},dt),h('p',{},pv),tg?h('div',{class:'tg'},tg):''):h('div',{class:'sl'},h('b',{},badge,nm),h('span',{class:'dt'},dt));
   press(c,550,()=>cardMenu(n),()=>openNote(n));g.append(c)});
  if(!L.length)g.append(h('p',{class:'em'},S.notes.length?'当前筛选下没有笔记':'还没有笔记，点右下角 ＋ 新建'))}
-function preview(n){const c=n.blocks.find(b=>b.t==='cred'&&b.rows&&b.rows.length);if(!c)return plain(n)||'空白笔记';const nf=c.site==='netflix';const mini=(text,col,action)=>h('span',{class:'minipill'+(action?' miniaction':''),style:col?'background:'+col+';color:#1f2937':''},text);return h('div',{style:'background:'+(c.blockBg||'var(--card)')+';border-radius:12px;padding:5px'},...c.rows.slice(0,6).map(r=>h('div',{class:'minirow'},mini(cut(r.a,'a')||'账户',(r.c||[])[0]||c.bg),mini(r.p?'••••••':'密码',(r.c||[])[1]||c.bg),mini(nf?'登录':'备注','',true),mini(nf?'认证':'','',true))))}
+function preview(n){const c=n.blocks.find(b=>b.t==='cred'&&b.rows&&b.rows.length);if(!c)return plain(n)||'空白笔记';const nf=c.site==='netflix';const mini=(text,col,action)=>h('span',{class:'minipill'+(action?' miniaction':''),style:col?'background:'+col+';color:#1f2937':''},text);return h('div',{style:'background:'+(c.blockBg||'var(--card)')+';border-radius:12px;padding:5px'},...c.rows.slice(0,6).map(r=>h('div',{class:'minirow'},mini(cut(r.a,'a')||'账户',(r.c||[])[0]||c.bg),mini(r.p?'••••••':'密码',(r.c||[])[1]||c.bg),mini(nf?'抓取':'备注','',true),mini(nf?'认证':'','',true))))}
 function hits(v){const o=[],m=s=>s.toLowerCase().includes(v);S.notes.forEach(n=>{const s=[n.title,n.cat,...n.tags].join(' ');if(m(s))o.push({n,s});n.blocks.forEach(b=>{if(b.t==='cred')b.rows.forEach((r,ri)=>{const s=[r.a,r.p,r.n].join('  ');if(m(s))o.push({n,b,ri,s})});else{const s=b.t==='p'?txt(b.html):b.text;if(m(s))o.push({n,b,s})}})});return o.slice(0,200)}
 function doS(){const v=$('#si').value.trim().toLowerCase(),r=$('#sr');if(!v){r.replaceChildren(h('p',{class:'em'},'输入文字，搜索所有笔记里的内容'));return}
  const o=hits(v);r.replaceChildren(...(o.length?o.map(x=>{const s=x.s,i=s.toLowerCase().indexOf(v),a=Math.max(0,i-12);return h('div',{class:'hit',onclick:()=>go(x)},h('b',{},x.n.title||'无标题'),h('div',{},(a?'…':'')+s.slice(a,i),h('mark',{},s.slice(i,i+v.length)),s.slice(i+v.length,i+v.length+36)))}):[h('p',{class:'em'},'没有找到相关内容')]))}
@@ -392,16 +529,17 @@ $('#mb').onclick=()=>{const m=$('#topMenu');if(!m.hidden)return menuClose();cons
   h('div',{class:'tm-sec',style:'border-top:1px solid var(--ln);padding-top:6px'},
    h('button',{type:'button',class:'tm-act',onclick:appearanceSheet},'外观与首页背景',h('span',{style:'color:var(--sub);font-size:12px'},'›')),
    ...(hasAir?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();allMoneyDialog()}},'全部机场本期金额',h('span',{style:'color:var(--sub);font-size:12px'},'¥'))]:[]),
+   ...(hasAir?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();nb3Sheet()}},'机场自动抓取 · 每小时统计',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
    h('button',{type:'button',class:'tm-act',onclick:backupMenu},'备份与恢复',h('span',{style:'color:var(--sub);font-size:12px'},'›')),
    ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();showLog()}},'登录日志',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
-   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'v7 · 2026-12-10')
+   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.0 · 2026-12-11')
   )
  );m.hidden=false;$('#mb').setAttribute('aria-expanded','true')};
 document.addEventListener('click',e=>{if(!$('#topMenu').hidden&&!e.target.closest('#mb,#topMenu'))menuClose()});
 window.notesImportJson=function(text){if(typeof text!=='string'){toast('无法读取 JSON 文件');return}let data;try{data=JSON.parse(text.replace(/^\uFEFF/,''));if(!data||!Array.isArray(data.notes)||!data.notes.every(n=>n&&typeof n.id==='string'&&typeof n.title==='string'&&Array.isArray(n.tags)&&Array.isArray(n.blocks)&&n.blocks.every(b=>b&&typeof b.id==='string'&&['p','md','code','cred'].includes(b.t)&&(b.t!=='cred'||Array.isArray(b.rows)&&b.rows.every(r=>r&&Array.isArray(r.c))))))throw 0}catch(e){toast('不是有效的笔记 JSON 备份');return}sheet(h('h4',{},'导入 '+data.notes.length+' 篇笔记？'),h('p',{},'确认后将替换本机现有笔记，建议先导出备份。'),h('button',{class:'btn',onclick:()=>{if(airBatch||(airRun&&airRun.active))return toast('请先结束机场任务');S=data;S.set=Object.assign({view:'g2',sort:'m-'},data.set||{});if(!['g2','g3','list','simple'].includes(S.set.view))S.set.view='g2';if(!/^[cmn][+-]$/.test(S.set.sort))S.set.sort='m-';cur=null;mode='list';cat='全部';close();show('L');renderList();copyExpirySchedule();toast('JSON 导入完成')}},'确认替换'),h('button',{class:'li',onclick:backupMenu},'取消'))};
 function rest(){const t=h('textarea',{class:'fld',rows:6,placeholder:'粘贴备份文本，会覆盖现有笔记',style:'min-height:130px'});sheet(h('h4',{},'恢复备份'),t,h('button',{class:'btn',onclick:()=>{try{const d=JSON.parse(t.value);if(!Array.isArray(d.notes))throw 0;S=d;S.set=S.set||{view:'g2',sort:'m-'};save();close();renderList();toast('已恢复')}catch(e){toast('备份文本无效')}}},'覆盖恢复'))}
 /* open / modes */
-function show(v){menuClose();if(v!=='N')airExpand(false);S.lastPage=v==='N'&&cur?{view:'N',id:cur.id}:{view:v};save();$('#vL').hidden=v!=='L';$('#vN').hidden=v!=='N';$('#vS').hidden=v!=='S';scrollTo(0,0)}
+function show(v){menuClose();if(v!=='N')airExpand(false);S.lastPage=v==='N'&&cur?{view:'N',id:cur.id}:{view:v};save();$('#vL').hidden=v!=='L';$('#vN').hidden=v!=='N';$('#vS').hidden=v!=='S';var _nb=document.getElementById('nfLiveBox');if(_nb){var _isNf=(v==='N')&&cur&&Array.isArray(cur.blocks)&&cur.blocks.some(function(b){return b&&b.t==='cred'&&String(b.site||'').toLowerCase()==='netflix';});_nb.hidden=!_isNf;}scrollTo(0,0)}
 function openNote(n){cur=n;mode='read';show('N');renderNote();blockOpeningClick()}
 function blockOpeningClick(){const body=$('#body');body.style.pointerEvents='none';setTimeout(()=>{body.style.pointerEvents=''},450)}
 function createNoteWith(type,after){const n={id:uid(),cre:Date.now(),title:'',cat:'',tags:[],color:'',bg:'',pin:0,upd:Date.now(),blocks:[mk(type==='md'?'md':type==='code'?'code':type==='cred'?'cred':'p')]};if(type==='cred')n.blocks[0].rows=[nr()];S.notes.unshift(n);save();openNote(n);enterEdit();if(after)after(n)}
@@ -413,7 +551,7 @@ function autosave(){if(mode!=='edit')return;collect();cur.upd=Date.now();save();
 function leaveEdit(){editFormat(false);autosave();clearInterval(tm);mode='read';$('#st').textContent='';renderNote()}
 $('#db').onclick=leaveEdit;
 $('#bk').onclick=()=>{if(mode==='edit'){autosave();clearInterval(tm)}if(!cur.title&&cur.blocks.every(b=>b.t==='p'&&!txt(b.html).trim())){S.notes=S.notes.filter(x=>x!==cur);save()}mode='list';show(fromS?'S':'L');fromS=0;renderList()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});addEventListener('pagehide',autosave);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave();else{try{nfSyncCache()}catch(e){}}});addEventListener('pagehide',autosave);
 $('#eb').onclick=()=>{if(mode==='read'&&!$('#ov').classList.contains('on'))enterEdit()};
 /* history */
 function collect(){if(mode!=='edit')return;const ti=$('#ti');if(ti)cur.title=ti.value;const ci=$('#ci');if(ci){cur.cat=ci.value.trim();cur.tags=$('#gi').value.split(/[,，\s]+/).filter(Boolean)}
@@ -425,7 +563,23 @@ $('#un').onclick=()=>undo(-1);$('#re').onclick=()=>undo(1);
 function mv(i,d){collect();const j=i+d;if(j<0||j>=cur.blocks.length)return;[cur.blocks[i],cur.blocks[j]]=[cur.blocks[j],cur.blocks[i]];snap();renderNote()}
 /* render note */
 const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
-function renderNote(){sel=null;lastEl=null;if(mode!=='edit'){$('#vN').classList.remove('fs');fsIcon()}const e=mode==='edit',v=$('#vN');v.classList.toggle('edit',e);v.style.setProperty('--pg',cur.bg||'var(--wp-bg)');v.style.background=cur.bg?'var(--pg)':'var(--wp-bg)';v.style.color=cur.bg?'#1f2937':'';
+function syncNfBoxVisibility(){
+  const box=$('#nfLiveBox');
+  if(!box)return;
+  if(!(cur&&mode==='read'&&!$('#vN').hidden&&(cur.blocks||[]).some(b=>b.t==='cred'&&b.site==='netflix'))){box.hidden=true;return;}
+  try{
+    const raw=localStorage.getItem('nf_live_status');
+    if(raw){
+      const st=JSON.parse(raw);
+      if(st&&st.text&&(Date.now()-st.ts<150000)){
+        window.nfStatusLog(st.text,!!st.error,st.logs);
+        return;
+      }
+    }
+  }catch(e){}
+  box.hidden=true;
+}
+function renderNote(){sel=null;lastEl=null;try{setTimeout(syncNfBoxVisibility,0)}catch(e){}if(mode!=='edit'){$('#vN').classList.remove('fs');fsIcon()}const e=mode==='edit',v=$('#vN');v.classList.toggle('edit',e);v.style.setProperty('--pg',cur.bg||'var(--wp-bg)');v.style.background=cur.bg?'var(--pg)':'var(--wp-bg)';v.style.color=cur.bg?'#1f2937':'';
  $('#eb').hidden=e;$('#db').hidden=!e;$('#ur').hidden=!e;
  $('#ttl').replaceChildren(e?h('input',{id:'ti',class:'ttl',placeholder:'标题',value:cur.title,oninput:push}):h('div',{class:'ttl'},cur.title||'无标题'));
  const compact=!e;
@@ -435,7 +589,10 @@ function renderNote(){sel=null;lastEl=null;if(mode!=='edit'){$('#vN').classList.
  $('#meta').replaceChildren(...(e?[h('input',{id:'ci',placeholder:'分类',value:cur.cat,oninput:push}),h('input',{id:'gi',placeholder:'标签，逗号分隔',value:cur.tags.join(','),oninput:push})]:[h('div',{style:'font-size:13px;color:var(--sub)'},[cur.cat,...cur.tags.map(t=>'#'+t),new Date(cur.upd).toLocaleDateString('zh-CN')].filter(Boolean).join(' · '))]));
  $('#body').replaceChildren(...cur.blocks.map((b,i)=>blk(b,i,e)));if(!e&&cur.blocks.some(b=>b.site==='airport'))$('#body').append(monthSummary(cur));airVisibility();renderWebFab(e);
  requestAnimationFrame(()=>document.querySelectorAll('textarea.cd').forEach(grow))}
-function renderWebFab(e){const box=$('#webFab');box.replaceChildren();box.hidden=true;if(e||!window.App)return;const nf=cur.blocks.some(b=>b.t==='cred'&&b.site==='netflix');const air=cur.blocks.find(b=>b.t==='cred'&&b.site==='airport');if(!nf&&!air)return;const airport=()=>{if(airRun&&airRun.note===cur.id&&(airRun.active||airRun.failed||airRun.single)&&!airRun.closed)return App.airportPreview(null);if(airRun&&airRun.active)return App.airportPreview(null);const url=air.airportUrl||'https://rancho.mcwy.net/#/login';try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw 0;App.airportOpen(parsed.href)}catch(err){toast('无法打开机场网页，请检查网址')}};const menu=h('div',{class:'web-cards',id:'webCards',hidden:true});const fab=h('button',{class:'web-trigger',type:'button','aria-label':nf?'打开网页标签':'打开机场网页','aria-controls':'webCards','aria-expanded':'false',onclick:()=>{if(!nf)return airport();menu.hidden=!menu.hidden;fab.setAttribute('aria-expanded',String(!menu.hidden))}},nf?'网页':'机场');const pick=action=>{menu.hidden=true;fab.setAttribute('aria-expanded','false');action()};if(nf){menu.append(h('button',{type:'button',onclick:()=>pick(()=>App.openNotesWebTab(1))},'Netflix'),h('button',{type:'button',onclick:()=>pick(()=>App.openNotesWebTab(2))},'认证'));if(air)menu.append(h('button',{type:'button',onclick:()=>pick(airport)},'机场'))}const p=airRun;if(air&&p&&p.single&&p.active&&p.note===cur.id)box.append(h('button',{class:'web-trigger air-stop',type:'button',disabled:!!p.cleaning,onclick:()=>{p.stopped=true;singleCleanup(p)}},p.cleaning?'停止中…':'停止'));box.append(menu,fab);box.hidden=false}
+var nfPaused=false,nfStopTimer=null,nfStopBtn=null;
+function nfStopLabel(){try{if(nfStopBtn)nfStopBtn.textContent=nfPaused?'继续':'停止'}catch(e){}}
+function nfStopReset(){nfPaused=false;clearTimeout(nfStopTimer);nfStopTimer=null;nfStopLabel()}
+function renderWebFab(e){const box=$('#webFab');box.replaceChildren();box.hidden=true;if(e||!window.App)return;const nf=cur.blocks.some(b=>b.t==='cred'&&b.site==='netflix');const air=cur.blocks.find(b=>b.t==='cred'&&b.site==='airport');if(!nf&&!air)return;const airport=()=>{if(airRun&&airRun.note===cur.id&&(airRun.active||airRun.failed||airRun.single)&&!airRun.closed)return App.airportPreview(null);if(airRun&&airRun.active)return App.airportPreview(null);const url=air.airportUrl||'https://rancho.mcwy.net/#/login';try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw 0;App.airportOpen(parsed.href)}catch(err){toast('无法打开机场网页，请检查网址')}};const menu=h('div',{class:'web-cards',id:'webCards',hidden:true});const fab=h('button',{class:'web-trigger',type:'button','aria-label':nf?'打开功能菜单':'打开机场网页','aria-controls':'webCards','aria-expanded':'false',onclick:()=>{if(!nf)return airport();menu.hidden=!menu.hidden;fab.setAttribute('aria-expanded',String(!menu.hidden))}},nf?'功能':'机场');const pick=action=>{menu.hidden=true;fab.setAttribute('aria-expanded','false');action()};if(nf){menu.append(h('button',{type:'button',onclick:()=>pick(()=>App.openNotesWebTab(1))},'Netflix'),h('button',{type:'button',onclick:()=>pick(()=>App.openNotesWebTab(2))},'认证'),nfStopBtn=h('button',{type:'button',onclick:()=>{nfPaused=!nfPaused;try{App.nfCtl&&App.nfCtl(nfPaused?'stop':'go')}catch(err){}nfStopLabel();clearTimeout(nfStopTimer);nfStopTimer=null;if(nfPaused){nfStopTimer=setTimeout(()=>{nfPaused=false;nfStopLabel()},61000)}menu.hidden=false;fab.setAttribute('aria-expanded','true')}},nfPaused?'继续':'停止'));if(air)menu.append(h('button',{type:'button',onclick:()=>pick(airport)},'机场'))}const p=airRun;if(air&&p&&p.single&&p.active&&p.note===cur.id)box.append(h('button',{class:'web-trigger air-stop',type:'button',disabled:!!p.cleaning,onclick:()=>{p.stopped=true;singleCleanup(p)}},p.cleaning?'停止中…':'停止'));box.append(menu,fab);box.hidden=false}
 function airportSettings(b){const u=h('input',{class:'fld',value:b.airportUrl||'https://rancho.mcwy.net/#/login'});sheet(h('h4',{},'机场登录网址（所有账号共用）'),u,h('button',{class:'btn',onclick:()=>{try{const x=new URL(u.value.trim());if(x.protocol!=='https:'||x.username||x.password||x.port||x.hostname==='localhost'||x.hostname.endsWith('.local')||/^\d+\.\d+\.\d+\.\d+$/.test(x.hostname))throw 0;b.airportUrl=x.href;save();close();renderNote()}catch(err){toast('请输入有效的 HTTPS 地址')}}},'保存'))}
 function airportImport(){collect();const t=h('textarea',{class:'fld',style:'min-height:150px',placeholder:'每行一个账号：账户---密码'});sheet(h('h4',{},'导入机场账号（测试）'),t,h('button',{class:'btn',onclick:()=>{const rows=parse(t.value);if(!rows.length)return toast('没有识别到账号');const b=mk('cred');b.site='airport';b.airportUrl='https://rancho.mcwy.net/#/login';b.rows=rows;cur.blocks.push(b);close();snap();save();renderNote() }},'导入'))}
 let airRun=null,airSeq=0,airBatch=null,copyTimer=0;
@@ -458,13 +615,13 @@ function airReveal(show){const url=$('#airUrl');url.hidden=!show;url.textContent
 $('#airToggle').onclick=()=>airExpand($('#airDetails').hidden);$('#airReveal').onclick=()=>airReveal($('#airUrl').hidden);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)airExpand(false)});
 function airHideLater(p){if(!p)return;clearTimeout(p.hideTimer);p.hideTimer=setTimeout(()=>{if(airRun===p){p.logHidden=true;airExpand(false);airVisibility()}},p.warning||(p.batch&&p.batch.warning)?15000:1000)}
-function airLog(text,error){const p=airRun;if(!p||!text||p.last===text)return;p.last=text;p.logHidden=false;clearTimeout(p.hideTimer);if(error){p.warning=true;if(p.batch)p.batch.warning=true}airVisibility();const btn=$('#airToggle');btn.textContent=text+' ▾';btn.classList.toggle('air-error',!!error);$('#airLines').append(h('div',{class:error?'air-error':''},text));if(!$('#airDetails').hidden)$('#airLog').scrollTop=$('#airLog').scrollHeight}
+function airLog(text,error){const p=airRun;if(!p||!text||p.last===text)return;p.last=text;p.logHidden=false;clearTimeout(p.hideTimer);if(error){p.warning=true;if(p.batch)p.batch.warning=true}airVisibility();const btn=$('#airToggle'),lines=$('#airLines');if(btn){btn.textContent=text+' ▾';btn.classList.toggle('air-error',!!error)}if(lines)lines.append(h('div',{class:error?'air-error':''},text));const box=$('#airDetails'),lg=$('#airLog');if(box&&lg&&!box.hidden)lg.scrollTop=lg.scrollHeight;try{if(p.batch&&p.batch.auto)nb3Log(text,error)}catch(e){}}
 function airRefresh(){if(cur&&mode==='read'&&!$('#vN').hidden){const y=scrollY;renderNote();scrollTo(0,y)}}
 function finishBatchCleanup(p,ok){const q=p.batch;if(airRun!==p||airBatch!==q||!p.cleaning)return;clearTimeout(p.timer);p.cleaning=false;p.active=false;if(ok){p.closed=true;airLog('机场页面已关闭并清理 · '+q.index+'/'+q.items.length,false);setTimeout(()=>airBatchNext(q),500)}else{airBatch=null;p.failed=true;airLog('清理未确认，已暂停更新，避免串号。请从右下角打开机场，登出后再试。',true);airHideLater(p)}airRefresh()}
 function airEnd(p,error){clearTimeout(p.timer);p.failed=!!error;if(p.batch&&airBatch===p.batch){const q=p.batch;if(error)q.bad++;else q.ok++;if(!p.started){p.active=false;setTimeout(()=>airBatchNext(q),500)}else{p.cleaning=true;airLog('第 '+q.index+'/'+q.items.length+' 个：正在清理机场会话…',false);p.timer=setTimeout(()=>finishBatchCleanup(p,false),10000);try{App.finishBatchAirport(p.id)}catch(e){finishBatchCleanup(p,false)}}}else{p.active=false;airHideLater(p)}airRefresh()}
 
 function airStart(b,ri,r){if(airBatch||(airRun&&airRun.active))return toast('已有账号正在处理');if(!window.App||!App.airportCopy)return toast('机场复制不可用');if(!r.a||!r.p)return toast('请先填写机场账号和密码');r.airCopied=false;save();const p=airRun={id:Date.now().toString(36)+'-'+(++airSeq),note:cur.id,block:b.id,row:ri,account:r.a,record:r,url:'',active:true,info:false};$('#airLines').replaceChildren();$('#airReveal').hidden=true;airExpand(false);airLog('正在打开机场网址…',false);airRefresh();p.timer=setTimeout(()=>{if(airRun===p&&p.active){airLog((p.url?'订阅已复制，清理未确认':(p.info?'套餐已更新，订阅未复制':'订阅未复制'))+'：等待超时（'+p.last+'）',true);airEnd(p,!p.url)}},75000);try{App.airportCopy(b.airportUrl||'https://rancho.mcwy.net/#/login',r.a,r.p,p.id)}catch(err){airLog('无法启动机场复制，请重试',true);airEnd(p,true)}}
-window.airportResult=function(msg){const p=airRun;if(!p||!p.active||typeof msg!=='string'||!msg.startsWith(p.id+'|'))return;const data=msg.slice(p.id.length+1);if(p.cleaning){if(data==='__BATCH_CLEAN_OK__'||data==='__BATCH_CLEAN_FAIL__'){if(p.single)singleCleanDone(p,data==='__BATCH_CLEAN_OK__');else finishBatchCleanup(p,data==='__BATCH_CLEAN_OK__')}return}if(data.startsWith('__STATUS__')){let v;try{v=JSON.parse(data.slice(10))}catch(e){return}if(p.single){airLog(v.text,!!v.error);if(v.error&&/^失败[：:]/.test(v.text)){clearTimeout(p.timer);p.failed=true;airHideLater(p);airRefresh()}return}if(p.batch){airLog('第 '+p.batch.index+'/'+p.batch.items.length+' 个 · '+v.text,!!v.error);if(v.error&&/^失败[：:]/.test(v.text))airEnd(p,true);return}if(v.error&&/^失败[：:]/.test(v.text)){airLog((p.info?'套餐已更新，订阅未复制：':'订阅未复制：')+v.text.replace(/^失败[：:]/,''),true);airEnd(p,true);return}if(p.url&&/^订阅地址已写入剪贴板/.test(v.text))return;airLog(v.text,!!v.error);if(p.url&&/机场浏览器已清空|清空机场浏览器失败/.test(v.text))airEnd(p,false);return}const n=S.notes.find(x=>x.id===p.note),b=n&&n.blocks.find(x=>x.id===p.block),r=b&&b.rows[p.row];if(r!==p.record||r.a!==p.account){airLog('账号已变更，结果未写入笔记',true);airEnd(p,true);return}if(data.startsWith('__SUB_URL__')){if(p.batch||p.single||p.url)return;p.url=data.slice(11);for(const b of n.blocks)if(b.site==='airport')for(const x of b.rows||[]){x.airCopied=false;delete x.airCopiedAt}r.airCopied=true;r.airCopiedAt=Date.now();save();copyExpirySchedule();$('#airReveal').hidden=false;airLog(p.info?'订阅已复制 · 套餐已更新':'订阅已复制 · 套餐未更新',!p.info);if(p.info){airHideLater(p);clearTimeout(p.timer);p.timer=setTimeout(()=>{if(airRun===p&&p.active){airLog('订阅已复制，清理未确认：等待超时',true);airEnd(p,false)}},18000);airRefresh()}else airEnd(p,false);return}if(data.startsWith('__ORDERS__')){if(!p.single&&!(p.batch&&p.batch.money))return;try{const o=JSON.parse(data.slice(10));if(!Array.isArray(o.rows))return;const valid=o.rows.filter(x=>x&&typeof x.id==='string'&&x.id.length<160&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isSafeInteger(x.cents)&&x.cents>=0&&x.status==='已完成').map(x=>({id:x.id,date:x.date,cents:x.cents,status:'已完成',kind:'order',basis:'created'}));r.airOrders=[...new Map([...(r.airOrders||[]),...valid].map(x=>[x.id,x])).values()];r.airOrdersAt=Date.now();save();if(p.single)airLog('订单金额已同步',false);else{airLog('第 '+p.batch.index+' 个：金额已同步',false);airEnd(p,false)}}catch(e){airLog('金额数据无法读取',true);if(!p.single)airEnd(p,true)}return}if(data.startsWith('__TRAFFIC__')){if(!p.batch&&!p.single)return;try{const o=JSON.parse(data.slice(11));r.airDaily=Object.assign({},r.airDaily||{},Object.fromEntries(Object.entries(o).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(v)&&v>=0)));r.airDaily=Object.fromEntries(Object.entries(r.airDaily).sort().slice(-60));save()}catch(e){}return}const site=data.startsWith('__QUOTA_SITE__');if((!site&&!/^到期[：:]/.test(data))||data.length>300)return;r.airSite=site?data.slice(14):'';if(!site)r.airInfo=data.replace(/\s*\n\s*/g,' · ');r.lastUpdated=Date.now();r.airUpdated=r.lastUpdated;p.info=true;save();if(p.single){clearTimeout(p.timer);airLog((site?'已保存网站显示':'流量已更新')+' · 网页保留，5分钟后清理',false);airHideLater(p);airRefresh();return}if(p.batch){airLog('第 '+p.batch.index+'/'+p.batch.items.length+' 个：套餐信息已更新',false);airEnd(p,false)}else airRefresh()};
+window.airportResult=function(msg){const p=airRun;if(!p||!p.active||typeof msg!=='string'||!msg.startsWith(p.id+'|'))return;const data=msg.slice(p.id.length+1);if(p.cleaning){if(data==='__BATCH_CLEAN_OK__'||data==='__BATCH_CLEAN_FAIL__'){if(p.single)singleCleanDone(p,data==='__BATCH_CLEAN_OK__');else finishBatchCleanup(p,data==='__BATCH_CLEAN_OK__')}return}if(data.startsWith('__STATUS__')){let v;try{v=JSON.parse(data.slice(10))}catch(e){return}if(p.single){airLog(v.text,!!v.error);if(v.error&&/^失败[：:]/.test(v.text)){clearTimeout(p.timer);p.failed=true;airHideLater(p);airRefresh()}return}if(p.batch){airLog('第 '+p.batch.index+'/'+p.batch.items.length+' 个 · '+v.text,!!v.error);if(v.error&&/^失败[：:]/.test(v.text))airEnd(p,true);return}if(v.error&&/^失败[：:]/.test(v.text)){airLog((p.info?'套餐已更新，订阅未复制：':'订阅未复制：')+v.text.replace(/^失败[：:]/,''),true);airEnd(p,true);return}if(p.url&&/^订阅地址已写入剪贴板/.test(v.text))return;airLog(v.text,!!v.error);if(p.url&&/机场浏览器已清空|清空机场浏览器失败/.test(v.text))airEnd(p,false);return}const n=S.notes.find(x=>x.id===p.note),b=n&&n.blocks.find(x=>x.id===p.block),r=b&&b.rows[p.row];if(r!==p.record||r.a!==p.account){airLog('账号已变更，结果未写入笔记',true);airEnd(p,true);return}if(data.startsWith('__SUB_URL__')){if(p.batch||p.single||p.url)return;p.url=data.slice(11);for(const b of n.blocks)if(b.site==='airport')for(const x of b.rows||[]){x.airCopied=false;delete x.airCopiedAt}r.airCopied=true;r.airCopiedAt=Date.now();save();copyExpirySchedule();$('#airReveal').hidden=false;airLog(p.info?'订阅已复制 · 套餐已更新':'订阅已复制 · 套餐未更新',!p.info);if(p.info){airHideLater(p);clearTimeout(p.timer);p.timer=setTimeout(()=>{if(airRun===p&&p.active){airLog('订阅已复制，清理未确认：等待超时',true);airEnd(p,false)}},18000);airRefresh()}else airEnd(p,false);return}if(data.startsWith('__ORDERS__')){if(!p.single&&!(p.batch&&p.batch.money))return;try{const o=JSON.parse(data.slice(10));if(!Array.isArray(o.rows))return;const valid=o.rows.filter(x=>x&&typeof x.id==='string'&&x.id.length<160&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isSafeInteger(x.cents)&&x.cents>=0&&x.status==='已完成').map(x=>({id:x.id,date:x.date,cents:x.cents,status:'已完成',kind:'order',basis:'created'}));r.airOrders=[...new Map([...(r.airOrders||[]),...valid].map(x=>[x.id,x])).values()];r.airOrdersAt=Date.now();save();if(p.single)airLog('订单金额已同步',false);else{airLog('第 '+p.batch.index+' 个：金额已同步',false);airEnd(p,false)}}catch(e){airLog('金额数据无法读取',true);if(!p.single)airEnd(p,true)}return}if(data.startsWith('__TRAFFIC__')){if(!p.batch&&!p.single)return;try{const o=JSON.parse(data.slice(11));r.airDaily=Object.assign({},r.airDaily||{},Object.fromEntries(Object.entries(o).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(v)&&v>=0)));r.airDaily=Object.fromEntries(Object.entries(r.airDaily).sort().slice(-60));save()}catch(e){}return}const site=data.startsWith('__QUOTA_SITE__');if((!site&&!/^到期[：:]/.test(data))||data.length>300)return;r.airSite=site?data.slice(14):'';if(!site)r.airInfo=data.replace(/\s*\n\s*/g,' · ');r.lastUpdated=Date.now();r.airUpdated=r.lastUpdated;p.info=true;save();try{nb3Sample(r)}catch(e){}if(p.single){clearTimeout(p.timer);airLog((site?'已保存网站显示':'流量已更新')+' · 网页保留，5分钟后清理',false);airHideLater(p);airRefresh();return}if(p.batch){airLog('第 '+p.batch.index+'/'+p.batch.items.length+' 个：套餐信息已更新',false);airEnd(p,false)}else airRefresh()};
 function dayKey(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function shortDay(key){const [,m,d]=key.split('-');return d+'/'+m}
 function trafficFmt(n){const i=Math.min(4,Math.floor(Math.log(Math.max(1,n))/Math.log(1024)));return i?Number((n/1024**i).toFixed(2))+' '+['B','KB','MB','GB','TB'][i]:n+' B'}
@@ -485,7 +642,7 @@ function blk(b,i,e){const c=h('div',{class:'blk'+(b.t==='code'?' code':''),'data
  else if(b.t==='md'){if(e&&!b.pv)c.append(h('textarea',{class:'cd',style:'white-space:pre-wrap;font-family:inherit;font-size:14px',placeholder:'# 标题\n**加粗** *斜体* `代码` [链接](https://…)\n- 列表',value:b.text,oninput:ev=>{grow(ev.target);push()}}));else{const m=h('div',{class:'md'});m.innerHTML=md(b.text);c.append(m)}}
  else if(b.t==='code'){if(e)c.append(h('textarea',{class:'cd',spellcheck:'false',placeholder:'粘贴代码…',value:b.text,oninput:ev=>{grow(ev.target);push()}}));else{const p=h('pre',{class:'cd'},b.text);p.onclick=()=>copy(b.text,'代码',c);c.append(p)}}
  else if(b.t==='cred'&&b.site==='airport'){c.append(airportBlock(b,e))}
- else{const w=h('div');const isNF=window.App&&!e&&b.site==='netflix';if(window.App&&!e&&!b.site&&b.rows.some(r=>r.a&&r.p)){const restore=h('button',{type:'button',class:'add',style:'display:block;margin-bottom:8px',onclick:()=>{sheet(h('h4',{},'恢复此账号块的 Netflix 登录和认证？'),h('p',{},'只修改这个账号块的类型，保留账户、密码和备注。'),h('button',{class:'btn',onclick:()=>{b.site='netflix';save();close();renderNote()}},'恢复登录与认证'),h('button',{class:'li',onclick:close},'取消'))}},'设为 Netflix 账号块');w.append(restore)}b.rows.forEach((r,ri)=>{const row=h('div',{class:'row'+(isNF?' ga':'')});if(isNF){r.id=r.id||uid();const acct=r.a?(r.a.length>18?r.a.slice(0,17)+'…':r.a):'邮箱账号';const pa=h('div',{class:'pill pa'+(r.a?'':' e'),title:r.a||'邮箱账号',onclick:()=>r.a?copy(r.a,'账号',pa):toast('账号为空')},acct);const pw=h('button',{type:'button',class:'pill pwbtn',title:'复制完整密码','aria-label':'复制完整密码',disabled:!r.p,onclick:()=>{if(!r.p)return toast('密码为空');copy(r.p,'密码',pw)}},'密');const lg=h('button',{type:'button',class:'plog','data-lk':r.id,title:credLogText(r),onclick:()=>toast(credLogText(r))},credLogText(r));const act=kind=>h('button',{type:'button',class:'go '+(kind==='登录'?'login':'auth'),onclick:()=>{const ts=setCredLog(r,kind==='登录'?'登录中':'认证中');logAction(r.a,kind);try{kind==='登录'?App.login(r.a,r.p):App.auth(r.a,r.p)}catch(err){setCredLog(r,kind+'失败');return}credDetect(r,kind,ts)}},kind);row.append(pa,pw,lg,act('登录'),act('认证'));w.append(row);return}[['a','账户'],['p','密码'],['n','备注']].forEach(([k,lab],fi)=>{if(isNF&&fi===2)return;const v=r[k],col=r.c[fi]||b.bg,f=(r.f&&r.f[fi])||{};const p=h('div',{class:'pill'+(v?'':' e'),style:(col?'background:'+col+';color:#1f2937;':'')+((f.c)?'color:'+f.c+';':'')+((f.s)?'font-size:'+f.s+'px;':'')+(f.b?'font-weight:700;':'')},v?cut(v,k):lab);p.onclick=()=>e?pillEdit(b,ri,fi,lab):v?copy(v,lab,p):toast('这一项是空的');row.append(p)});w.append(row)});;
+ else{const w=h('div');const isNF=window.App&&!e&&b.site==='netflix';if(window.App&&!e&&!b.site&&b.rows.some(r=>r.a&&r.p)){const restore=h('button',{type:'button',class:'add',style:'display:block;margin-bottom:8px',onclick:()=>{sheet(h('h4',{},'恢复此账号块的 Netflix 登录和认证？'),h('p',{},'只修改这个账号块的类型，保留账户、密码和备注。'),h('button',{class:'btn',onclick:()=>{b.site='netflix';save();close();renderNote()}},'恢复登录与认证'),h('button',{class:'li',onclick:close},'取消'))}},'设为 Netflix 账号块');w.append(restore)}b.rows.forEach((r,ri)=>{const row=h('div',{class:'row'+(isNF?' ga':'')});if(isNF){r.id=r.id||uid();const full=r.a||'';const acct=full||'邮箱账号';const pa=h('div',{class:'pill pa'+(r.a?'':' e'),title:full,onclick:()=>r.a?copy(r.a,'账号',pa):toast('账号为空')},acct);const pw=h('button',{type:'button',class:'ga-btn pw',disabled:!r.p,onclick:()=>{if(!r.p)return toast('密码为空');copy(r.p,'密码',pw)}},'密码');const hasLog=!!(r.log||r.nfDetail);const lg=h('button',{type:'button',class:'ga-btn lg'+(hasLog?' has':''),'data-lk':r.id,onclick:()=>showNfLogSheet(r)},'日志');const act=kind=>h('button',{type:'button',class:'ga-btn '+(kind==='抓取'?'login':'auth'),onclick:()=>{if(kind==='抓取'){nfStopReset();try{App.nfCtl&&App.nfCtl('go')}catch(e){}setCredLog(r,'抓取中');logAction(r.a,'抓取');try{App.login(r.a,r.p)}catch(err){setCredLog(r,'抓取失败')}return}const ts=setCredLog(r,'认证中');logAction(r.a,kind);try{App.auth(r.a,r.p)}catch(err){setCredLog(r,'认证失败');return}credDetect(r,kind,ts)}},kind);const lgOnly=h('button',{type:'button',class:'ga-btn lg2',onclick:()=>{const ts=setCredLog(r,'登录中');logAction(r.a,'登录');try{App.loginMode(r.a,r.p,1)}catch(err){setCredLog(r,'登录失败');return}credDetect(r,'登录',ts)}},'登录');row.append(pa,pw,lg,act('抓取'),lgOnly,act('认证'));w.append(row);return}[['a','账户'],['p','密码'],['n','备注']].forEach(([k,lab],fi)=>{if(isNF&&fi===2)return;const v=r[k],col=r.c[fi]||b.bg,f=(r.f&&r.f[fi])||{};const p=h('div',{class:'pill'+(v?'':' e'),style:(col?'background:'+col+';color:#1f2937;':'')+((f.c)?'color:'+f.c+';':'')+((f.s)?'font-size:'+f.s+'px;':'')+(f.b?'font-weight:700;':'')},v?cut(v,k):lab);p.onclick=()=>e?pillEdit(b,ri,fi,lab):v?copy(v,lab,p):toast('这一项是空的');row.append(p)});w.append(row)});;
   w.append(h('button',{class:'add',onclick:()=>{collect();b.rows.push(nr());snap();renderNote();pillEdit(b,b.rows.length-1,0,'账户')}},'＋ 添加一行'));c.append(w)}
  return c}
 function pillEdit(b,ri,fi,lab){collect();const r=b.rows[ri],k='apn'[fi],i=h('input',{class:'fld',placeholder:lab,value:r[k]});const done=()=>{r[k]=i.value.trim();close();snap();renderNote()};
@@ -521,6 +678,376 @@ $('#addDirect').onclick=addMenu;
 $('#body').addEventListener('contextmenu',e=>{if(mode==='edit')e.preventDefault()});
 window.notesBack=function(){if(!$('#topMenu').hidden){menuClose();return}const tabs=$('#webCards');if(!$('#vN').hidden&&tabs&&!tabs.hidden){tabs.hidden=true;$('#webFab .web-trigger').setAttribute('aria-expanded','false');return}if($('#ov').classList.contains('on')){close();return}if(!$('#vN').hidden&&!$('#airLog').hidden&&!$('#airDetails').hidden){airExpand(false);return}if(!$('#vN').hidden){if(mode==='edit'&&$('#tw').classList.contains('open'))editFormat(false);else if(mode==='edit'&&$('#vN').classList.contains('fs'))$('#fsb').click();else if(mode==='edit')leaveEdit();else $('#bk').click();return}if(!$('#vS').hidden){show('L');renderList();return}const now=Date.now();if(window.__backAt&&now-window.__backAt<2000){if(window.App&&App.exit)App.exit();else toast('请使用系统手势退出')}else{window.__backAt=now;toast('再按一次返回退出')}};
 renderList();
-copyExpirySchedule();document.addEventListener('visibilitychange',()=>{if(!document.hidden){airRefresh();copyExpirySchedule();try{credLogSweep()}catch(e){}}});
+function syncNfLive(){
+  try{
+    const hasNF=cur&&mode==='read'&&!$('#vN').hidden&&(cur.blocks||[]).some(b=>b.t==='cred'&&b.site==='netflix');
+    const box=$('#nfLiveBox');
+    if(box&&!hasNF)box.hidden=true;
+    const rawSt=localStorage.getItem('nf_live_status');
+    if(rawSt&&hasNF&&box){
+      const st=JSON.parse(rawSt);
+      if(st&&st.text&&Date.now()-st.ts<150000){
+        window.nfStatusLog(st.text,!!st.error,st.logs);
+      }
+    }
+    try{nfSyncCache()}catch(e){}
+  }catch(e){}
+}
+setInterval(syncNfLive,1500);
+copyExpirySchedule();document.addEventListener('visibilitychange',()=>{if(!document.hidden){airRefresh();copyExpirySchedule();try{credLogSweep()}catch(e){}try{nfSyncCache()}catch(e){}
+try{
+  let changed=false;
+  for(const n of S.notes)for(const b of n.blocks||[])if(b.t==='cred')for(const r of b.rows||[]){
+    if(!r.a)continue;
+    const raw=localStorage.getItem('nf_sync_'+encodeURIComponent(r.a));
+    if(!raw)continue;
+    const obj=JSON.parse(raw);
+    if(obj&&obj.ts&&(!r.nfSyncTs||obj.ts>r.nfSyncTs)){
+      r.nfSyncTs=obj.ts;
+      if(obj.status)r.log={ts:obj.ts,s:obj.status};
+      if(obj.detail)r.nfDetail=obj.detail;
+      changed=true;
+    }
+  }
+  if(changed){save();if(cur&&mode==='read'&&!$('#vN').hidden){const y=scrollY;renderNote();scrollTo(0,y)}}
+}catch(e){}}});
 if(S.lastPage&&S.lastPage.view==='N'){const last=S.notes.find(n=>n.id===S.lastPage.id);if(last)openNote(last)}else if(S.lastPage&&S.lastPage.view==='S'){show('S');doS()}
-</script></body></html>
+</script>
+<script>
+(function(){
+  try {
+    window.__nfLogs = window.__nfLogs || [];
+    window.__nfBoxOpen = false;
+
+    function getBox() {
+      return document.getElementById('nfLiveBox');
+    }
+
+    function isNetflixNote() {
+      try {
+        var vN = document.getElementById('vN');
+        if (!vN || vN.hidden) return false;
+        var c = cur;
+        if (!c || !Array.isArray(c.blocks)) return false;
+        return c.blocks.some(function(b){
+          return b && b.t === 'cred' && String(b.site || '').toLowerCase() === 'netflix';
+        });
+      } catch (e) { return false; }
+    }
+
+    function applyBoxStyle(box) {
+      if (!box) return;
+      box.style.position = 'fixed';
+      box.style.left = '8px';
+      box.style.right = '8px';
+      box.style.bottom = '8px';
+      box.style.zIndex = '22';
+      box.style.height = 'auto';
+      box.style.borderRadius = '12px';
+      box.style.fontSize = '12px';
+      box.style.padding = '7px 12px';
+      box.style.background = 'rgba(12,17,20,.94)';
+      box.style.border = '1px solid rgba(134,239,172,.35)';
+      box.style.cursor = 'pointer';
+      if (window.__nfBoxOpen) {
+        box.style.whiteSpace = 'pre-wrap';
+        box.style.maxHeight = '210px';
+        box.style.overflowY = 'auto';
+        box.textContent = window.__nfLogs.slice(-10).join('\n') || '暂无记录';
+        box.scrollTop = box.scrollHeight;
+      } else {
+        box.style.whiteSpace = 'nowrap';
+        box.style.maxHeight = '36px';
+        box.style.overflow = 'hidden';
+        box.style.overflowY = 'hidden';
+        box.style.textOverflow = 'ellipsis';
+        box.textContent = window.__nfLogs[window.__nfLogs.length - 1] || '';
+      }
+    }
+
+    function bindBoxClick() {
+      var box = getBox();
+      if (!box || box.__nfBound) return;
+      box.__nfBound = true;
+      box.onclick = null;
+      box.addEventListener('click', function(e){
+        try {
+          if (e && e.stopPropagation) e.stopPropagation();
+          window.__nfBoxOpen = !window.__nfBoxOpen;
+          applyBoxStyle(box);
+        } catch (err) {}
+      });
+    }
+
+    window.nfStatusLog = function(text, isErr, logsArr) {
+      if(window.__nfHideAt && Date.now()>=window.__nfHideAt){var b=getBox();if(b)b.hidden=true;return;}
+      try {
+        bindBoxClick();
+        var box = getBox();
+        if (!box) return;
+        if (!isNetflixNote()) {
+          box.hidden = true;
+          return;
+        }
+        if (Array.isArray(logsArr) && logsArr.length) {
+          window.__nfLogs = logsArr.slice(-40);
+        } else if (text && window.__nfLogs[window.__nfLogs.length - 1] !== text) {
+          window.__nfLogs.push(text);
+          if (window.__nfLogs.length > 40) window.__nfLogs.shift();
+        }
+        box.hidden = false;
+        if (box.classList) box.classList.toggle('air-error', !!isErr);
+        applyBoxStyle(box);
+      } catch (e) {}
+    };
+
+    window.syncNfBoxVisibility = function() {
+      try {
+        bindBoxClick();
+        var box = getBox();
+        if (!box) return;
+        if (!isNetflixNote()) {
+          box.hidden = true;
+          return;
+        }
+        var raw = localStorage.getItem('nf_live_status');
+        if (raw) {
+          var st = JSON.parse(raw);
+          if (st && st.text && (Date.now() - (st.ts || 0) < 150000)) {
+            window.nfStatusLog(st.text, !!st.error, st.logs);
+            return;
+          }
+        }
+        if(window.__nfHideAt && Date.now()>=window.__nfHideAt){box.hidden=true;return;}
+        box.hidden = false;
+        if (!window.__nfLogs.length) window.__nfLogs.push('等待奈飞登录及采集');
+        applyBoxStyle(box);
+      } catch (e) {}
+    };
+
+    document.addEventListener('DOMContentLoaded', function(){
+      bindBoxClick();
+      window.syncNfBoxVisibility();
+    });
+    setInterval(function(){
+      try {
+        var box = getBox();
+        if (box && !box.hidden && !isNetflixNote()) box.hidden = true;
+      } catch (e) {}
+    }, 800);
+  } catch (e) {}
+})();
+</script>
+
+</body></html>
+
+<script>window.nfBridgeStatus=function(raw){try{var x=JSON.parse(raw);if(x.done){window.__nfHideAt=(x.ts||Date.now())+15000;setTimeout(function(){var b=document.getElementById('nfLiveBox');if(b&&Date.now()>=window.__nfHideAt)b.hidden=true},Math.max(0,window.__nfHideAt-Date.now()))}else window.__nfHideAt=0;nfStatusLog(x.text,x.error,x.logs)}catch(e){}};window.nfBridgeDetail=function(raw){try{var x=JSON.parse(raw);nfDetailResult(x.account,x)}catch(e){}};</script>
+<script>
+/* ============ V3.0 · 系统通知桥 + 机场自动抓取 + 每小时流量统计 ============ */
+(function(){
+  if(!S.auto||typeof S.auto!=='object')S.auto={on:false,min:60,last:0,logs:[]};
+  var a=S.auto;
+  if(typeof a.on!=='boolean')a.on=false;
+  if([30,60,120].indexOf(a.min)<0)a.min=60;
+  if(!Number.isFinite(a.last))a.last=0;
+  if(!Array.isArray(a.logs))a.logs=[];
+})();
+var NB3_SEP='\u0001',NB3_HOUR=3600000;
+function nb3Unit(n){
+  n=Number(n);if(!Number.isFinite(n)||n<=0)return '0 MB';
+  var u=['B','KB','MB','GB','TB'],i=0;
+  while(n>=1024&&i<4){n/=1024;i++}
+  return n.toFixed(i>=3?2:(i===2?1:0))+' '+u[i];
+}
+function nb3HourLabel(k){
+  var d=new Date(Number(k)*NB3_HOUR);
+  return (d.getMonth()+1)+'月'+d.getDate()+'日 '+('0'+d.getHours()).slice(-2)+':00';
+}
+function nb3Log(text,error){
+  try{
+    var a=S.auto;a.logs.unshift({t:Date.now(),s:String(text||''),e:!!error});
+    if(a.logs.length>40)a.logs.length=40;save();
+  }catch(e){}
+}
+function nb3Push(title,body,acct){
+  try{
+    if(window.App&&App.notify){App.notify(String(title||'笔记'),String(body||''),String(acct||''),'airport');return true}
+  }catch(e){}
+  return false;
+}
+function nb3NotifyTest(){
+  if(!window.App||!App.notify){toast('通知桥不可用');return false}
+  var ready=true;
+  try{if(window.App.notifReady)ready=!!App.notifReady()}catch(e){}
+  var ok=nb3Push('测试通知 · 机场流量','渠道 notes_alert 已就绪（Android 8+），点击可回到机场视图。本机时间 '+new Date().toLocaleString(),'测试账户');
+  if(ok&&!ready)toast('已发送，但系统通知权限未开启，请到设置中允许');
+  else if(ok)toast('已发送测试通知');
+  return ok;
+}
+function nb3Used(r){
+  var t=String((r&&(r.airSite||r.airInfo))||'');
+  var m=t.match(/已用\s*[：:]?\s*([\d.,]+)\s*([KMGT]?B)\s*[/／]\s*总(?:量|计)\s*[：:]?\s*([\d.,]+)\s*([KMGT]?B)/i);
+  if(!m)return null;
+  var f={B:1,KB:1024,MB:1048576,GB:1073741824,TB:1099511627776};
+  var u=Number(String(m[1]).replace(/,/g,''))*(f[String(m[2]).toUpperCase()]||1);
+  var tot=Number(String(m[3]).replace(/,/g,''))*(f[String(m[4]).toUpperCase()]||1);
+  if(!Number.isFinite(u)||!Number.isFinite(tot)||tot<=0)return null;
+  return {used:u,total:tot};
+}
+function nb3Sample(r){
+  try{
+    if(!r)return;
+    var info=nb3Used(r);if(!info)return;
+    var t=Date.now(),k=String(Math.floor(t/NB3_HOUR));
+    if(!r.airH||typeof r.airH!=='object')r.airH={};
+    var prev=(Array.isArray(r.airS)&&r.airS.length===2)?r.airS:null,d=0;
+    if(prev&&Number.isFinite(prev[1])&&prev[1]>=0){
+      d=info.used-prev[1];
+      if(d<0)d=info.used;
+    }
+    if(d>0)r.airH[k]=(Number(r.airH[k])||0)+Math.round(d);
+    var keys=Object.keys(r.airH);
+    if(keys.length>240){keys.sort();for(var i=0;i<keys.length-240;i++)delete r.airH[keys[i]]}
+    r.airS=[Math.floor(t/1000),Math.round(info.used)];
+    r.airHAt=t;
+    if(S.auto&&S.auto.busy&&d>0){
+      var g=window.__nb3Gain||(window.__nb3Gain={}),key=String(r.a||('#'+t));
+      var e=g[key]||(g[key]={n:String(r.n||''),d:0});
+      e.d+=d;if(r.n)e.n=String(r.n);
+    }
+    save();
+  }catch(e){}
+}
+function nb3Accounts(){
+  var out=[];
+  for(var i=0;i<(S.notes||[]).length;i++){
+    var n=S.notes[i];
+    for(var j=0;j<((n&&n.blocks)||[]).length;j++){
+      var b=n.blocks[j];
+      if(!b||b.site!=='airport')continue;
+      for(var k=0;k<((b.rows)||[]).length;k++){
+        var r=b.rows[k];
+        if(r&&r.a&&r.p)out.push({note:n.id,block:b.id,r:r});
+      }
+    }
+  }
+  return out;
+}
+function nb3Recent(r,hours){
+  var sum=0,base=Math.floor(Date.now()/NB3_HOUR);
+  for(var i=0;i<hours;i++)sum+=Number((r.airH||{})[String(base-i)])||0;
+  return sum;
+}
+function nb3DaySum(r){
+  var sum=0,base=Math.floor(Date.now()/NB3_HOUR),d=new Date(),n=d.getHours();
+  for(var i=0;i<=n;i++)sum+=Number((r.airH||{})[String(base-i)])||0;
+  return sum;
+}
+function nb3Run(manual){
+  var a=S.auto;
+  if(airBatch||(airRun&&airRun.active)){if(manual)toast('已有机场任务，请稍候');return}
+  var accts=nb3Accounts();
+  if(!accts.length){nb3Log('没有可抓取的机场账号',true);if(manual)toast('没有机场账号');return}
+  if(!window.App||!App.airportInfo){nb3Log('原生抓取接口不可用',true);if(manual)toast('抓取接口不可用');return}
+  a.busy=Date.now();a.last=Date.now();
+  window.__nb3Gain={};
+  nb3Log('开始自动抓取 '+accts.length+' 个账号');
+  airBatch={note:'',block:'',items:accts.map(function(x){return {note:x.note,block:x.block,r:x.r}}),index:0,ok:0,bad:0,money:false,warning:false,auto:true};
+  a.q=airBatch;
+  try{$('#airLines').replaceChildren();$('#airReveal').hidden=true;airExpand(false)}catch(e){}
+  airBatchNext(airBatch);
+}
+function nb3Finish(){
+  var a=S.auto,q=a.q||{},ok=Number(q.ok)||0,bad=Number(q.bad)||0,n=((q.items||[]).length)||0;
+  a.busy=0;a.q=null;
+  var g=window.__nb3Gain||{};window.__nb3Gain={};
+  var list=Object.keys(g).map(function(k){return {k:k,n:g[k].n,d:g[k].d}}).filter(function(x){return x.d>0}).sort(function(x,y){return y.d-x.d});
+  var gain=list.reduce(function(s,x){return s+x.d},0);
+  nb3Log('抓取结束：成功 '+ok+' · 失败 '+bad+' · 共 '+n,bad>0);
+  if(gain>0){
+    var top=list.slice(0,3).map(function(x){return (x.n||x.k)+' +'+nb3Unit(x.d)}).join('，');
+    nb3Push('机场流量 · 本小时 +'+nb3Unit(gain),'成功 '+ok+'/'+n+' 个账号；'+top,list[0].n||list[0].k);
+  }else if(bad>0){
+    nb3Push('机场抓取异常','失败 '+bad+'/'+n+' 个账号，详情见 App 内状态日志',(list[0]&&(list[0].n||list[0].k))||'机场');
+  }
+}
+function nb3Tick(){
+  var a=S.auto;
+  if(a.busy){
+    if(Date.now()-a.busy>900000){
+      try{window.airAbort&&window.airAbort()}catch(e){}
+      airBatch=null;a.busy=0;a.q=null;nb3Log('批量抓取超时，已强制中止并解锁',true);
+      return;
+    }
+    if(!airBatch&&!(airRun&&airRun.active))nb3Finish();
+    return;
+  }
+  if(!a.on)return;
+  if(Date.now()-a.last<a.min*60000)return;
+  if(!nb3Accounts().length)return;
+  nb3Run(false);
+}
+function nb3Hourly(r){
+  var k0=Math.floor(Date.now()/NB3_HOUR),vals=[],i,v;
+  for(i=23;i>=0;i--){v=Number((r.airH||{})[String(k0-i)])||0;vals.push([k0-i,v])}
+  var rows=vals.filter(function(x){return x[1]>0}).reverse();
+  sheet(
+    h('h4',{},'每小时流量 · '+(r.n?r.n+' · ':'')+String(r.a||'')),
+    h('p',{class:'airport-hint'},'按小时统计累计用量差值，流量清零/重置时按当前累计值重算，不记负数。'),
+    h('div',{class:'money-summary'},h('strong',{},'今日 '+nb3Unit(nb3DaySum(r))),h('span',{},'最近 24 小时 '+nb3Unit(vals.reduce(function(s,x){return s+x[1]},0)))),
+    ...(rows.length?rows.map(function(x){return h('div',{class:'money-row'},h('span',{},nb3HourLabel(x[0])),h('strong',{},nb3Unit(x[1])))}):[h('p',{class:'airport-hint'},'暂无小时记录，开启自动抓取后每小时生成一条')]),
+    h('button',{class:'btn',onclick:close},'关闭')
+  );
+}
+function nb3Sheet(){
+  var a=S.auto,accts=nb3Accounts();
+  var logs=a.logs.slice(0,20).map(function(x){return (typeof fmtLogTime==='function'?fmtLogTime(x.t):new Date(x.t).toLocaleString())+'  '+x.s});
+  sheet(
+    h('h4',{},'机场自动抓取 · 每小时统计'),
+    h('p',{class:'airport-hint'},'每 '+(a.on?a.min+' 分钟':'—')+'自动抓取全部机场账号；切后台/唤醒自动补跑，卡死自动解锁。'+(a.last?'上次：'+fmtLogTime(a.last):'')),
+    h('button',{class:'btn',onclick:function(){a.on=!a.on;if(a.on)a.last=0;save();nb3Sheet();toast(a.on?'自动抓取已开启':'自动抓取已关闭')}},a.on?'自动抓取：已开启（点击关闭）':'自动抓取：已关闭（点击开启）'),
+    h('div',{class:'style-row'},...[30,60,120].map(function(m){return h('button',{type:'button',class:'chip'+(a.min===m?' on':''),onclick:function(){a.min=m;save();nb3Sheet()}},m+' 分钟')})),
+    h('button',{class:'btn',onclick:function(){close();nb3Run(true)}},'立即抓取一次'),
+    h('button',{class:'btn',onclick:function(){nb3NotifyTest();nb3Sheet()}},'测试系统通知'),
+    h('p',{class:'insert-group'},'每小时流量（最近 6 小时）'),
+    ...(accts.length?accts.slice(0,12).map(function(x){var s=nb3Recent(x.r,6);return h('button',{class:'money-row',type:'button',onclick:function(){close();nb3Hourly(x.r)}},h('span',{},(x.r.n?x.r.n+' · ':'')+String(x.r.a||'')),h('strong',{},s>0?nb3Unit(s):'—'))}):[h('p',{class:'airport-hint'},'暂无机场账号')]),
+    h('p',{class:'insert-group'},'状态日志'),
+    h('div',{class:'airport-hint',style:'white-space:pre-wrap;max-height:180px;overflow:auto;font-size:12px'},logs.length?logs.join('\n'):'暂无日志'),
+    h('button',{class:'li',onclick:close},'关闭')
+  );
+}
+window.nb3Sheet=function(){try{nb3Sheet()}catch(e){toast('面板打开失败')}};
+function nb3OpenAccount(acct){
+  var key=String(acct||'').trim().toLowerCase();
+  if(!key)return false;
+  for(var i=0;i<(S.notes||[]).length;i++){
+    var n=S.notes[i];
+    for(var j=0;j<((n&&n.blocks)||[]).length;j++){
+      var b=n.blocks[j];if(!b||b.site!=='airport')continue;
+      for(var k=0;k<((b.rows)||[]).length;k++){
+        var r=b.rows[k];
+        if(r&&String(r.a||'').trim().toLowerCase()===key){
+          try{openNote(n);var el=document.querySelector('[data-id="'+b.id+'"]');if(el)el.scrollIntoView({block:'center'})}catch(e){}
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+window.__notifOpen=function(acct,route){if(!nb3OpenAccount(acct)){try{show('L');renderList()}catch(e){}}};
+window.__notifPull=function(){
+  var raw=null;
+  try{raw=(window.App&&App.notifPending)?App.notifPending():null}catch(e){}
+  if(typeof raw!=='string'||!raw)return;
+  var acct=raw,route='',i=raw.indexOf(NB3_SEP);
+  if(i>=0){acct=raw.slice(0,i);route=raw.slice(i+1)}
+  if(acct)nb3OpenAccount(acct);
+};
+window.__onNativeResume=function(){
+  setTimeout(function(){try{window.__notifPull()}catch(e){};try{nb3Tick()}catch(e){}},350);
+};
+setInterval(function(){try{nb3Tick()}catch(e){}},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(function(){try{nb3Tick()}catch(e){}},600)});
+setTimeout(function(){try{window.__notifPull()}catch(e){};try{nb3Tick()}catch(e){}},1500);
+</script>
