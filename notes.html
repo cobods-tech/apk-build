@@ -530,9 +530,10 @@ $('#mb').onclick=()=>{const m=$('#topMenu');if(!m.hidden)return menuClose();cons
    h('button',{type:'button',class:'tm-act',onclick:appearanceSheet},'外观与首页背景',h('span',{style:'color:var(--sub);font-size:12px'},'›')),
    ...(hasAir?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();allMoneyDialog()}},'全部机场本期金额',h('span',{style:'color:var(--sub);font-size:12px'},'¥'))]:[]),
    ...(hasAir?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();nb3Sheet()}},'机场自动抓取 · 每小时统计',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
+   ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();nb3NotifySheet()}},'通知测试',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
    h('button',{type:'button',class:'tm-act',onclick:backupMenu},'备份与恢复',h('span',{style:'color:var(--sub);font-size:12px'},'›')),
    ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();showLog()}},'登录日志',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
-   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.0 · 2026-12-11')
+   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.1 · 2026-12-11')
   )
  );m.hidden=false;$('#mb').setAttribute('aria-expanded','true')};
 document.addEventListener('click',e=>{if(!$('#topMenu').hidden&&!e.target.closest('#mb,#topMenu'))menuClose()});
@@ -625,7 +626,22 @@ window.airportResult=function(msg){const p=airRun;if(!p||!p.active||typeof msg!=
 function dayKey(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function shortDay(key){const [,m,d]=key.split('-');return d+'/'+m}
 function trafficFmt(n){const i=Math.min(4,Math.floor(Math.log(Math.max(1,n))/Math.log(1024)));return i?Number((n/1024**i).toFixed(2))+' '+['B','KB','MB','GB','TB'][i]:n+' B'}
-function trafficChart(r){const entries=[],base=new Date();for(let i=29;i>=0;i--){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()-i),key=dayKey(d),n=(r.airDaily||{})[key];entries.push([key,Number.isFinite(n)&&n>=0?n:null])}const present=entries.filter(x=>x[1]!==null),max=Math.max(1,...present.map(x=>x[1]));const amount=h('strong',{class:'air-day-amount'}),date=h('span',{class:'air-day-date'});let selected=null;const select=(day,n,btn)=>{amount.textContent=n===null?'无记录':trafficFmt(n);date.textContent=shortDay(day);if(selected)selected.setAttribute('aria-pressed','false');selected=btn;btn.setAttribute('aria-pressed','true')};const chart=h('div',{class:'air-chart'},...entries.map(([day,n])=>{const msg=shortDay(day)+'：'+(n===null?'无记录':trafficFmt(n));return h('button',{type:'button','aria-label':msg,'aria-pressed':'false',onclick:e=>select(day,n,e.currentTarget)},h('i',{class:n===null?'missing':'',style:'height:'+Math.max(3,(n||0)/max*100)+'%'}))}));const k=present.length?entries.indexOf(present.at(-1)):29;select(...entries[k],chart.children[k]);sheet(h('h4',{},'每日流量明细'),h('div',{class:'air-day','aria-live':'polite'},amount,date),chart,h('div',{class:'quota-meta'},shortDay(entries[0][0]),shortDay(entries.at(-1)[0])),h('button',{class:'btn',onclick:close},'关闭'))}
+function trafficChart(r){trafficSheet(r,'day')}
+function trafficSheet(r,tab){
+ const hm=tab==='hour',amount=h('strong',{class:'air-day-amount'}),dEl=h('span',{class:'air-day-date'});
+ const entries=[];
+ if(hm){const k0=Math.floor(Date.now()/3600000);for(let i=23;i>=0;i--){const k=k0-i,n=Number((r.airH||{})[String(k)]);entries.push([k,Number.isFinite(n)&&n>0?n:null])}}
+ else{const base=new Date();for(let i=29;i>=0;i--){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()-i),key=dayKey(d),n=(r.airDaily||{})[key];entries.push([key,Number.isFinite(n)&&n>=0?n:null])}}
+ const lab=k=>hm?(()=>{const d=new Date(Number(k)*3600000);return ('0'+d.getHours()).slice(-2)+':00'})():shortDay(k);
+ const txt=n=>n===null?'无记录':(hm?(n/1048576).toFixed(1)+' MB':trafficFmt(n));
+ const present=entries.filter(x=>x[1]!==null),max=Math.max(1,...present.map(x=>x[1]));
+ let selected=null;
+ const select=(k,n,btn)=>{amount.textContent=txt(n);dEl.textContent=lab(k);if(selected)selected.setAttribute('aria-pressed','false');selected=btn;btn.setAttribute('aria-pressed','true')};
+ const chart=h('div',{class:'air-chart'},...entries.map(([k,n])=>{const msg=lab(k)+'：'+txt(n);return h('button',{type:'button','aria-label':msg,'aria-pressed':'false',onclick:e=>select(k,n,e.currentTarget)},h('i',{class:n===null?'missing':'',style:'height:'+Math.max(3,(n||0)/max*100)+'%'}))}));
+ const kk=present.length?entries.indexOf(present.at(-1)):entries.length-1;select(...entries[kk],chart.children[kk]);
+ const seg=h('div',{class:'tm-seg',style:'margin:0 0 12px'},...[['day','每日流量'],['hour','每小时流量']].map(([v,t])=>h('button',{type:'button','aria-pressed':String(tab===v),onclick:()=>{close();trafficSheet(r,v)}},t)));
+ sheet(h('h4',{},hm?'每小时流量明细':'每日流量明细'),seg,h('div',{class:'air-day','aria-live':'polite'},amount,dEl),chart,h('div',{class:'quota-meta'},lab(entries[0][0]),lab(entries[entries.length-1][0])),h('p',{class:'airport-hint'},hm?'每小时按累计用量差值统计，单位 MB；未抓取的小时显示为空白柱，开启自动抓取后自动累积。':'数据来自机场网站的每日流量明细，单位自动换算。'),h('button',{class:'btn',onclick:close},'关闭'))
+}
 function quotaCard(r){const site=r.airSite||'',raw=r.airInfo||'',date=raw.match(/到期\s*[：:]\s*(\d{4}[/-]\d{1,2}[/-]\d{1,2}|长期有效|已过期)/),rem=raw.match(/剩余\s*[：:]\s*([\d.,]+\s*[KMGT]?B)/i);const usage=t=>t.match(/已用\s*[：:]?\s*([\d.,]+)\s*([KMGT]?B)\s*[/／]\s*总(?:量|计)\s*[：:]?\s*([\d.,]+)\s*([KMGT]?B)/i);const use=site?usage(site):usage(raw),factor={B:1,KB:1024,MB:1024**2,GB:1024**3,TB:1024**4};let used=0,total=0;if(use){used=Number(use[1].replace(/,/g,''))*factor[use[2].toUpperCase()];total=Number(use[3].replace(/,/g,''))*factor[use[4].toUpperCase()]}const known=!!use&&Number.isFinite(used)&&Number.isFinite(total)&&total>0;const pct=known?used/total*100:null,empty=site?/流量.*(?:用[完尽]|耗尽)|剩余流量不足/.test(site)||(known&&used>=total):known&&(used>=total||used===0);const level=empty||site?'full':pct===null?'unknown':pct>=95?'danger':pct>=90?'warn':'good';const c=h('div',{class:'quota quota-'+level,style:!site&&pct===null&&r.airColor?'background:'+r.airColor:''});const now=new Date(),todayK=dayKey(now),yesterday=dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1)),daily=(r.airDaily||{})[yesterday],todayUsed=(r.airDaily||{})[todayK];const yBytes=known&&Number.isFinite(daily)?Math.max(0,Math.min(used,daily)):0;const tBytes=known&&Number.isFinite(todayUsed)?Math.max(0,Math.min(used-yBytes,todayUsed)):0;const histBytes=Math.max(0,used-yBytes-tBytes),histPct=known?Math.min(100,histBytes/total*100):0,dayPct=known?Math.min(100-histPct,yBytes/total*100):0,todayPct=known?Math.min(100-histPct-dayPct,tBytes/total*100):0;const track=h('button',{type:'button',class:'air-track'+(empty?' air-zero':''),'aria-label':'查看每日流量明细'+(known?'，历史 '+trafficFmt(histBytes)+'，昨日 '+(Number.isFinite(daily)?trafficFmt(daily):'无记录')+'，今日 '+(Number.isFinite(todayUsed)?trafficFmt(todayUsed):'无记录'):''),onclick:()=>trafficChart(r)},h('span',{class:'air-rail'},...(empty?[h('i',{class:'air-purple',style:'width:'+(known&&used===0?3:100)+'%'})]:[h('i',{class:'air-history',style:'width:'+histPct+'%'}),h('i',{class:'air-yesterday'+(daily>200*1024**3?' yesterday-red':daily>120*1024**3?' yesterday-orange':''),style:'width:'+dayPct+'%'}),h('i',{class:'air-today',style:'width:'+todayPct+'%'})])));const ts=Number.isFinite(r.lastUpdated)?r.lastUpdated:(Number.isFinite(r.airUpdated)?r.airUpdated:null),updLbl=ts?(()=>{const d=new Date(ts),p2=n=>String(n).padStart(2,'0');return '更新 '+p2(d.getMonth()+1)+'/'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())})():'更新 —';const status=empty?(known&&used===0?'尚未使用':'已用尽'):site?'网站显示':pct===null?'暂无用量':pct>=95?'即将用尽':pct>=90?'用量偏高':'流量充足';c.append(h('div',{class:'quota-head'},h('strong',{},status),known?h('span',{class:'quota-number'},'已用 '+(Math.floor(pct*100+1e-8)/100)+'%'):''),track,h('div',{class:'quota-line'},h('strong',{},'剩余 '+(known&&(used>=total||used===0)?trafficFmt(Math.max(0,total-used)):!site&&rem?rem[1]:empty?'0 B':'—')),h('span',{},'已用/总量 '+(use?use[1]+use[2]+'/'+use[3]+use[4]:'—')),h('span',{},'到期 '+(date?date[1]:'—')),h('span',{class:'quota-updated',title:ts?new Date(ts).toLocaleString():''},updLbl)));if(site)c.append(h('div',{class:'quota-total'},site));return c}
 function moneyPeriod(at=new Date()){const start=new Date(at.getFullYear(),at.getMonth()-(at.getDate()<17?1:0),17),end=new Date(start.getFullYear(),start.getMonth()+1,17);return {start:dayKey(start),end:dayKey(end)}}
 function payRecords(r){const all=[...(r.airOrders||[]),...(r.airPayments||[])];return all.filter(x=>Number.isSafeInteger(x.cents)&&x.cents>=0&&/^\d{4}-\d{2}-\d{2}$/.test(x.date))}
@@ -1050,4 +1066,37 @@ window.__onNativeResume=function(){
 setInterval(function(){try{nb3Tick()}catch(e){}},20000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(function(){try{nb3Tick()}catch(e){}},600)});
 setTimeout(function(){try{window.__notifPull()}catch(e){};try{nb3Tick()}catch(e){}},1500);
+</script>
+<script>
+/* ===== V3.1 · 通知测试模块 ===== */
+function nb3DelayTest(sec){
+  sec=Math.max(1,Math.round(Number(sec)||120));
+  const when=new Date(Date.now()+sec*1000);
+  const body='延时测试通知：'+Math.round(sec/60*10)/10+' 分钟后触发，点开应回到机场视图。排定 '+when.toLocaleTimeString();
+  try{
+    if(window.App&&App.notifyDelay){App.notifyDelay(sec,'测试通知 · 机场流量（延时）',body,'测试账户','airport');
+      if(S.auto){S.auto.lastNotify=Date.now()+sec*1000;save()}
+      toast('已排定：'+sec+' 秒后弹出通知');
+      return true}
+  }catch(e){}
+  const ok=nb3Push('测试通知 · 机场流量（立即）',body,'测试账户');
+  toast(ok?'原生延时不可用，已改为立即通知':'通知不可用');
+  return ok;
+}
+function nb3NotifySheet(){
+  const rd=(function(){try{return window.App&&App.notifReady?(App.notifReady()?'已允许':'未允许（请到系统设置开启通知）'):'未知'}catch(e){return '未知'}})();
+  const logs=(S.auto&&S.auto.logs?S.auto.logs:[]).slice(0,6).map(x=>(typeof fmtLogTime==='function'?fmtLogTime(x.t):new Date(x.t).toLocaleString())+'  '+x.s);
+  sheet(
+    h('h4',{},'通知测试'),
+    h('p',{class:'airport-hint'},'用于验证系统通知能否弹出与点击回跳。排定后可切后台或锁屏等待；通知正文显示账户与内容，点击回到对应机场视图。'),
+    h('button',{class:'btn',onclick:()=>{nb3NotifyTest()}},'① 立即弹出通知'),
+    h('button',{class:'btn',onclick:()=>{nb3DelayTest(120)}},'② 2 分钟后弹出通知（默认测试）'),
+    h('button',{class:'btn',onclick:()=>{nb3DelayTest(15)}},'③ 15 秒后弹出（快速验证）'),
+    h('p',{class:'insert-group'},'诊断'),
+    h('p',{class:'airport-hint'},'通知权限：'+rd+' · 渠道：notes_alert（Android 8+）'+(S.auto&&S.auto.lastNotify?' · 上次排定 '+new Date(S.auto.lastNotify).toLocaleTimeString():'')),
+    h('div',{class:'airport-hint',style:'white-space:pre-wrap;max-height:140px;overflow:auto;font-size:12px'},logs.length?logs.join('\n'):'暂无日志'),
+    h('button',{class:'li',onclick:close},'关闭')
+  );
+}
+window.nb3NotifySheet=function(){try{nb3NotifySheet()}catch(e){toast('面板打开失败')}};
 </script>
