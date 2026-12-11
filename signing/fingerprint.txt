@@ -1,0 +1,20 @@
+【笔记 App 签名信息 / com.notes.traffic36】
+
+Keystore      : notes_signing.keystore  (JKS, 2.2 KB)
+Alias         : androiddebugkey
+Storepass     : android
+Keypass       : android
+Keystore 类型 : JKS  (keytool 生成的 Android debug keystore)
+
+Owner         : CN=Android Debug, OU=Android, O=US, L=US, ST=US, C=US
+Issuer        : CN=Android Debug, OU=Android, O=US, L=US, ST=US, C=US（自签名）
+算法          : SHA256withRSA（RSA 2048）
+有效期        : 2016-10-23 20:10:05 UTC  ~  2044-03-10 20:10:05 UTC
+
+SHA-256 指纹  : 1E:08:A9:03:AE:F9:C3:A7:21:51:0B:64:EC:76:4D:01:D3:D0:94:EB:95:41:61:B6:25:44:EA:8F:18:7B:59:53
+SHA-1   指纹  : 5D:08:26:4B:44:E0:E5:3F:BC:CC:70:B4:F0:16:47:4C:C6:C5:AB:5C
+
+说明：v1 签名文件名固定为 ANDROIDD.SF / ANDROIDD.RSA（uber-apk-signer 的命名，与 alias 无关）。
+本签名 = Android SDK 官方 debug 证书，因此：
+  · 与历史 v6~v30 / V3.0~V3.2 完全同一把钥匙，可覆盖升级，不会“程序包冲突”；
+  · 它不是安全密钥（SDK 自带 debug.keystore 就是同一把），仅用于避免升级冲突。
