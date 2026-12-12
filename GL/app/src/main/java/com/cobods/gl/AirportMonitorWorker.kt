@@ -26,7 +26,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         for (i in 0 until accounts.length()) {
             val account = accounts.optJSONObject(i) ?: continue
             if (!account.optBoolean("enabled", true)) continue
-            val endpoint = account.optString("url").trim()
+            val endpoint = account.optString("url").trim().ifEmpty { if (account.optString("loginUrl").contains("rancho.mcwy.net", true)) "https://rancho.mcwy.net/api/v1/user/getSubscribe" else "" }
             if (endpoint.isEmpty() || !(endpoint.startsWith("https://") || endpoint.startsWith("http://"))) continue
             val id = account.optString("id", i.toString())
             val record = stats.optJSONObject(id) ?: JSONObject()
@@ -52,7 +52,8 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     ?: headerValues["total"]
                 if (usedRaw == null || totalRaw == null || totalRaw <= 0.0) throw IllegalArgumentException("JSON中未识别到已用/总量字段")
                 val autoBytes = headerValues.containsKey("used") || hasByteFields(data)
-                val unit = if (account.optString("unit", "GB") == "AUTO" && autoBytes) "BYTES" else account.optString("unit", "GB")
+                val configuredUnit = account.optString("unit", "AUTO").ifBlank { "AUTO" }
+                val unit = if (configuredUnit.equals("AUTO", true)) { if (autoBytes) "BYTES" else "GB" } else configuredUnit
                 val usedGb = toGb(usedRaw, unit)
                 val totalGb = toGb(totalRaw, unit)
                 val previous = record.optDouble("lastUsedGb", -1.0)
