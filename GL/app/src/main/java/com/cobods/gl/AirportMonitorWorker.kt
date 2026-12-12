@@ -55,6 +55,13 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
 
                 val previous = record.optDouble("lastUsedGb", -1.0)
                 val delta = if (previous < 0.0) 0.0 else if (usedGb >= previous) usedGb - previous else usedGb
+                val uploadGb = summary.uploadBytes / 1_073_741_824.0
+                val downloadGb = summary.downloadBytes / 1_073_741_824.0
+                val previousUpload = record.optDouble("lastUploadGb", -1.0)
+                val previousDownload = record.optDouble("lastDownloadGb", -1.0)
+                val uploadDelta = if (previousUpload < 0.0) 0.0 else if (uploadGb >= previousUpload) uploadGb - previousUpload else uploadGb
+                val downloadDelta = if (previousDownload < 0.0) 0.0 else if (downloadGb >= previousDownload) downloadGb - previousDownload else downloadGb
+                var hourTraffic = record.optJSONArray("hourTraffic") ?: JSONArray()
                 var todayGb = record.optDouble("todayGb", 0.0)
                 var yesterdayGb = record.optDouble("yesterdayGb", 0.0)
                 var buckets = record.optJSONObject("todayBuckets") ?: JSONObject()
@@ -68,6 +75,15 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val hourOfDay = SimpleDateFormat("HH", Locale.US).format(Date(now)).toInt()
                 val bucket = when (hourOfDay) { in 0..7 -> "night"; in 8..15 -> "day"; else -> "evening" }
                 buckets.put(bucket, buckets.optDouble(bucket, 0.0) + delta)
+                val existingHourIndex = (0 until hourTraffic.length()).firstOrNull {
+                    hourTraffic.optJSONObject(it)?.optString("hour") == hour
+                }
+                val hourRow = if (existingHourIndex != null) hourTraffic.optJSONObject(existingHourIndex)!!
+                    else JSONObject().put("hour", hour).also { hourTraffic.put(it) }
+                hourRow.put("uploadGb", hourRow.optDouble("uploadGb", 0.0) + uploadDelta)
+                    .put("downloadGb", hourRow.optDouble("downloadGb", 0.0) + downloadDelta)
+                    .put("totalGb", hourRow.optDouble("totalGb", 0.0) + uploadDelta + downloadDelta)
+                while (hourTraffic.length() > 48) hourTraffic.remove(0)
                 val hourUsage = (if (record.optString("hourKey") == hour) record.optDouble("hourUsageGb", 0.0) else 0.0) + delta
                 val limit = account.optDouble("hourlyLimit", 100.0).coerceAtLeast(0.1)
                 if (hourUsage >= limit && record.optString("alertedHour") != hour) {
@@ -90,6 +106,8 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     .put("usedPercent", percent).put("expiresText", summary.expiresText)
                     .put("todayGb", todayGb).put("yesterdayGb", yesterdayGb).put("todayBuckets", buckets)
                     .put("historyGb", (usedGb - todayGb - yesterdayGb).coerceAtLeast(0.0))
+                    .put("lastUploadGb", uploadGb).put("lastDownloadGb", downloadGb)
+                    .put("hourTraffic", hourTraffic)
                     .put("dailyTraffic", dailyJson).put("returnCode", client.getLastDiagnostic()).put("day", day).put("hourKey", hour)
                     .put("hourUsageGb", hourUsage).put("lastDeltaGb", delta).put("lastCheck", now)
                     .put("status", "正常").put("error", "")
