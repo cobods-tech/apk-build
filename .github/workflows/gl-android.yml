@@ -1,7 +1,7 @@
-name: GL Android APK
+name: GL Rebuild Android APK
 on:
   push:
-    branches: [gl-s1.0.5]
+    branches: [gl-rebuild-s1.1.0]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
@@ -24,31 +24,35 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.0.5
+      - name: Build GL S1.1.0
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.0.5.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.0.apk
+      - name: Verify APK
+        run: |
+          test -s GL-S1.1.0.apk
+          ls -lh GL-S1.1.0.apk
+          sha256sum GL-S1.1.0.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.0.5
-          path: GL-S1.0.5.apk
+          name: GL-S1.1.0
+          path: GL-S1.1.0.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.0.5
-          name: GL S1.0.5
-          target_commitish: gl-s1.0.5
-          make_latest: true
-          files: GL-S1.0.5.apk
+          tag_name: gl-s1.1.0
+          name: GL S1.1.0
+          target_commitish: gl-rebuild-s1.1.0
+          make_latest: false
+          files: GL-S1.1.0.apk
           body: |
-            GL S1.0.5 airport traffic monitoring update.
-            - Independent Android app; existing Notes project is untouched.
-            - Rancho getSubscribe endpoint default, byte-to-GiB conversion, hourly sampling, per-account thresholds, daily traffic history and logs.
-            - Encrypted streaming account and password vault with one-tap browser login and user-confirmed autofill.
-            - Shared in-app browser with up to 3 tabs, QR-to-new-tab, 2-minute auto cleanup, manual close and session-data destruction.
-            - Netflix seat classification and local notes.
-            - QR scanning for TV / Apple TV streaming sign-in codes.
-            - Debug-signed APK for installation and testing.
+            GL S1.1.0 rebuild iteration.
+            - Independent GL product branch and specification.
+            - Native V2Board v1.7.5 API client: email/password login -> data.auth_data.
+            - Authenticated account APIs: getSubscribe, getTrafficLog, order/fetch.
+            - No subscription URL parsing and no Bearer prefix added to Authorization.
+            - Byte-accurate quota and daily traffic parsing; paid orders only (status 3), fen to yuan.
+            - Debug APK for integration testing; production signing and full UI integration remain pending.
