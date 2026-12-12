@@ -1,7 +1,7 @@
 name: GL Android APK
 on:
   push:
-    branches: [gl-s1.0.3]
+    branches: [gl-s1.0.5]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
@@ -24,23 +24,23 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.0.4
+      - name: Build GL S1.0.5
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.0.4.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.0.5.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.0.4
+          name: GL-S1.0.5
           path: GL-S1.0.4.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.0.4
-          name: GL S1.0.3
-          target_commitish: gl-s1.0.3
+          tag_name: gl-s1.0.5
+          name: GL S1.0.5
+          target_commitish: gl-s1.0.5
           make_latest: true
           files: GL-S1.0.4.apk
           body: |
