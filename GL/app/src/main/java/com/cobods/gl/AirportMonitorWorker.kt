@@ -63,16 +63,24 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val downloadDelta = if (previousDownload < 0.0) 0.0 else if (downloadGb >= previousDownload) downloadGb - previousDownload else downloadGb
                 var hourTraffic = record.optJSONArray("hourTraffic") ?: JSONArray()
                 var todayGb = record.optDouble("todayGb", 0.0)
+                var todayUploadGb = record.optDouble("todayUploadGb", 0.0)
+                var todayDownloadGb = record.optDouble("todayDownloadGb", 0.0)
                 var yesterdayGb = record.optDouble("yesterdayGb", 0.0)
                 var buckets = record.optJSONObject("todayBuckets") ?: JSONObject()
                 val oldDay = record.optString("day")
                 if (oldDay != day) {
                     yesterdayGb = if (oldDay == previousDay(day)) todayGb else 0.0
                     todayGb = 0.0
+                    todayUploadGb = 0.0
+                    todayDownloadGb = 0.0
                     buckets = JSONObject()
                 }
                 todayGb += delta
-                val hourOfDay = SimpleDateFormat("HH", Locale.US).format(Date(now)).toInt()
+                todayUploadGb += uploadDelta
+                todayDownloadGb += downloadDelta
+                val hourFormatter = SimpleDateFormat("yyyy-MM-dd-HH", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai") }
+                val hourOfDayFormatter = SimpleDateFormat("HH", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai") }
+                val hourOfDay = hourOfDayFormatter.format(Date(now)).toInt()
                 val bucket = when (hourOfDay) { in 0..7 -> "night"; in 8..15 -> "day"; else -> "evening" }
                 buckets.put(bucket, buckets.optDouble(bucket, 0.0) + delta)
                 val existingHourIndex = (0 until hourTraffic.length()).firstOrNull {
@@ -144,7 +152,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
     }
 
     private fun previousDay(day: String): String {
-        val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val f = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai") }
         val d = f.parse(day) ?: Date()
         return f.format(Date(d.time - 24L * 60L * 60L * 1000L))
     }
