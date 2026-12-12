@@ -30,13 +30,43 @@ function overlayRoot(node){try{let e=node,best=null;while(e&&e!==document.docume
 function pickClose(root){try{const r=root.getBoundingClientRect();const out=[];for(const el of root.querySelectorAll('*')){if(!visible(el))continue;const b=el.getBoundingClientRect();if(b.width<=0||b.height<=0)continue;if(b.width>r.width*0.6||b.height>r.height*0.6)continue;const t=(el.innerText||el.textContent||'').trim();const meta=((el.getAttribute('class'))||'')+' '+((el.getAttribute('aria-label'))||'')+' '+((el.getAttribute('title'))||'')+' '+((el.getAttribute('data-testid'))||'');let sc=0;if(/^[×✕✖xX✗✘]$/.test(t))sc+=10;if(/close|dismiss|cancel|关闭|取消/i.test(meta))sc+=8;if(b.width<=64&&b.height<=64)sc+=3;const cx=b.left+b.width/2,cy=b.top+b.height/2;if(cx>r.left+r.width*0.55&&cy<r.top+Math.max(180,r.height*0.45))sc+=6;if(sc>=9)out.push({el:el,s:sc,cx:cx,cy:cy})}out.sort((a,b)=>b.s-a.s);return out[0]||null}catch(e){return null}}
 function announcement(){try{const vw=innerWidth,vh=innerHeight;let best=null;for(const el of document.querySelectorAll('div,section,article,dialog,aside,main,ul,form')){const t=el.innerText||el.textContent||'';if(!t||t.length>6000)continue;if(!/公告|通知|Announcement|Notice/i.test(t))continue;if(!visible(el))continue;const r=el.getBoundingClientRect();const area=r.width*r.height;if(area<vw*vh*0.1)continue;const c=pickClose(el);if(!c)continue;if(!best||area<best.area)best={el:el,c:c,area:area}}if(best)return best;let mk=null;for(const el of document.querySelectorAll('div,section')){if(!visible(el))continue;const st=getComputedStyle(el);if(!/fixed|absolute/.test(st.position))continue;const r=el.getBoundingClientRect();const z=parseInt(st.zIndex||'0',10)||0;if(r.width<vw*0.85||r.height<vh*0.7||z<5)continue;const area=r.width*r.height;if(!mk||area>mk.area)mk={el:el,c:null,area:area}}return mk}catch(e){return null}}
 function closeAnn(){try{const ov=announcement();if(!ov)return false;if(ov.c&&ov.c.el){try{AirportResult.touch(ov.c.cx,ov.c.cy);return true}catch(e){}}const r=ov.el.getBoundingClientRect();const pts=[[innerWidth/2,Math.max(6,r.top-16)],[innerWidth/2,Math.min(innerHeight-6,r.bottom+16)],[Math.max(6,r.left-16),innerHeight/2],[6,Math.max(6,r.top-16)]];for(const pt of pts){const inside=pt[0]>r.left-2&&pt[0]<r.right+2&&pt[1]>r.top-2&&pt[1]<r.bottom+2;if(inside)continue;if(pt[0]<3||pt[0]>innerWidth-3||pt[1]<3||pt[1]>innerHeight-3)continue;try{AirportResult.touch(pt[0],pt[1]);return true}catch(e){}}try{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',keyCode:27,which:27,bubbles:true}));return true}catch(e){}return false}catch(e){return false}}
-function tapEl(el,delay){if(!el)return;try{el.scrollIntoView({block:'center'})}catch(e){}setTimeout(()=>{try{const r=el.getBoundingClientRect();if(r.width<=0||r.height<=0){try{el.click()}catch(e1){}return}const cx=r.left+r.width/2,cy=r.top+r.height/2;if(cx<0||cy<0||cx>innerWidth||cy>innerHeight){try{el.click()}catch(e1){}return}const hit=hitTest(cx,cy);if(hit&&hit!==el&&!el.contains(hit)&&!hit.contains(el)){const root=overlayRoot(hit);const c=root?pickClose(root):null;if(c){status('检测到遮挡弹窗，正在关闭…');try{AirportResult.touch(c.cx,c.cy)}catch(e){}return}status('目标被遮挡，等待弹窗关闭…');return}try{AirportResult.touch(cx,cy)}catch(e){try{el.click()}catch(e2){}}}catch(e){try{el.click()}catch(e2){}}},delay||350)}
+const copyDialogSelector='dialog[open],[role="dialog"],[role="alertdialog"],[aria-modal="true"],.modal.show,.modal.in,.modal-dialog,.ant-modal,.am-modal,.adm-modal,.van-dialog,.el-dialog,.swal2-popup,.layui-layer-dialog';
+const copyCloseSelector='button,a,[role="button"],[data-dismiss="modal"],[data-bs-dismiss="modal"],.btn-close,.modal-close,.ant-modal-close,.am-modal-close,.adm-modal-close,.van-dialog__close-icon,.el-dialog__headerbtn,.swal2-close,.layui-layer-close';
+function copyVisible(el){
+ if(!el.isConnected||!onscreen(el))return false;
+ for(let n=el;n;n=n.parentElement){const st=getComputedStyle(n);if(n.hidden||n.getAttribute('aria-hidden')==='true'||st.display==='none'||st.visibility==='hidden'||st.visibility==='collapse'||Number(st.opacity)===0&&st.opacity!=='')return false}
+ return true;
+}
+function copyAnnouncement(){
+ for(const el of document.querySelectorAll(copyDialogSelector)){
+  if(!copyVisible(el)||el.contains(banner)||el.closest('header,nav,[role="banner"],[role="navigation"]')||!/公告|通知|\b(?:announcement|notice)\b/i.test((el.innerText||el.textContent||'')+' '+(el.getAttribute('aria-label')||'')))continue;
+  const close=[...el.querySelectorAll(copyCloseSelector)].find(b=>{
+   if(!copyVisible(b)||isDisabled(b))return false;
+   const meta=['aria-label','title','class','data-testid'].map(k=>b.getAttribute(k)||'').join(' ');
+   if(/theme|dark.mode|light.mode|sun|moon|主题|深色|浅色/i.test(meta))return false;
+   return /^[×✕✖xX]$/.test((b.innerText||b.textContent||'').trim())||/关闭|\b(?:close|dismiss)\b/i.test(meta)||b.matches('[data-dismiss="modal"],[data-bs-dismiss="modal"],.el-dialog__headerbtn');
+  });
+  return {el,close};
+ }
+ return null;
+}
+let copyAnnSince=0,copyAnnClick=0;
+function waitCopyAnnouncement(){
+ const ov=copyAnnouncement(),now=Date.now();
+ if(!ov){if(copyAnnSince)status('公告遮罩已消失');copyAnnSince=0;copyAnnClick=0;return false}
+ if(!copyAnnSince)copyAnnSince=now;
+ if(now-copyAnnSince>10000){stop('公告弹窗仍显示，未能自动关闭',true);return true}
+ status('正在关闭公告弹窗…');
+ if(ov.close&&now-copyAnnClick>=800){copyAnnClick=now;ov.close.click()}
+ return true;
+}
+function tapEl(el,delay){if(!el)return;try{el.scrollIntoView({block:'center'})}catch(e){}setTimeout(()=>{try{const r=el.getBoundingClientRect();if(r.width<=0||r.height<=0){try{el.click()}catch(e1){}return}const cx=r.left+r.width/2,cy=r.top+r.height/2;if(cx<0||cy<0||cx>innerWidth||cy>innerHeight){try{el.click()}catch(e1){}return}const hit=hitTest(cx,cy);if(hit&&hit!==el&&!el.contains(hit)&&!hit.contains(el)){if(copyMode){if(!waitCopyAnnouncement())status('目标被遮挡，等待页面可点击…');return}const root=overlayRoot(hit);const c=root?pickClose(root):null;if(c){status('检测到遮挡弹窗，正在关闭…');try{AirportResult.touch(c.cx,c.cy)}catch(e){}return}status('目标被遮挡，等待弹窗关闭…');return}try{AirportResult.touch(cx,cy)}catch(e){try{el.click()}catch(e2){}}}catch(e){try{el.click()}catch(e2){}}},delay||350)}
 function verifyClip(){const now=Date.now();const raw=readClip().trim();if(raw&&subUrl&&raw===subUrl&&/^https?:\/\/[^\s/]+(?:\/\S*)?$/i.test(raw)){subUrl=raw;subPhase='credential';credAt=now;navAt=now;status('已校验剪贴板订阅链接');return}if(now-subAt<1600)return;if(copyTries<3&&now-subAt<12000){const t=findEl(/^复制订阅地址$/);if(t){copyTries++;clicked=true;subAt=now;status('剪贴板未写入，重试复制订阅地址…');tapEl(t,500);return}}if(now-subAt<12000){status('等待剪贴板写入订阅链接…');return}status('未能获取订阅链接：剪贴板为空',true);return finishCred(true)}
 function credCard(){try{return [...document.querySelectorAll('div,section,article,li,form,table,ul')].filter(el=>{const t=el.innerText||'';return t.length<800&&/订阅访问凭证/.test(t)&&/一键订阅/.test(t)&&/删除/.test(t)}).sort((a,b)=>(a.innerText||'').length-(b.innerText||'').length)[0]||null}catch(e){return null}}
 function hamBtn(){try{return [...document.querySelectorAll('button,a,[role=button],div,span,i,svg')].filter(visible).filter(el=>{const t=(el.innerText||el.textContent||'').trim();const r=el.getBoundingClientRect();const near=r.left<innerWidth*0.3&&r.top<innerHeight*0.22;return near&&(t==='☰'||t==='≡'||t==='三'||/menu|nav|hamburger|侧边|菜单/i.test((el.getAttribute('aria-label')||'')+' '+(el.getAttribute('class')||'')))}).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)[0]||null}catch(e){return null}}
 function finishCred(fail){if(subUrl&&infoSaved&&infoOk){status('订阅链接与凭证检查完成，5秒后清空机场浏览器');setTimeout(()=>{try{AirportResult.cleanAirport()}catch(e){status('清空机场浏览器失败：'+(e.message||e),true)}},5000)}return stop(fail?'订阅凭证检查未完成':'订阅凭证检查完成',!!fail)}
 function credStep(){
-const now=Date.now();const ov=announcement();if(ov){if(now-credAt<18000){status('正在关闭公告弹窗…');closeAnn();return}}
+const now=Date.now();if(waitCopyAnnouncement())return;
 const card=credCard();
 if(card){
 const txt=card.innerText||'';
@@ -69,12 +99,12 @@ if(batchMode&&!moneyMode&&submitted&&!/dashboard/i.test(location.hash)){const ms
 const pageText=(document.body&&document.body.innerText)||'';const home=/(?:^|\s)首页(?:\s|$)/.test(pageText)&&/每日签到|会员时长|余额/.test(pageText);if((copyMode&&(subPhase||copied))||/dashboard/i.test(location.hash+' '+location.pathname)||(submitted&&![...document.querySelectorAll('input[type=password]')].some(visible)&&(home||!!parse(pageText)))){
  if(batchMode&&!submitted)return stop('失败：检测到旧登录会话，未读取套餐以免串号',true);
  if(!arrived){arrived=Date.now();status('已登录');}
- if(!closed){const ov=announcement();if(ov){annTries++;if(annTries<=8){status(annTries<3?'登录成功，正在关闭公告弹窗…':'正在关闭公告弹窗…');closeAnn();return}try{ov.el.style.display='none'}catch(e){}const mk=announcement();if(mk&&mk.el){try{mk.el.style.display='none'}catch(e){}}status('已强制关闭公告遮罩');}closed=true}
+ if(!copyMode&&!closed){const ov=announcement();if(ov){annTries++;if(annTries<=8){status(annTries<3?'登录成功，正在关闭公告弹窗…':'正在关闭公告弹窗…');closeAnn();return}try{ov.el.style.display='none'}catch(e){}const mk=announcement();if(mk&&mk.el){try{mk.el.style.display='none'}catch(e){}}status('已强制关闭公告遮罩');}closed=true}
  if(moneyMode){ordersAt=Date.now();status('正在读取已完成订单…');location.hash='/order';return}
  if(copyMode){
 if(copyMode&&subPhase==='credential')return credStep();
 if(copyMode&&subPhase==='verify')return verifyClip();
-const ann=announcement();if(ann){annTries++;if(annTries<=8){status('正在关闭公告弹窗…');closeAnn();return}annTries=0;try{ann.el.style.display='none'}catch(e){}}
+if(waitCopyAnnouncement())return;
 if(!infoSaved){const info=parse(document.body.innerText||'');if(info){infoSaved=true;infoOk=true;status('已获取套餐信息');AirportResult.deliver(info)}else if(Date.now()-arrived<12000){status('正在获取套餐信息…');return}else{infoSaved=true;status('未能获取套餐信息，继续获取订阅链接',true)}}
 const target=opened&&findEl(/^复制订阅地址$/);if(target&&(!clicked||Date.now()-subAt>2500)&&copyTries<3){clicked=true;copyTries++;subAt=Date.now();status('正在点击复制订阅地址…');tapEl(target,500);return}
 if(clicked){if(Date.now()-subAt>12000)return stop('复制订阅地址失败：未检测到剪贴板写入',true);status('等待剪贴板确认…');return}
