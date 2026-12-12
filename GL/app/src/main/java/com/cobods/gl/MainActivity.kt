@@ -186,6 +186,44 @@ class MainActivity : Activity() {
                 WorkManager.getInstance(this@MainActivity).enqueue(request)
             }
         }
+        @JavascriptInterface fun copyAirportSubscription(accountId: String) {
+            // Network work must never run on the WebView/UI thread.
+            Thread {
+                try {
+                    val accounts = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
+                    var account: JSONObject? = null
+                    for (i in 0 until accounts.length()) {
+                        val row = accounts.optJSONObject(i)
+                        if (row?.optString("id") == accountId) { account = row; break }
+                    }
+                    val item = account ?: throw IllegalStateException("找不到机场账号")
+                    val secrets = JSONObject(decryptAirportCredentials())
+                    val secret = secrets.optJSONObject(accountId) ?: JSONObject()
+                    val email = secret.optString("loginUser")
+                    val password = secret.optString("loginPassword")
+                    if (email.isBlank() || password.isBlank()) {
+                        throw IllegalStateException("请先填写机场登录邮箱和密码")
+                    }
+                    val baseUrl = item.optString("baseUrl").trim().ifBlank { V2BoardClient.DEFAULT_BASE_URL }
+                    val subscribeUrl = V2BoardClient(baseUrl, email, password).getOrActivateSubscribeUrl()
+                    if (!subscribeUrl.startsWith("https://")) {
+                        throw IllegalStateException("服务器返回的订阅地址不是 HTTPS")
+                    }
+                    runOnUiThread {
+                        try {
+                            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("机场订阅链接", subscribeUrl))
+                            showNotice("订阅链接已复制", "已复制到剪贴板；凭证有效期以服务器返回为准")
+                        } catch (_: Exception) {
+                            showNotice("复制失败", "无法写入系统剪贴板")
+                        }
+                    }
+                } catch (e: Exception) {
+                    val message = (e.message ?: "未知错误").take(180)
+                    runOnUiThread { showNotice("获取订阅链接失败", message) }
+                }
+            }.start()
+        }
         @JavascriptInterface fun scanQr() {
             runOnUiThread {
                 try { IntentIntegrator(this@MainActivity).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setPrompt("扫描电视或设备上的登录二维码").setBeepEnabled(false).setOrientationLocked(false).initiateScan() }
