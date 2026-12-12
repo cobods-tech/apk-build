@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.1.8-${{ github.ref }}
+  group: gl-s1.1.9-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,35 +27,35 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.1.8
+      - name: Build GL S1.1.9
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.8.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.9.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.1.8.apk
-          ls -lh GL-S1.1.8.apk
-          sha256sum GL-S1.1.8.apk
+          test -s GL-S1.1.9.apk
+          ls -lh GL-S1.1.9.apk
+          sha256sum GL-S1.1.9.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.1.8.apk
+          "$APKSIGNER" verify --print-certs GL-S1.1.9.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.1.8
-          path: GL-S1.1.8.apk
+          name: GL-S1.1.9
+          path: GL-S1.1.9.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.1.8
-          name: GL S1.1.8
+          tag_name: gl-s1.1.9
+          name: GL S1.1.9
           target_commitish: gl-rebuild-s1.1.0
           make_latest: false
-          files: GL-S1.1.8.apk
+          files: GL-S1.1.9.apk
           body: |
-            GL S1.1.8 airport UI refinement release.
+            GL S1.1.9 traffic and orders refinement release.
             - Removed the redundant historical/yesterday/today numeric strip under the quota bar.
             - Refined the quota bar into a cleaner, more prominent segmented visual with a subtle track, rounded ends, and restrained shadows.
             - Kept the traffic color explanation hidden until the user taps the quota bar.
