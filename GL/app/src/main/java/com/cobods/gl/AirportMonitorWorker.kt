@@ -51,7 +51,8 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val totalRaw = readNumber(data, account.optString("totalPath"), arrayOf("total", "traffic", "totalTraffic", "quota", "transfer_enable", "data.total", "data.transfer_enable"))
                     ?: headerValues["total"]
                 if (usedRaw == null || totalRaw == null || totalRaw <= 0.0) throw IllegalArgumentException("JSON中未识别到已用/总量字段")
-                val unit = if (headerValues.containsKey("used") && account.optString("unit", "GB") == "AUTO") "BYTES" else account.optString("unit", "GB")
+                val autoBytes = headerValues.containsKey("used") || hasByteFields(data)
+                val unit = if (account.optString("unit", "GB") == "AUTO" && autoBytes) "BYTES" else account.optString("unit", "GB")
                 val usedGb = toGb(usedRaw, unit)
                 val totalGb = toGb(totalRaw, unit)
                 val previous = record.optDouble("lastUsedGb", -1.0)
@@ -90,10 +91,12 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     .put("day", day).put("hourKey", hour).put("hourUsageGb", hourUsage)
                     .put("lastDeltaGb", delta).put("lastCheck", now)
                     .put("status", "正常").put("error", "")
+                appendLog(record, now, "正常", "新增 " + String.format(Locale.US, "%.3f", delta) + " GB")
                 stats.put(id, record)
                 changed = true
             } catch (e: Exception) {
                 record.put("status", "采集失败").put("error", e.message ?: "未知错误").put("lastAttempt", now)
+                appendLog(record, now, "采集失败", e.message ?: "未知错误")
                 stats.put(id, record)
                 changed = true
             }
@@ -130,9 +133,20 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
     }
 
     private fun sumUploadDownload(root: JSONObject): Double? {
-        val upload = readNumber(root, "", arrayOf("upload", "data.upload"))
-        val download = readNumber(root, "", arrayOf("download", "data.download"))
+        val upload = readNumber(root, "", arrayOf("upload", "data.upload", "u", "data.u"))
+        val download = readNumber(root, "", arrayOf("download", "data.download", "d", "data.d"))
         return if (upload != null && download != null) upload + download else null
+    }
+
+    private fun hasByteFields(root: JSONObject): Boolean {
+        return readNumber(root, "", arrayOf("transfer_enable", "data.transfer_enable", "u", "data.u", "d", "data.d")) != null
+    }
+
+    private fun appendLog(record: JSONObject, timestamp: Long, status: String, message: String) {
+        val logs = record.optJSONArray("logs") ?: org.json.JSONArray()
+        logs.put(JSONObject().put("time", timestamp).put("status", status).put("message", message))
+        while (logs.length() > 30) logs.remove(0)
+        record.put("logs", logs)
     }
 
     private fun parseSubscriptionHeader(value: String): Map<String, Double> {
