@@ -31,6 +31,11 @@ class V2BoardClient(
     companion object {
         // Default Rancho API origin. Prefer per-account configuration in production UI.
         const val DEFAULT_BASE_URL = "https://mm.mcwy.pro"
+        fun normalizeApiBase(value: String?): String {
+            val raw = value?.trim()?.trimEnd('/').orEmpty()
+            val host = try { java.net.URI(raw).host?.lowercase(Locale.US).orEmpty() } catch (_: Exception) { "" }
+            return if (raw.isBlank() || host == "rancho.mcwy.net") DEFAULT_BASE_URL else raw
+        }
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val MAX_RESPONSE_CHARS = 2_000_000
@@ -38,6 +43,9 @@ class V2BoardClient(
 
     private val baseUrl = baseUrl.trim().trimEnd('/')
     @Volatile private var authData: String = ""
+    @Volatile private var lastDiagnostic: JSONObject = JSONObject()
+
+    fun getLastDiagnostic(): JSONObject = JSONObject(lastDiagnostic.toString())
 
     init {
         require(this.baseUrl.startsWith("https://")) { "接口地址必须使用 HTTPS" }
@@ -148,6 +156,7 @@ class V2BoardClient(
                 }
             }
             val code = connection.responseCode
+            val contentType = connection.contentType.orEmpty()
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.use { input ->
                 BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
@@ -161,6 +170,19 @@ class V2BoardClient(
                     out.toString()
                 }
             }.orEmpty()
+            lastDiagnostic = JSONObject()
+                .put("httpStatus", code)
+                .put("endpoint", path)
+                .put("method", method)
+                .put("contentType", contentType.ifBlank { "未提供" })
+                .put("responseType", when {
+                    text.isBlank() -> "EMPTY"
+                    contentType.contains("json", true) -> "JSON"
+                    contentType.contains("html", true) || text.trimStart().startsWith("<!doctype html", true) || text.trimStart().startsWith("<html", true) -> "HTML"
+                    else -> "TEXT"
+                })
+                .put("responsePreview", redactResponse(text).take(1200))
+                .put("checkedAt", System.currentTimeMillis())
             return text to code
         } catch (e: java.net.SocketTimeoutException) {
             throw V2BoardException("网络请求超时，请检查网络或机场服务器状态", e)
@@ -193,6 +215,16 @@ class V2BoardClient(
         if (root.opt("data") == null || root.isNull("data")) {
             throw V2BoardException(root.optString("message").ifBlank { "${fallback}：缺少 data 字段" })
         }
+    }
+
+    private fun redactResponse(body: String): String {
+        var safe = body
+        val keys = listOf("auth_data", "authorization", "password", "subscribe_url", "token", "access_token", "refresh_token", "cookie")
+        for (key in keys) {
+            val pattern = Regex("(?i)([\\\"']?" + Regex.escape(key) + "[\\\"']?\\s*[:=]\\s*[\\\"'])(.*?)([\\\"'])")
+            safe = pattern.replace(safe) { m -> m.groupValues[1] + "[已隐藏]" + m.groupValues[3] }
+        }
+        return safe
     }
 
     private fun safeError(body: String): String = try {
