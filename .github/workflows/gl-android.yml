@@ -32,7 +32,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GL-S1.0.2
-          path: GL-S1.0.1.apk
+          path: GL-S1.0.2.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
@@ -42,7 +42,7 @@ jobs:
           name: GL S1.0.2
           target_commitish: gl-s1.0.2
           make_latest: true
-          files: GL-S1.0.1.apk
+          files: GL-S1.0.2.apk
           body: |
             GL S1.0.2 airport monitoring upgrade.
             - Independent Android app; existing Notes project is untouched.
