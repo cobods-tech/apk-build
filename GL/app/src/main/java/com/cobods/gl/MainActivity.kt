@@ -240,18 +240,26 @@ class MainActivity : Activity() {
                     prefs.edit().putString("subscribe_state_" + accountId, state.toString())
                         .putString(logsKey, logs.toString()).apply()
                     runOnUiThread {
+                        var copied = false
                         try {
                             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("机场订阅链接", subscribeUrl))
-                            showNotice("订阅链接已复制", "本次激活成功；有效倒计时已开始")
-                        } catch (_: Exception) {
-                            showNotice("复制失败", "激活成功，但无法写入系统剪贴板")
+                            copied = clipboard.hasPrimaryClip()
+                        } catch (_: Exception) { copied = false }
+                        if (copied) {
+                            android.widget.Toast.makeText(this@MainActivity, "订阅链接已复制，10分钟内有效", android.widget.Toast.LENGTH_LONG).show()
+                            showNotice("订阅链接已复制", "本次凭证已启用，OK 倒计时已开始")
+                        } else {
+                            showNotice("复制失败", "凭证已启用，但系统剪贴板写入失败；请重试复制")
                         }
+                        val callback = "window.onSubscriptionResult && window.onSubscriptionResult(" +
+                            org.json.JSONObject.quote(accountId) + "," + copied + ")"
+                        web.evaluateJavascript(callback, null)
                         web.evaluateJavascript("window.refreshAirports && window.refreshAirports()", null)
                     }
                 } catch (e: Exception) {
                     val now = System.currentTimeMillis()
-                    val message = (e.message ?: "未知错误").take(180)
+                    val message = (e.message ?: "未知错误").replace(Regex("https?://\\S+"), "[链接已隐藏]").take(180)
                     val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
                     val logsKey = "subscribe_logs_" + accountId
                     val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
@@ -261,6 +269,9 @@ class MainActivity : Activity() {
                         .putString(logsKey, logs.toString()).apply()
                     runOnUiThread {
                         showNotice("获取订阅链接失败", message)
+                        val callback = "window.onSubscriptionResult && window.onSubscriptionResult(" +
+                            org.json.JSONObject.quote(accountId) + ",false)"
+                        web.evaluateJavascript(callback, null)
                         web.evaluateJavascript("window.refreshAirports && window.refreshAirports()", null)
                     }
                 } finally {
