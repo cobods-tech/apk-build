@@ -1,6 +1,7 @@
 package com.cobods.gl
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -41,6 +42,8 @@ class BrowserActivity : Activity() {
     private var autoClose: Runnable? = null
     private var endClose: Runnable? = null
     private var manualInteraction = false
+    private val airportLogin by lazy { intent.getBooleanExtra("airport_login", false) }
+    private var captchaDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,8 +94,10 @@ class BrowserActivity : Activity() {
         view.settings.loadsImagesAutomatically = true
         view.settings.javaScriptCanOpenWindowsAutomatically = false
         view.webChromeClient = WebChromeClient()
+        view.addJavascriptInterface(AirportBridge(), "GLAirport")
         view.webViewClient = object : WebViewClient() {
             override fun onPageFinished(v: WebView, finishedUrl: String) {
+                if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) injectAirportLogin(v) }, 450)
                 val tab = tabs.firstOrNull { it.web === v } ?: return
                 tab.url = finishedUrl
                 tab.title = v.title?.take(18)?.ifBlank { finishedUrl } ?: finishedUrl
@@ -146,6 +151,23 @@ class BrowserActivity : Activity() {
     private fun navigate(raw: String) {
         val url = normalizeUrl(raw) ?: run { toast("网址格式不正确"); return }
         active()?.let { it.url = url; it.web.loadUrl(url); address.setText(url) }
+    }
+
+    inner class AirportBridge {
+        @android.webkit.JavascriptInterface fun onCaptcha() { runOnUiThread { showCaptchaDialog() } }
+        @android.webkit.JavascriptInterface fun onStatus(message: String) { runOnUiThread { if (::status.isInitialized) status.text = "机场登录：" + message } }
+    }
+    private fun showCaptchaDialog() {
+        if (isFinishing || captchaDialog?.isShowing == true) return
+        captchaDialog = AlertDialog.Builder(this).setTitle("需要人工验证")
+            .setMessage("机场网站要求完成人机验证。点击“验证”后，请在网页中手动完成；GL 不会绕过验证。")
+            .setNegativeButton("关闭") { _, _ -> destroyBrowser(true) }
+            .setPositiveButton("验证") { dialog, _ -> dialog.dismiss(); active()?.web?.evaluateJavascript("window.__glManualVerify=true", null); status.text = "请在机场网页中完成验证，完成后将继续登录流程" }
+            .setCancelable(false).create().also { it.show() }
+    }
+    private fun injectAirportLogin(view: WebView) {
+        val script = "(function(){\n if(window.__glAirportLoginStarted)return; window.__glAirportLoginStarted=true;\n const user=__USER__,pass=__PASS__;\n const visible=x=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0&&!x.disabled};\n const set=(x,v)=>{if(!x)return false;const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');if(d&&d.set)d.set.call(x,v);else x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}));return true};\n const challenge=()=>[...document.querySelectorAll('iframe,input,[class*=captcha],[id*=captcha],[class*=geetest],[class*=turnstile]')].some(x=>visible(x)&&/captcha|verify|verification|验证码|人机验证|geetest|turnstile|recaptcha/i.test([x.name,x.id,x.placeholder,x.className,x.src,x.title,x.getAttribute('aria-label')].join(' ')));\n const submit=()=>[...document.querySelectorAll('button,input[type=submit],[role=button]')].find(x=>visible(x)&&/登录|登入|sign in|log in|submit/i.test(x.innerText||x.value||''));\n let clicked=false,asked=false;\n const tick=()=>{const fields=[...document.querySelectorAll('input')].filter(visible),pw=fields.find(x=>x.type==='password'),em=fields.find(x=>/email|text|tel/.test(x.type)&&x!==pw);\n if(pw&&em){set(em,user);set(pw,pass);}\n if(challenge()){if(!asked){asked=true;GLAirport.onStatus('等待人工验证');GLAirport.onCaptcha();}return;}\n if(asked&&!window.__glManualVerify)return;\n if(pw&&em&&!clicked){const btn=submit();if(btn){clicked=true;GLAirport.onStatus('正在提交登录');btn.click();}}\n if(!pw&&asked)GLAirport.onStatus('验证完成，正在检查登录状态');\n };\n tick();window.__glAirportTimer=setInterval(tick,1200);\n})();".replace("__USER__", JSONObject.quote(email)).replace("__PASS__", JSONObject.quote(password))
+        view.evaluateJavascript(script, null)
     }
 
     private fun fillCredentials() {
