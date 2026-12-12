@@ -9,11 +9,23 @@ android {
         applicationId = "com.cobods.gl"
         minSdk = 23
         targetSdk = 35
-        versionCode = 10103
-        versionName = "S1.1.3"
+        versionCode = 10104
+        versionName = "S1.1.4"
+    }
+    signingConfigs {
+        create("glStable") {
+            storeFile = rootProject.file("../signing/notes_signing.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("glStable")
+        }
         release {
+            signingConfig = signingConfigs.getByName("glStable")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
