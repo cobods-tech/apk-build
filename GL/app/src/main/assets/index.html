@@ -50,6 +50,7 @@ function renderAirports(){
 function formatCountdown(ms){var sec=Math.ceil(ms/1000),m=Math.floor(sec/60),ss=sec%60;return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
 function refreshAirports(){if(window.GLNative){try{airportStats=JSON.parse(GLNative.loadAirportStats()||'{}')}catch(e){}}renderAirports()}
 function copyAirportSubscription(i){if(!window.GLNative||!GLNative.copyAirportSubscription){alert('请在 GL Android 应用中使用复制订阅功能');return}var b=el('sub_'+i);if(b){b.disabled=true;b.textContent='正在激活…'}GLNative.copyAirportSubscription(i);setTimeout(function(){if(b)b.disabled=false;refreshAirports()},1600)}
+function tickSubscriptionCountdowns(){if(!window.GLNative)return;airports.forEach(function(a){var b=el('sub_'+a.id);if(!b||b.disabled)return;try{var st=JSON.parse(GLNative.loadAirportSubscribeState(a.id)||'{}'),left=Math.max(0,Number(st.validUntil||0)-Date.now());if(left>0)b.textContent=(st.serverMarkedUsed?'已使用 ':'OK ')+formatCountdown(left);else if(st.status!=='error')b.textContent='复制订阅'}catch(e){}})}
 function trafficNumber(v){return Number(v||0).toFixed(2)+' GB'}
 function showTrafficDetail(id,key){
  var a=airports.find(function(x){return x.id===id}),s=airportStats[id]||{},b=s.todayBuckets||{},label='',value='';
@@ -100,4 +101,5 @@ el('platforms').innerHTML=[['Netflix','奈飞'],['YouTube','视频'],['HBO','流
 function saveNote(){var t=el('noteTitle').value.trim(),b=el('noteBody').value.trim();if(!t&&!b)return;notes.unshift({id:uid(),title:t||'无标题',body:b,at:new Date().toLocaleString()});el('noteTitle').value='';el('noteBody').value='';persist();renderNotes()}function renderNotes(){el('noteList').innerHTML=notes.map(function(n){return '<div class="card"><div class="cardtop"><b>'+esc(n.title)+'</b><button class="btn ghost" onclick="delNote(\''+n.id+'\')">删除</button></div><p class="hint">'+esc(n.body)+'</p><div class="meta">'+esc(n.at)+'</div></div>'}).join('')}function delNote(i){notes=notes.filter(function(n){return n.id!==i});persist();renderNotes()}
 function exportData(){var blob=new Blob([JSON.stringify({airports:airports,seats:seats,notes:notes},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='GL-backup.json';a.click();URL.revokeObjectURL(a.href)}
 summary();renderMonitorSwitch();renderAirports();renderSeats();renderNotes();
+setInterval(tickSubscriptionCountdowns,1000);
 </script></body></html>
