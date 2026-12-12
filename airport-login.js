@@ -1,10 +1,48 @@
 (function(){
 'use strict';
+if(window.__airportDiagInstalled)return;window.__airportDiagInstalled=true;
+const diagManual=window.__airportManualDiag===true;delete window.__airportManualDiag;
+const diagAuto=window.__airportCopy===true;
+function diagText(e){const t=(e.innerText||e.textContent||'').trim();return /^(公告|通知|一键订阅|复制订阅地址|个人中心|订阅访问凭证|启用|关闭|×|✕|×|X|☰|≡|Notice|Announcement|Close)$/i.test(t)?t:''}
+function diagNode(e){
+ if(!e||e.nodeType!==1)return '';
+ const tag=/^(div|section|article|dialog|main|aside|nav|header|footer|button|a|span|i|svg|path|li|ul|h[1-6]|input|form|body|html)$/i.test(e.tagName)?e.tagName.toLowerCase():'element';
+ if(tag==='input'||tag==='form')return '<'+tag+'>';
+ const classes=(e.getAttribute('class')||'').split(/\s+/).filter(c=>/^(?:(?:ant|adm|am|van|el|swal2|layui|modal|dialog|popup|overlay|backdrop|notice|announcement|btn|icon|fa|mdi|nav|sidebar|theme|close|header|menu|offcanvas|drawer|mask)(?:[-_]+(?:modal|dialog|popup|overlay|backdrop|notice|announcement|btn|button|icon|nav|sidebar|theme|close|header|menu|offcanvas|drawer|mask|body|content|wrapper|wrap|title|toggle|bars|sun|moon|fade|show|in|out|open|container|panel|primary|active|hidden|dialogue))*)$/i.test(c)).slice(0,6);
+ const attrs=[];const role=e.getAttribute('role');if(/^(dialog|alertdialog|button|navigation|menu|menuitem|banner|presentation)$/.test(role||''))attrs.push('role="'+role+'"');
+ if(e.getAttribute('aria-modal')==='true')attrs.push('aria-modal="true"');if(e.getAttribute('aria-hidden')==='true')attrs.push('aria-hidden="true"');if(e.disabled)attrs.push('disabled');
+ for(const k of ['aria-label','title']){const v=e.getAttribute(k);if(/^(关闭|公告|通知|菜单|主题|切换主题|关闭公告|Close|Close dialog|Menu|Theme|Toggle theme|Announcement|Notice)$/i.test(v||''))attrs.push(k+'="'+v+'"')}
+ if(classes.length)attrs.push('class="'+classes.join(' ')+'"');
+ const r=e.getBoundingClientRect(),s=getComputedStyle(e);return '<'+tag+(attrs.length?' '+attrs.join(' '):'')+'>'+diagText(e)+' ['+[r.left,r.top,r.width,r.height].map(Math.round).join(',')+' '+s.position+' '+s.visibility+' '+s.pointerEvents+']';
+}
+function diagPath(e){const out=[];for(let n=e;n&&n.nodeType===1&&out.length<5&&n!==document.body;n=n.parentElement)out.push(diagNode(n));return out.join(' ← ')}
+let diagCount=0;
+function diagSend(kind,detail){if((!diagManual&&!diagAuto)||diagCount>=100)return;diagCount++;try{AirportResult.deliver('__DIAG__'+JSON.stringify({t:Date.now(),kind,detail:String(detail||'').slice(0,1200)}))}catch(e){}}
+let diagPrev='';
+function diagSnapshot(){
+ const rows=[];
+ for(const e of document.querySelectorAll('dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"],[class*="modal"],[class*="dialog"],[class*="popup"],[class*="overlay"],[class*="mask"],button,[role="button"]')){
+  if(e.closest('input,form')||e.getClientRects().length===0)continue;
+  const s=getComputedStyle(e);if(s.visibility!=='visible'||s.display==='none')continue;
+  const marker=diagText(e)||/^(关闭|Close|Close dialog)$/i.test(e.getAttribute('aria-label')||'');
+  if(marker||e.matches('dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"]')||/fixed|absolute/.test(s.position))rows.push(diagNode(e));
+  if(rows.length>=8)break;
+ }
+ const data=rows.join('\n')||'无可见候选';if(diagPrev!==data){diagPrev=data;diagSend('页面候选',data)}
+}
+if(diagManual||diagAuto){
+ diagSend('页面载入',diagManual?'手动':'自动');
+ document.addEventListener('click',e=>{let n=e.target;if(!n||!n.closest||n.closest('input,textarea,select,[contenteditable]'))return;diagSend(e.isTrusted?'实际点击':'脚本点击',diagPath(n));setTimeout(diagSnapshot,400)},true);
+ addEventListener('hashchange',()=>{diagSend('页面切换','');setTimeout(diagSnapshot,350)});
+ setInterval(diagSnapshot,850);
+}
+if(diagManual)return;
+
 const cfg=window.__airportCredentials;if(!cfg||window.__airportRunning)return;window.__airportRunning=true;delete window.__airportCredentials;
 let resumed=false;try{resumed=sessionStorage.getItem('__airportSubmitted')==='1'}catch(e){}
 let done=false,busy=false,submitted=resumed,closed=false,arrived=0,captchaAsked=false,captchaAt=0,captchaRetried=false;const singleSync=!!window.__airportSingleSync;delete window.__airportSingleSync;const moneyMode=!!window.__airportMoney;delete window.__airportMoney;const batchMode=!!window.__airportBatch;delete window.__airportBatch;const copyMode=!!window.__airportCopy;delete window.__airportCopy;let opened=false,clicked=false,infoSaved=false,infoOk=false;let copied=false,subUrl='',subPhase='',subAt=0,copyTries=0,menuAt=0,menuTries=0,credAt=0,credClicked=0,navAt=0,navHash=false,navMenu=false,hamAt=0,annTries=0;function accept(v){if(done||!clicked)return false;try{v=String(v||'').trim();if(!/^https?:\/\/[^\s]+$/i.test(v))return false;if(window.AirportResult&&AirportResult.copySubscription(v)){copied=true;subUrl=v;subPhase='verify';subAt=Date.now();status('订阅地址已写入剪贴板');return true}}catch(e){}return false}if(copyMode){try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:v=>accept(v)?Promise.resolve():Promise.reject(new Error('复制失败'))}})}catch(e){}document.addEventListener('copy',e=>{try{const v=String(getSelection()||'')||(document.activeElement&&document.activeElement.value)||'';if(accept(v)){e.clipboardData&&e.clipboardData.setData('text/plain',v);e.preventDefault()}}catch(x){}},true);const orig=document.execCommand.bind(document);document.execCommand=function(cmd,...args){if(String(cmd).toLowerCase()==='copy'){const v=String(getSelection()||'')||(document.activeElement&&document.activeElement.value)||'';if(accept(v))return true}return orig(cmd,...args)};}const start=Date.now();
 const banner=document.createElement('div');banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#111;color:#90ee90;padding:8px;font:13px sans-serif;white-space:pre-wrap';document.documentElement.append(banner);
-let lastStatus='';function status(s,error){banner.textContent='机场登录：'+s;banner.style.color=error?'#ff7777':'#90ee90';const k=(error?'E':'N')+s;if(k!==lastStatus){lastStatus=k;try{AirportResult.deliver('__STATUS__'+JSON.stringify({text:s,error:!!error}))}catch(e){}}}
+let lastStatus='';function status(s,error){banner.textContent='机场登录：'+s;banner.style.color=error?'#ff7777':'#90ee90';const k=(error?'E':'N')+s;if(k!==lastStatus){lastStatus=k;diagSend('自动状态',String(s).replace(/^(失败[：:]).*$/,'$1流程终止'));try{AirportResult.deliver('__STATUS__'+JSON.stringify({text:s,error:!!error}))}catch(e){}}}
 function stop(s,error){if(done)return;done=true;try{sessionStorage.removeItem('__airportSubmitted')}catch(e){}clearInterval(timer);cfg.a='';cfg.p='';status(s,error)}
 function visible(e){const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&!e.disabled}
 function setVal(el,value){const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -50,9 +88,11 @@ function copyAnnouncement(){
  }
  return null;
 }
-let copyAnnSince=0,copyAnnClick=0;
+let copyAnnSince=0,copyAnnClick=0,lastAnnDiag='';
 function waitCopyAnnouncement(){
  const ov=copyAnnouncement(),now=Date.now();
+ const next=ov?(diagNode(ov.el)+' | '+(ov.close?diagNode(ov.close):'未匹配关闭按钮')):'未匹配公告弹层';
+ if(next!==lastAnnDiag){lastAnnDiag=next;diagSend('公告匹配',next)}
  if(!ov){if(copyAnnSince)status('公告遮罩已消失');copyAnnSince=0;copyAnnClick=0;return false}
  if(!copyAnnSince)copyAnnSince=now;
  if(now-copyAnnSince>10000){stop('公告弹窗仍显示，未能自动关闭',true);return true}
@@ -67,6 +107,7 @@ function tapEl(el,delay){
   if(done||!copyVisible(el)||isDisabled(el)||waitCopyAnnouncement())return;
   // Click the selected DOM node, never send screen coordinates to Android.
   const r=el.getBoundingClientRect(), hit=hitTest(r.left+r.width/2,r.top+r.height/2);
+  diagSend('自动目标与命中','目标 '+diagNode(el)+' | 命中 '+diagPath(hit));
   if(!hit||!(hit===el||el.contains(hit))){status('目标被遮挡，等待页面可点击…');return}
   el.click();
  },delay||350);
