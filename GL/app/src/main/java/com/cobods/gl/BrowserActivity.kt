@@ -155,7 +155,7 @@ class BrowserActivity : Activity() {
         if (email.isBlank() && password.isBlank()) { toast("当前没有关联账号，请从账号管理页面进入登录"); return }
         val js = """
             (function(){
-              const e=\${JSONObject.quote(email)}, p=\${JSONObject.quote(password)};
+              const e=${JSONObject.quote(email)}, p=${JSONObject.quote(password)};
               const inputs=[...document.querySelectorAll('input')];
               const user=inputs.find(x=>/email|user|login|identifier/i.test((x.type||'')+' '+(x.name||'')+' '+(x.id||'')+' '+(x.autocomplete||''))) || inputs.find(x=>x.type==='email') || inputs.find(x=>x.type==='text');
               const pass=inputs.find(x=>x.type==='password');
