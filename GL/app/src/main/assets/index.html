@@ -34,7 +34,7 @@ function renderAirports(){
  el('airportList').innerHTML=airports.length?airports.map(function(a){
   var s=airportStats[a.id]||{},used=Number(s.lastUsedGb!=null?s.lastUsedGb:a.used||0),total=Number(s.totalGb!=null?s.totalGb:a.total||1000),pct=total>0?Math.min(100,Math.round(used/total*100)):0,remaining=Number(s.remainingGb!=null?s.remainingGb:Math.max(0,total-used)),yesterday=Math.max(0,Number(s.yesterdayGb||0)),today=Math.max(0,used-yesterday-remaining),history=Math.max(0,used-yesterday-today);
   var yColor=yesterday>=200?'#e34c4c':yesterday>=120?'#e99a35':'#22ad78',tColor=today>=200?'#8b5cf6':today>=120?'#f0c928':'#b4d936';
-  var segments=[['hist',history,'历史流量','#176b45'],['yest',yesterday,'昨日流量',yColor],['today',today,'今日流量',tColor]];
+  var buckets=s.todayBuckets||{},segments=[['hist',history,'历史流量','#176b45'],['yest',yesterday,'昨日流量',yColor],['t1',Number(buckets.night||0),'今日凌晨',tColor],['t2',Number(buckets.day||0),'今日白天',tColor],['t3',Number(buckets.evening||0),'今日晚间',tColor]];
   var bar=segments.map(function(p){var w=total>0?Math.max(0,p[1]/total*100):0;return '<button data-account="'+esc(a.id)+'" data-segment="'+p[0]+'" style="width:'+w+'%;background:'+p[3]+'" title="'+p[2]+'" onclick="showTrafficDetail(this.dataset.account,this.dataset.segment)"></button>'}).join('');
   var usedWidth=Math.min(100,segments.reduce(function(sum,p){return sum+p[1]},0)/Math.max(total,1)*100),remainingWidth=Math.max(0,100-usedWidth);
   var state={};try{if(window.GLNative)state=JSON.parse(GLNative.loadAirportSubscribeState(a.id)||'{}')}catch(e){}
@@ -55,11 +55,12 @@ var currentStatsId='',currentStatsTab='overview';
 function showTrafficDetail(id,key){
  var a=airports.find(function(x){return x.id===id}),s=airportStats[id]||{},b=s.todayBuckets||{},label='',value='';
  if(key==='hist'){label='历史累计流量';value=trafficNumber(s.historyGb)}
- if(key==='yest'){label='昨日总流量';value=trafficNumber(s.yesterdayGb);var ds=s.dailyTraffic||[],y=ds.find(function(x){return x.date===new Date(Date.now()-86400000).toLocaleDateString('en-CA')});if(y)value+='（下载 '+trafficNumber(Number(y.downloadBytes)/1073741824)+'，上传 '+trafficNumber(Number(y.uploadBytes)/1073741824)+'）'}
+ if(key==='yest'){label='昨日总流量';value=trafficNumber(s.yesterdayGb)}
  if(key==='t1'){label='今日凌晨（00:00–07:59）';value=trafficNumber(b.night)}
  if(key==='t2'){label='今日白天（08:00–15:59）';value=trafficNumber(b.day)}
  if(key==='t3'){label='今日晚间（16:00–23:59）';value=trafficNumber(b.evening)}
- showStats(id);el('trafficFocus').innerHTML='<b>'+esc(a?a.name:'机场账号')+' · '+label+'</b><div>'+value+'</div>';
+ var html='<div class="traffic-focus"><b>'+esc(a?a.name:'机场账号')+' · '+label+'</b><div>本段流量：'+value+'</div></div><div class="rule"><b>昨日颜色规则</b><br>低于120GB：翠绿色；120GB至200GB以下：橙色；200GB及以上：红色。<br><br><b>今日颜色规则</b><br>低于120GB：黄绿色；120GB至200GB以下：黄色；200GB及以上：紫色。<br><br>历史流量始终为深绿色，剩余流量为灰色。</div>';
+ modal('流量分段说明',html,function(){});
 }
 function switchStatsTab(tab){currentStatsTab=tab;document.querySelectorAll('.stats-tab').forEach(function(x){x.classList.toggle('active',x.dataset.tab===tab)});renderStatsTab()}
 function makeMarketChart(items,mode){
