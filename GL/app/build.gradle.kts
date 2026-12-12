@@ -9,8 +9,8 @@ android {
         applicationId = "com.cobods.gl"
         minSdk = 23
         targetSdk = 35
-        versionCode = 10102
-        versionName = "S1.1.2"
+        versionCode = 10103
+        versionName = "S1.1.3"
     }
     buildTypes {
         release {
