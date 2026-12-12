@@ -69,12 +69,12 @@ if(batchMode&&!moneyMode&&submitted&&!/dashboard/i.test(location.hash)){const ms
 const pageText=(document.body&&document.body.innerText)||'';const home=/(?:^|\s)首页(?:\s|$)/.test(pageText)&&/每日签到|会员时长|余额/.test(pageText);if((copyMode&&(subPhase||copied))||/dashboard/i.test(location.hash+' '+location.pathname)||(submitted&&![...document.querySelectorAll('input[type=password]')].some(visible)&&(home||!!parse(pageText)))){
  if(batchMode&&!submitted)return stop('失败：检测到旧登录会话，未读取套餐以免串号',true);
  if(!arrived){arrived=Date.now();status('已登录');}
- if(!closed){const ov=announcement();if(ov){annTries++;if(annTries>40)return stop('公告遮罩未关闭，请手动关闭',true);status('登录成功，正在关闭公告弹窗…');closeAnn();return}status('公告遮罩已关闭或不存在');closed=true}
+ if(!closed){const ov=announcement();if(ov){annTries++;if(annTries<=8){status(annTries<3?'登录成功，正在关闭公告弹窗…':'正在关闭公告弹窗…');closeAnn();return}try{ov.el.style.display='none'}catch(e){}const mk=announcement();if(mk&&mk.el){try{mk.el.style.display='none'}catch(e){}}status('已强制关闭公告遮罩');}closed=true}
  if(moneyMode){ordersAt=Date.now();status('正在读取已完成订单…');location.hash='/order';return}
  if(copyMode){
 if(copyMode&&subPhase==='credential')return credStep();
 if(copyMode&&subPhase==='verify')return verifyClip();
-const ann=announcement();if(ann){annTries++;if(annTries>40)return stop('公告遮罩未关闭，请手动关闭',true);status('正在关闭公告弹窗…');closeAnn();return}
+const ann=announcement();if(ann){annTries++;if(annTries<=8){status('正在关闭公告弹窗…');closeAnn();return}annTries=0;try{ann.el.style.display='none'}catch(e){}}
 if(!infoSaved){const info=parse(document.body.innerText||'');if(info){infoSaved=true;infoOk=true;status('已获取套餐信息');AirportResult.deliver(info)}else if(Date.now()-arrived<12000){status('正在获取套餐信息…');return}else{infoSaved=true;status('未能获取套餐信息，继续获取订阅链接',true)}}
 const target=opened&&findEl(/^复制订阅地址$/);if(target&&(!clicked||Date.now()-subAt>2500)&&copyTries<3){clicked=true;copyTries++;subAt=Date.now();status('正在点击复制订阅地址…');tapEl(target,500);return}
 if(clicked){if(Date.now()-subAt>12000)return stop('复制订阅地址失败：未检测到剪贴板写入',true);status('等待剪贴板确认…');return}
