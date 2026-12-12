@@ -8,6 +8,14 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -27,6 +35,39 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private val prefs by lazy { getSharedPreferences("gl_data", Context.MODE_PRIVATE) }
+    private val accountKeyAlias = "gl_streaming_accounts_key"
+
+    private fun accountSecretKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = store.getKey(accountKeyAlias, null) as? SecretKey
+        if (existing != null) return existing
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder(accountKeyAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+            .build())
+        return generator.generateKey()
+    }
+
+    private fun encryptAccounts(plain: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, accountSecretKey())
+        val encrypted = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)
+    }
+
+    private fun decryptAccounts(): String {
+        val packed = prefs.getString("streaming_accounts_enc", null) ?: return "[]"
+        return try {
+            val bytes = Base64.decode(packed, Base64.NO_WRAP)
+            val iv = bytes.copyOfRange(0, 12)
+            val payload = bytes.copyOfRange(12, bytes.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, accountSecretKey(), GCMParameterSpec(128, iv))
+            String(cipher.doFinal(payload), Charsets.UTF_8)
+        } catch (_: Exception) { "[]" }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,6 +108,40 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun loadAirports(): String = prefs.getString("airport_accounts", "[]") ?: "[]"
         @JavascriptInterface fun loadAirportStats(): String = prefs.getString("airport_stats", "{}") ?: "{}"
+        @JavascriptInterface fun saveStreamingAccounts(json: String) {
+            try { prefs.edit().putString("streaming_accounts_enc", encryptAccounts(json)).apply() }
+            catch (_: Exception) { runOnUiThread { showNotice("保存失败", "账号资料加密存储失败") } }
+        }
+        @JavascriptInterface fun loadStreamingAccounts(): String = decryptAccounts()
+        @JavascriptInterface fun openAccountLogin(url: String, accountId: String) {
+            runOnUiThread {
+                try {
+                    val uri = android.net.Uri.parse(url)
+                    if (uri.scheme != "https" && uri.scheme != "http") return@runOnUiThread
+                    val accounts = JSONArray(decryptAccounts())
+                    var found: org.json.JSONObject? = null
+                    for (i in 0 until accounts.length()) {
+                        val item = accounts.optJSONObject(i)
+                        if (item?.optString("id") == accountId) { found = item; break }
+                    }
+                    val item = found ?: return@runOnUiThread
+                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java)
+                        .putExtra("url", url)
+                        .putExtra("account_email", item.optString("username"))
+                        .putExtra("account_password", item.optString("password")))
+                } catch (_: Exception) { showNotice("无法打开登录页", "请检查账号资料和登录网址") }
+            }
+        }
+        @JavascriptInterface fun openBrowser(url: String) {
+            runOnUiThread {
+                try {
+                    val uri = android.net.Uri.parse(url)
+                    if (uri.scheme == "https" || uri.scheme == "http") {
+                        startActivity(Intent(this@MainActivity, BrowserActivity::class.java).putExtra("url", url))
+                    }
+                } catch (_: Exception) {}
+            }
+        }
         @JavascriptInterface fun isAirportMonitoringEnabled(): Boolean = prefs.getBoolean("airport_monitor_enabled", true)
         @JavascriptInterface fun setAirportMonitoring(enabled: Boolean) {
             prefs.edit().putBoolean("airport_monitor_enabled", enabled).apply()
