@@ -78,30 +78,33 @@ class V2BoardClient(
             ?: throw V2BoardException("订阅凭证接口缺少 credentials 数组")
     }
 
+    data class SubscribeCredentialResult(val subscribeUrl: String, val serverMarkedUsed: Boolean, val expiresAtMillis: Long)
+
     @Synchronized
-    fun getOrActivateSubscribeUrl(): String {
+    fun activateSubscribeCredential(): SubscribeCredentialResult {
         val credentials = getSubscribeCredentials()
         val first = credentials.optJSONObject(0)
-        val snapshot = when {
-            first == null -> authenticatedPost("/api/v1/user/issueSubscribeCredential", JSONObject())
-            isCredentialActive(first) -> return first.optString("subscribe_url").takeIf { it.isNotBlank() }
-                ?: throw V2BoardException("当前订阅凭证缺少 subscribe_url")
-            else -> {
-                val id = first.optString("credential_id")
-                if (id.isBlank()) throw V2BoardException("过期凭证缺少 credential_id")
-                authenticatedPost("/api/v1/user/activateSubscribeCredential",
-                    JSONObject().put("credential_id", id))
-            }
+        val snapshot = if (first == null) {
+            authenticatedPost("/api/v1/user/issueSubscribeCredential", JSONObject())
+        } else {
+            val id = first.optString("credential_id")
+            if (id.isBlank()) throw V2BoardException("订阅凭证缺少 credential_id")
+            // Every tap deliberately requests activation again, even if the previous
+            // 10-minute window is still active.
+            authenticatedPost("/api/v1/user/activateSubscribeCredential",
+                JSONObject().put("credential_id", id))
         }
         val rows = snapshot.optJSONObject("data")?.optJSONArray("credentials")
             ?: throw V2BoardException("激活/签发响应缺少 data.credentials")
-        return rows.optJSONObject(0)?.optString("subscribe_url")?.takeIf { it.isNotBlank() }
+        val credential = rows.optJSONObject(0)
+            ?: throw V2BoardException("激活/签发成功，但凭证列表为空")
+        val url = credential.optString("subscribe_url").takeIf { it.isNotBlank() }
             ?: throw V2BoardException("激活/签发成功，但未返回 subscribe_url")
-    }
-
-    private fun isCredentialActive(credential: JSONObject): Boolean {
-        if (credential.optString("status") == "expired") return false
-        return credential.optLong("expires_at", 0L) * 1000L > System.currentTimeMillis()
+        val status = credential.optString("status").lowercase(Locale.US)
+        val explicitlyUsed = status == "used" || status == "consumed" ||
+            credential.optBoolean("is_used", false) || credential.optLong("used_at", 0L) > 0L
+        val expiresAt = credential.optLong("expires_at", 0L) * 1000L
+        return SubscribeCredentialResult(url, explicitlyUsed, expiresAt)
     }
 
     private fun authenticatedPost(path: String, body: JSONObject): JSONObject {
@@ -231,6 +234,8 @@ class V2BoardClient(
     data class SubscribeSummary(
         val totalBytes: Long,
         val usedBytes: Long,
+        val uploadBytes: Long,
+        val downloadBytes: Long,
         val remainingBytes: Long,
         val totalGb: String,
         val usedGb: String,
@@ -259,7 +264,7 @@ class V2BoardClient(
         val usedGb = used / 1_073_741_824.0
         val remainingGb = remaining / 1_073_741_824.0
         val percent = if (total == 0L) 0.0 else used.toDouble() / total.toDouble() * 100.0
-        return SubscribeSummary(total, used, remaining,
+        return SubscribeSummary(total, used, upload, download, remaining,
             String.format(Locale.US, "%.2f", totalGb),
             String.format(Locale.US, "%.2f", usedGb),
             String.format(Locale.US, "%.2f", remainingGb),
