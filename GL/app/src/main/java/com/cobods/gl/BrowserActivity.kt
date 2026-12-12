@@ -11,7 +11,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -100,7 +99,6 @@ class BrowserActivity : Activity() {
                 if (tabs.indexOf(tab) == current) { address.setText(finishedUrl); refreshTabs() }
             }
         }
-        view.addJavascriptInterface(BrowserBridge(), "GLBrowser")
         val tab = Tab(view, "新标签", url)
         tabs.add(tab)
         current = tabs.lastIndex
@@ -112,9 +110,9 @@ class BrowserActivity : Activity() {
     private fun refreshTabs() {
         tabStrip.removeAllViews()
         tabs.forEachIndexed { index, tab ->
-            val b = makeButton((if (index == current) "● " else "") + (tab.title.ifBlank { "标签" }) + " ×") { removeTab(index) }
-            b.setOnClickListener { if (index == current) removeTab(index) else { current = index; showCurrent() } }
+            val b = makeButton((if (index == current) "● " else "") + (tab.title.ifBlank { "标签" })) { current = index; showCurrent() }
             tabStrip.addView(b)
+            tabStrip.addView(makeButton("×") { removeTab(index) })
         }
         tabStrip.addView(makeButton("＋") { if (tabs.size < 3) addTab("https://www.google.com/") else toast("最多 3 个标签页") })
     }
@@ -229,14 +227,9 @@ class BrowserActivity : Activity() {
             web.clearHistory()
             web.clearCache(true)
             web.clearFormData()
-            web.removeJavascriptInterface("GLBrowser")
             (web.parent as? ViewGroup)?.removeView(web)
             web.destroy()
         } catch (_: Exception) {}
-    }
-
-    inner class BrowserBridge {
-        @JavascriptInterface fun closeBrowser() = runOnUiThread { destroyBrowser(true) }
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
