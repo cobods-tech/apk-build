@@ -41,3 +41,15 @@ GL is a standalone Android application. It is not the V3.8.3 notes application a
 - Verify Gradle build, APK artifact, package/application ID, version metadata, and signing identity before calling it tested.
 - Release notes must distinguish implemented, untested, and planned features.
 - Do not claim production signing or device verification unless actually completed.
+
+
+## Rancho V2Board API contract (confirmed by supplied endpoint specification)
+- Default BASE_URL: `https://mm.mcwy.pro`; keep it configurable per airport account because web login origin and API origin can differ.
+- Login: `POST /api/v1/passport/auth/login`, JSON email/password; extract `data.auth_data`.
+- All other API calls send the raw `auth_data` in `Authorization` (no Bearer prefix), `Accept: application/json`, and JSON content type. On HTTP 401/403, refresh login and retry the current request once.
+- Quota: `GET /api/v1/user/getSubscribe`; parse `transfer_enable`, `u`, `d`, `expired_at`; use GiB (1073741824 bytes), two decimals, used percentage, and Beijing time. Null expiry means long-term.
+- Daily traffic: `GET /api/v1/user/stat/getTrafficLog`; parse descending `record_at/u/d` rows and show MB below 1 GiB, otherwise GB.
+- Paid orders: `GET /api/v1/user/order/fetch`; include only status 3; convert `total_amount` fen to yuan and use `paid_at` with `created_at` fallback.
+- Short-lived subscription credentials: GET `/api/v1/user/getSubscribeCredentials`; if first credential is valid use its `subscribe_url`; if expired POST `/api/v1/user/activateSubscribeCredential` with `credential_id`; if none POST `/api/v1/user/issueSubscribeCredential` with an empty JSON object. Read the returned `data.credentials[0].subscribe_url`. Copy through Android ClipboardManager and clearly state the 10-minute validity.
+- Use Android native networking for these calls. Do not enable `setAllowUniversalAccessFromFileURLs(true)`; do not expose auth_data or subscription URLs to logs.
+- Multi-account refresh must run off the UI thread, independently per account, and update each card without allowing one account failure to stop the others.
