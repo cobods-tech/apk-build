@@ -63,10 +63,11 @@ class MainActivity : Activity() {
     inner class Bridge {
         @JavascriptInterface fun saveAirports(json: String) {
             prefs.edit().putString("airport_accounts", json).apply()
-            scheduleMonitor()
+            if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
         }
         @JavascriptInterface fun loadAirports(): String = prefs.getString("airport_accounts", "[]") ?: "[]"
         @JavascriptInterface fun loadAirportStats(): String = prefs.getString("airport_stats", "{}") ?: "{}"
+        @JavascriptInterface fun isAirportMonitoringEnabled(): Boolean = prefs.getBoolean("airport_monitor_enabled", true)
         @JavascriptInterface fun setAirportMonitoring(enabled: Boolean) {
             prefs.edit().putBoolean("airport_monitor_enabled", enabled).apply()
             if (enabled) scheduleMonitor() else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
