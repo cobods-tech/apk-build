@@ -1,7 +1,7 @@
 name: GL Android APK
 on:
   push:
-    branches: [gl-s1.0.1]
+    branches: [gl-s1.0.2]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
@@ -24,29 +24,29 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.0.1
+      - name: Build GL S1.0.2
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.0.1.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.0.2.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.0.1
+          name: GL-S1.0.2
           path: GL-S1.0.1.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.0.1
-          name: GL S1.0.1
-          target_commitish: gl-s1.0.1
+          tag_name: gl-s1.0.2
+          name: GL S1.0.2
+          target_commitish: gl-s1.0.2
           make_latest: true
           files: GL-S1.0.1.apk
           body: |
-            GL Android first release S1.0.1.
+            GL S1.0.2 airport monitoring upgrade.
             - Independent Android app; existing Notes project is untouched.
-            - Airport hourly JSON endpoint checks with per-account hourly usage threshold notifications.
+            - Persistent hourly airport sampling, per-account thresholds, daily traffic history and logs.
             - Netflix seat classification and local notes.
             - QR scanning for TV / Apple TV streaming sign-in codes.
             - Debug-signed APK for initial installation and testing.
