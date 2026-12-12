@@ -40,7 +40,7 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "GLNative")
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
-        scheduleMonitor()
+        if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 301)
         }
@@ -66,6 +66,18 @@ class MainActivity : Activity() {
             scheduleMonitor()
         }
         @JavascriptInterface fun loadAirports(): String = prefs.getString("airport_accounts", "[]") ?: "[]"
+        @JavascriptInterface fun loadAirportStats(): String = prefs.getString("airport_stats", "{}") ?: "{}"
+        @JavascriptInterface fun setAirportMonitoring(enabled: Boolean) {
+            prefs.edit().putBoolean("airport_monitor_enabled", enabled).apply()
+            if (enabled) scheduleMonitor() else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+        }
+        @JavascriptInterface fun runAirportCheck() {
+            if (prefs.getBoolean("airport_monitor_enabled", true)) {
+                val request = androidx.work.OneTimeWorkRequestBuilder<AirportMonitorWorker>()
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+                WorkManager.getInstance(this@MainActivity).enqueue(request)
+            }
+        }
         @JavascriptInterface fun scanQr() {
             runOnUiThread {
                 try { IntentIntegrator(this@MainActivity).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setPrompt("扫描电视或设备上的登录二维码").setBeepEnabled(false).setOrientationLocked(false).initiateScan() }
