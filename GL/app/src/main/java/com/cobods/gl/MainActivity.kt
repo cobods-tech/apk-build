@@ -110,6 +110,10 @@ class MainActivity : Activity() {
                 for (i in 0 until incoming.length()) {
                     val item = incoming.optJSONObject(i) ?: continue
                     val copy = JSONObject(item.toString()); val id = copy.optString("id", i.toString())
+                    val configuredApi = copy.optString("baseUrl").trim().trimEnd('/')
+                    if (configuredApi.isBlank() || configuredApi.equals("https://rancho.mcwy.net", ignoreCase = true)) {
+                        copy.put("baseUrl", V2BoardClient.DEFAULT_BASE_URL)
+                    }
                     val login = JSONObject().put("loginUrl", copy.optString("loginUrl")).put("loginUser", copy.optString("loginUser")).put("loginPassword", copy.optString("loginPassword"))
                     if (login.optString("loginUser").isNotBlank() || login.optString("loginPassword").isNotBlank()) secrets.put(id, login)
                     copy.remove("loginUser"); copy.remove("loginPassword"); publicRows.put(copy)
@@ -204,7 +208,8 @@ class MainActivity : Activity() {
                     if (email.isBlank() || password.isBlank()) {
                         throw IllegalStateException("请先填写机场登录邮箱和密码")
                     }
-                    val baseUrl = item.optString("baseUrl").trim().ifBlank { V2BoardClient.DEFAULT_BASE_URL }
+                    val configuredApi = item.optString("baseUrl").trim().trimEnd('/')
+                    val baseUrl = if (configuredApi.isBlank() || configuredApi.equals("https://rancho.mcwy.net", ignoreCase = true)) V2BoardClient.DEFAULT_BASE_URL else configuredApi
                     val subscribeUrl = V2BoardClient(baseUrl, email, password).getOrActivateSubscribeUrl()
                     if (!subscribeUrl.startsWith("https://")) {
                         throw IllegalStateException("服务器返回的订阅地址不是 HTTPS")
