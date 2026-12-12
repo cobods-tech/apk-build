@@ -298,8 +298,23 @@ class MainActivity : Activity() {
         } else super.onActivityResult(requestCode, resultCode, data)
     }
 
+    private var lastBackPressedAt = 0L
+
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
+        if (::web.isInitialized) {
+            web.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : false") { result ->
+                if (result == "true") return@evaluateJavascript
+                val now = System.currentTimeMillis()
+                if (now - lastBackPressedAt < 2000L) {
+                    finish()
+                } else {
+                    lastBackPressedAt = now
+                    android.widget.Toast.makeText(this, "再按一次返回键退出应用", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        } else {
+            super.onBackPressed()
+        }
     }
 }
