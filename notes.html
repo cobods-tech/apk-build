@@ -533,7 +533,7 @@ $('#mb').onclick=()=>{const m=$('#topMenu');if(!m.hidden)return menuClose();cons
    ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();nb3NotifySheet()}},'通知测试',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
    h('button',{type:'button',class:'tm-act',onclick:backupMenu},'备份与恢复',h('span',{style:'color:var(--sub);font-size:12px'},'›')),
    ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();showLog()}},'登录日志',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
-   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.7.4 · 2026-12-12')
+   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.7.5 · 2026-12-12')
   )
  );m.hidden=false;$('#mb').setAttribute('aria-expanded','true')};
 document.addEventListener('click',e=>{if(!$('#topMenu').hidden&&!e.target.closest('#mb,#topMenu'))menuClose()});
@@ -600,7 +600,7 @@ let airRun=null,airSeq=0,airBatch=null,copyTimer=0;
 const airDiag={manual:[],auto:[],manualId:'',autoId:''};
 function openAirDiag(b){
  const format=rows=>rows.length?rows.map(x=>new Date(x.t).toLocaleTimeString('zh-CN',{hour12:false})+' '+x.kind+(x.detail?' '+x.detail:'')).join('\n'):'（暂无记录）';
- const text='V3.7.4 机场诊断\n\n[手动]\n'+format(airDiag.manual)+'\n\n[自动]\n'+format(airDiag.auto);
+ const text='V3.7.5 机场诊断\n\n[手动]\n'+format(airDiag.manual)+'\n\n[自动]\n'+format(airDiag.auto);
  sheet(h('h4',{},'机场诊断日志'),h('p',{},'先开始手动记录，登录后操作一遍。用右下角「−」返回，再点账号的「复制订阅」跑一遍；最后回到这里复制两份日志。'),h('button',{class:'btn',onclick:()=>{if(airRun&&airRun.active)return toast('当前自动任务未结束');try{const u=new URL(b.airportUrl||'https://rancho.mcwy.net/#/login');if(u.protocol!=='https:'||u.username||u.password)throw 0;airDiag.manual=[];airDiag.manualId='diag-'+Date.now();App.airportDiagManual(u.href,airDiag.manualId);App.airportPreview(null);close()}catch(e){toast('无法启动手动诊断')}}},'开始手动记录'),h('textarea',{class:'fld',readonly:true,style:'min-height:160px',value:text}),h('button',{class:'btn',onclick:()=>copy(text,'诊断日志')},'复制手动＋自动日志'),h('button',{class:'li',onclick:close},'关闭'));
 }
 function takeAirDiag(msg){

@@ -76,6 +76,17 @@ function copyVisible(el){
  return true;
 }
 function copyAnnouncement(){
+ // The dashboard's Ant modal can be untitled or have its text inside an iframe.
+ for(const el of document.querySelectorAll('.ant-modal-wrap[role="dialog"]')){
+  if(!copyVisible(el))continue;
+  const mask=el.parentElement.querySelector(':scope > .ant-modal-mask');
+  if(!mask||!copyVisible(mask))continue;
+  const close=el.querySelector('.ant-modal-content button.ant-modal-close[aria-label="Close"]');
+  if(!close)return {el,close:null};
+  const r=close.getBoundingClientRect(),hit=hitTest(r.left+r.width/2,r.top+r.height/2);
+  return {el,close:copyVisible(close)&&!isDisabled(close)&&hit&&(hit===close||close.contains(hit))?close:null};
+ }
+
  for(const el of document.querySelectorAll(copyDialogSelector)){
   if(!copyVisible(el)||el.contains(banner)||el.closest('header,nav,[role="banner"],[role="navigation"]')||!/公告|通知|\b(?:announcement|notice)\b/i.test((el.innerText||el.textContent||'')+' '+(el.getAttribute('aria-label')||'')))continue;
   const close=[...el.querySelectorAll(copyCloseSelector)].find(b=>{
@@ -95,13 +106,13 @@ function waitCopyAnnouncement(){
  if(next!==lastAnnDiag){lastAnnDiag=next;diagSend('公告匹配',next)}
  if(!ov){if(copyAnnSince)status('公告遮罩已消失');copyAnnSince=0;copyAnnClick=0;return false}
  if(!copyAnnSince)copyAnnSince=now;
- if(now-copyAnnSince>10000){stop('公告弹窗仍显示，未能自动关闭',true);return true}
+ if(now-copyAnnSince>10000){stop('失败：公告弹窗仍显示，未能自动关闭',true);return true}
  status('正在关闭公告弹窗…');
  if(ov.close&&now-copyAnnClick>=800){copyAnnClick=now;ov.close.click()}
  return true;
 }
 function tapEl(el,delay){
- if(!el)return;
+ if(!el||waitCopyAnnouncement())return;
  try{el.scrollIntoView({block:'center'})}catch(e){}
  setTimeout(()=>{
   if(done||!copyVisible(el)||isDisabled(el)||waitCopyAnnouncement())return;
@@ -115,6 +126,10 @@ function tapEl(el,delay){
 function verifyClip(){const now=Date.now();const raw=readClip().trim();if(raw&&subUrl&&raw===subUrl&&/^https?:\/\/[^\s/]+(?:\/\S*)?$/i.test(raw)){subUrl=raw;subPhase='credential';credAt=now;navAt=now;status('已校验剪贴板订阅链接');return}if(now-subAt<1600)return;if(copyTries<3&&now-subAt<12000){const t=findEl(/^复制订阅地址$/);if(t){copyTries++;clicked=true;subAt=now;status('剪贴板未写入，重试复制订阅地址…');tapEl(t,500);return}}if(now-subAt<12000){status('等待剪贴板写入订阅链接…');return}status('未能获取订阅链接：剪贴板为空',true);return finishCred(true)}
 function credCard(){try{return [...document.querySelectorAll('div,section,article,li,form,table,ul')].filter(el=>{const t=el.innerText||'';return t.length<800&&/订阅访问凭证/.test(t)&&/一键订阅/.test(t)&&/删除/.test(t)}).sort((a,b)=>(a.innerText||'').length-(b.innerText||'').length)[0]||null}catch(e){return null}}
 function hamBtn(){
+ for(const b of document.querySelectorAll('header .sidebar-toggle button,.sidebar-toggle > button')){
+  const r=b.getBoundingClientRect();
+  if(copyVisible(b)&&!isDisabled(b)&&r.left>=0&&r.top>=0&&r.right<=innerWidth*.28&&r.bottom<=Math.min(120,innerHeight*.22))return b;
+ }
  const icons='button,a,[role="button"],[aria-label],[title],.fa-bars,.mdi-menu,.icon-menu,.ri-menu-line,[data-icon="bars"],[data-icon="menu"],[class*="hamburger"],[class*="sidebar-toggle"],[class*="nav-toggle"],[class*="toggle-sidebar"]';
  for(const e of document.querySelectorAll(icons)){
   const t=(e.innerText||e.textContent||'').trim();
@@ -128,8 +143,23 @@ function hamBtn(){
  return null;
 }
 function finishCred(fail){if(subUrl&&infoSaved&&infoOk){status('订阅链接与凭证检查完成，5秒后清空机场浏览器');setTimeout(()=>{try{AirportResult.cleanAirport()}catch(e){status('清空机场浏览器失败：'+(e.message||e),true)}},5000)}return stop(fail?'订阅凭证检查未完成':'订阅凭证检查完成',!!fail)}
+let drawerCloseAt=0;
+function closeSubscriptionDrawer(now){
+ const drawer=[...document.querySelectorAll('.ant-drawer.ant-drawer-open')].find(d=>[...d.querySelectorAll('.ant-drawer-body div,.ant-drawer-body button,.ant-drawer-body a')].some(e=>(e.innerText||e.textContent||'').trim()==='复制订阅地址'));
+ if(!drawer)return false;
+ const mask=drawer.querySelector('.ant-drawer-mask');
+ if(!mask||!copyVisible(mask)||now-drawerCloseAt<900)return true;
+ const r=mask.getBoundingClientRect();
+ // Only dispatch to a point actually occupied by the drawer mask, never to the page below it.
+ for(const f of [.15,.35,.65,.85]){
+  if(hitTest(r.left+r.width*.5,r.top+r.height*f)!==mask)continue;
+  drawerCloseAt=now;status('正在关闭一键订阅菜单…');mask.click();break;
+ }
+ return true;
+}
 function credStep(){
 const now=Date.now();if(waitCopyAnnouncement())return;
+if(closeSubscriptionDrawer(now)){if(now-credAt>12000){status('无法关闭一键订阅菜单',true);return finishCred(true)}return;}
 const card=credCard();
 if(card){
 const txt=card.innerText||'';
