@@ -111,14 +111,35 @@ function waitCopyAnnouncement(){
  if(ov.close&&now-copyAnnClick>=800){copyAnnClick=now;ov.close.click()}
  return true;
 }
+function clickTarget(el){
+ if(!el)return null;
+ if(el.tagName==='BUTTON'||el.tagName==='A'||el.tagName==='INPUT'||el.tagName==='LABEL'||el.getAttribute('role')==='button')return el;
+ let n=el;
+ for(let i=0;n&&i<5;i++,n=n.parentElement){
+  if(n.tagName==='BUTTON'||n.tagName==='A'||n.getAttribute('role')==='button')return n;
+ }
+ n=el;
+ for(let i=0;n&&i<5;i++,n=n.parentElement){
+  try{if(getComputedStyle(n).cursor==='pointer')return n;}catch(e){}
+ }
+ return el;
+}
 function tapEl(el){
- if(!el||done||isDisabled(el)||waitCopyAnnouncement())return false;
+ if(!el||done||waitCopyAnnouncement())return false;
  if(!onscreen(el))el.scrollIntoView({block:'center',behavior:'instant'});
  if(!copyVisible(el))return false;
- const r=el.getBoundingClientRect(),hit=hitTest(r.left+r.width/2,r.top+r.height/2);
- diagSend('自动目标与命中','目标 '+diagNode(el)+' | 命中 '+diagPath(hit));
- if(!hit||!(hit===el||el.contains(hit)))return false;
- el.click();return true;
+ const t=clickTarget(el);
+ if(!t||isDisabled(t))return false;
+ const r=t.getBoundingClientRect(),hit=hitTest(r.left+r.width/2,r.top+r.height/2);
+ diagSend('自动目标与命中','目标 '+diagNode(t)+' | 命中 '+diagPath(hit));
+ if(!hit||!(t===hit||t.contains(hit)||hit.contains(t)))return false;
+ try{
+  const o={bubbles:true,cancelable:true,view:window};
+  t.dispatchEvent(new MouseEvent('mousedown',o));
+  t.dispatchEvent(new MouseEvent('mouseup',o));
+  t.dispatchEvent(new MouseEvent('click',o));
+ }catch(e){try{t.click()}catch(e2){}}
+ return true;
 }
 function finishCred(error){
  if(error)return stop('失败：'+error,true);
@@ -175,7 +196,7 @@ function copyDashboard(){
  if(!infoSaved){const info=parse(document.body.innerText||'');if(info){infoSaved=true;infoOk=true;AirportResult.deliver(info)}}
  const now=Date.now(),target=drawerItem();
  if(target){
-  if(copyTries<3&&(!clicked||now-subAt>=1100)){
+  if(copyTries<3&&(!clicked||now-subAt>=800)){
    const prev=clicked,at=subAt;clicked=true;subAt=now;
    if(tapEl(target)){copyTries++;if(subPhase!=='verify')status('已点击复制订阅地址，等待剪贴板…')}
    else{clicked=prev;subAt=at}
@@ -186,7 +207,7 @@ function copyDashboard(){
  if(document.querySelector('.ant-drawer-open'))return;
  if(clicked){if(now-subAt>6500)return finishCred('复制订阅地址后未检测到剪贴板写入');return}
  if(menuTries>=4){if(now-menuAt>3500)return finishCred('点击一键订阅后未出现复制菜单');return}
- const one=findEl(/^一键订阅$/);if(!one||now-menuAt<1100)return;
+ const one=findEl(/^一键订阅$/);if(!one||now-menuAt<800)return;
  // Logs show a full-width action row around the label. Use the row, not viewport coordinates.
  const row=one.parentElement,st=row&&getComputedStyle(row),r=row&&row.getBoundingClientRect();
  const action=r&&st.position==='relative'&&r.width>=innerWidth*.65&&r.height>=30&&r.height<=140&&!one.matches('button,a,[role=button]')?row:one;
