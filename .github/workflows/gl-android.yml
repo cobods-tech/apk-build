@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.1.1-${{ github.ref }}
+  group: gl-s1.1.2-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,32 +27,32 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.1.1
+      - name: Build GL S1.1.2
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.1.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.2.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.1.1.apk
-          ls -lh GL-S1.1.1.apk
-          sha256sum GL-S1.1.1.apk
+          test -s GL-S1.1.2.apk
+          ls -lh GL-S1.1.2.apk
+          sha256sum GL-S1.1.2.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.1.1
-          path: GL-S1.1.1.apk
+          name: GL-S1.1.2
+          path: GL-S1.1.2.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.1.1
-          name: GL S1.1.1
+          tag_name: gl-s1.1.2
+          name: GL S1.1.2
           target_commitish: gl-rebuild-s1.1.0
           make_latest: false
-          files: GL-S1.1.1.apk
+          files: GL-S1.1.2.apk
           body: |
-            GL S1.1.1 rebuild iteration.
+            GL S1.1.2 airport subscription-link iteration.
             - Independent GL product branch and specification.
             - Native V2Board v1.7.5 API client: email/password login -> data.auth_data.
             - Authenticated account APIs: getSubscribe, getTrafficLog, order/fetch.
@@ -60,4 +60,4 @@ jobs:
             - Byte-accurate quota and daily traffic parsing; paid orders only (status 3), fen to yuan.
             - Airport monitor now logs in with each account's email/password and fetches subscription quota plus daily traffic through the native V2Board client.
             - API default: https://mm.mcwy.pro; browser login page remains separately configured.
-            - Debug APK for integration testing; real-account device validation and production signing remain pending.
+            - Debug APK for integration testing; Subscription URL issuance/activation is wired to the native client; real-account device validation and production signing remain pending.
