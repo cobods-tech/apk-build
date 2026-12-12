@@ -106,6 +106,27 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
 
                 val daily = client.parseDailyTraffic(client.getTrafficLog())
                 val dailyJson = JSONArray()
+                var ordersJson = record.optJSONArray("orders") ?: JSONArray()
+                var ordersError = ""
+                try {
+                    val paidOrders = client.parsePaidOrders(client.getOrders())
+                    ordersJson = JSONArray()
+                    paidOrders.orders.forEach { order ->
+                        val paidAt = if (order.raw.optLong("paid_at", 0L) > 0L) order.raw.optLong("paid_at")
+                            else order.raw.optLong("created_at", 0L)
+                        val date = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                            timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+                        }.format(Date(paidAt * 1000L))
+                        ordersJson.put(JSONObject()
+                            .put("date", date)
+                            .put("timestamp", paidAt)
+                            .put("amountYuan", order.amountYuan.toDoubleOrNull() ?: 0.0)
+                            .put("status", 3))
+                    }
+                    while (ordersJson.length() > 500) ordersJson.remove(0)
+                } catch (orderError: Exception) {
+                    ordersError = (orderError.message ?: "订单接口读取失败").take(180)
+                }
                 daily.take(14).forEach { row ->
                     dailyJson.put(JSONObject().put("date", row.date).put("uploadBytes", row.uploadBytes)
                         .put("downloadBytes", row.downloadBytes).put("displayUsage", row.displayUsage).put("unit", row.unit))
@@ -116,7 +137,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     .put("historyGb", (usedGb - todayGb - yesterdayGb).coerceAtLeast(0.0))
                     .put("lastUploadGb", uploadGb).put("lastDownloadGb", downloadGb)
                     .put("hourTraffic", hourTraffic)
-                    .put("dailyTraffic", dailyJson).put("returnCode", client.getLastDiagnostic()).put("day", day).put("hourKey", hour)
+                    .put("dailyTraffic", dailyJson).put("orders", ordersJson).put("ordersError", ordersError).put("returnCode", client.getLastDiagnostic()).put("day", day).put("hourKey", hour)
                     .put("hourUsageGb", hourUsage).put("lastDeltaGb", delta).put("lastCheck", now)
                     .put("status", "正常").put("error", "")
                 appendLog(record, now, "正常", "套餐数据已更新；本次新增 " + String.format(Locale.US, "%.3f", delta) + " GB")
