@@ -1,42 +1,27 @@
-# GL S1.0.3
+# GL S1.0.5
 
-GL is an independent Android app project inside this repository. It does not replace or modify the existing Notes app sources or APKs.
+GL is an independent Android app project in this repository. The existing Notes app sources and APKs are untouched.
 
 ## Build
-GitHub Actions builds the debug APK on pushes to branch `gl-s1.0.3` and publishes it as `GL-S1.0.3.apk`.
-
-## Streaming accounts and passwords
-- Account records support Netflix, YouTube/Google, HBO/Max, Disney+, and Amazon.
-- Username, password, service, and notes are encrypted as one local vault using AES-GCM with an Android Keystore key.
-- Passwords are not stored in WebView localStorage and Android app backup is disabled to avoid restoring ciphertext without its device key.
-- Account login opens the matching service's login page in the shared browser. The user taps “填入账号”; the app fills detected username/password fields but does not submit the form automatically.
-- Passwords are hidden by default in the account list.
-
-## Shared in-app browser
-- Supports up to 3 simultaneous tabs.
-- QR scanner results that are web URLs open in a new tab.
-- Refresh, stop/continue loading, account autofill, end, and close controls.
-- Automatic browser cleanup after 2 minutes if no manual interaction starts.
-- “结束” stops the current page load/task and keeps the page visible for 2 minutes before cleanup.
-- Manual “关闭” immediately closes the browser and destroys the WebViews.
-- Destruction clears cookies, WebStorage, cache, history, and form data. It does not delete the encrypted account vault, airport records, logs, capture data, checkpoints, or notes.
+GitHub Actions builds the debug APK on pushes to branch `gl-s1.0.5` and publishes `GL-S1.0.5.apk`.
 
 ## Airport traffic monitoring
-- Per-account enable/pause switch and a global monitor switch.
-- WorkManager network-constrained background sampling approximately once per hour; Android battery policies may delay execution.
-- Per-account hourly threshold, with notification once the threshold is reached in a sampling hour.
-- Values normalized to GB; account setting supports GB, MB, bytes, or AUTO.
-- Supports JSON paths such as `data.u` and `data.transfer_enable`, common usage/quota field names, `u+d` counters, and the `subscription-userinfo` response header.
-- Handles traffic resets/clears without producing negative usage; the new cumulative value becomes the new baseline.
-- Stores daily totals, historical usage, yesterday usage, today's three time bands, latest sample status, and the latest 30 sampling log entries.
+- WorkManager checks configured airport JSON endpoints approximately once per hour when network is available. Android battery policies may delay execution.
+- Each account has an independent hourly threshold and can be paused separately.
+- Rancho accounts default to `https://rancho.mcwy.net/api/v1/user/getSubscribe` when that endpoint is left blank.
+- Rancho traffic fields `u`, `d`, and `transfer_enable` are byte counters; the default AUTO unit converts them to GiB.
+- The worker supports common JSON field names, nested paths such as `data.u` and `data.transfer_enable`, and the `subscription-userinfo` response header.
+- For an endpoint requiring authorization, configure its API token inside GL. Do not share tokens, cookies, passwords, or authorization headers in chat.
+- Usage is sampled from cumulative counters. Counter resets are handled without negative deltas.
+- Stores today's total, yesterday's total, historical usage, three time bands for today, latest status, and recent sampling logs.
+- Today's traffic bar changes to red when today's sampled usage exceeds yesterday's.
 
 ## Other modules retained
-- Netflix seat list with green (never/long-unused), orange (daily use) and blue (every-few-days) categories.
-- QR scanning for TV / Apple TV streaming sign-in codes.
-- Local notes and JSON export.
+- Airport login page with saved account autofill and manual CAPTCHA completion.
+- Netflix seat classification: green (never/long-unused), orange (daily use), blue (every-few-days).
+- Streaming account vault encrypted with Android Keystore + AES-GCM.
+- Shared in-app browser, QR scanning, local notes, and JSON export.
 
-## Important
-- Browser autofill is best-effort; some providers use multi-step or dynamic login forms. For those pages, tap “填入账号” again after moving to the password step, or enter details manually.
-- Always verify the account shown on the provider page before submitting the login form.
-- Browser cleanup removes website sessions. It intentionally leaves the encrypted saved account credentials untouched.
-- APK is debug-signed for testing.
+## Signing and testing
+- This workflow currently produces a debug-signed APK for installation/testing.
+- Verify install/update compatibility on the target Android device before treating the build as production-ready.
