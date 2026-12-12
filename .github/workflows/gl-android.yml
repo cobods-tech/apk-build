@@ -55,4 +55,6 @@ jobs:
             - Authenticated account APIs: getSubscribe, getTrafficLog, order/fetch.
             - No subscription URL parsing and no Bearer prefix added to Authorization.
             - Byte-accurate quota and daily traffic parsing; paid orders only (status 3), fen to yuan.
-            - Airport monitor now logs in with each account's email/password and fetches subscription quota plus daily traffic through the native V2Board client.\n            - API default: https://mm.mcwy.pro; browser login page remains separately configured.\n            - Debug APK for integration testing; real-account device validation and production signing remain pending.
+            - Airport monitor now logs in with each account's email/password and fetches subscription quota plus daily traffic through the native V2Board client.
+            - API default: https://mm.mcwy.pro; browser login page remains separately configured.
+            - Debug APK for integration testing; real-account device validation and production signing remain pending.
