@@ -30,7 +30,7 @@ class V2BoardClient(
 ) {
     companion object {
         // Default Rancho API origin. Prefer per-account configuration in production UI.
-        const val DEFAULT_BASE_URL = "https://rancho.mcwy.net"
+        const val DEFAULT_BASE_URL = "https://mm.mcwy.pro"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val MAX_RESPONSE_CHARS = 2_000_000
@@ -65,6 +65,55 @@ class V2BoardClient(
         ?: throw V2BoardException("每日流量接口返回格式错误：data 不是数组")
     fun getOrders(): JSONArray = authenticatedGet("/api/v1/user/order/fetch").optJSONArray("data")
         ?: throw V2BoardException("账单接口返回格式错误：data 不是数组")
+
+    fun getSubscribeCredentials(): JSONArray {
+        val data = authenticatedGet("/api/v1/user/getSubscribeCredentials").optJSONObject("data")
+            ?: throw V2BoardException("订阅凭证接口缺少 data")
+        return data.optJSONArray("credentials")
+            ?: throw V2BoardException("订阅凭证接口缺少 credentials 数组")
+    }
+
+    @Synchronized
+    fun getOrActivateSubscribeUrl(): String {
+        val credentials = getSubscribeCredentials()
+        val first = credentials.optJSONObject(0)
+        val snapshot = when {
+            first == null -> authenticatedPost("/api/v1/user/issueSubscribeCredential", JSONObject())
+            isCredentialActive(first) -> return first.optString("subscribe_url").takeIf { it.isNotBlank() }
+                ?: throw V2BoardException("当前订阅凭证缺少 subscribe_url")
+            else -> {
+                val id = first.optString("credential_id")
+                if (id.isBlank()) throw V2BoardException("过期凭证缺少 credential_id")
+                authenticatedPost("/api/v1/user/activateSubscribeCredential",
+                    JSONObject().put("credential_id", id))
+            }
+        }
+        val rows = snapshot.optJSONObject("data")?.optJSONArray("credentials")
+            ?: throw V2BoardException("激活/签发响应缺少 data.credentials")
+        return rows.optJSONObject(0)?.optString("subscribe_url")?.takeIf { it.isNotBlank() }
+            ?: throw V2BoardException("激活/签发成功，但未返回 subscribe_url")
+    }
+
+    private fun isCredentialActive(credential: JSONObject): Boolean {
+        if (credential.optString("status") == "expired") return false
+        return credential.optLong("expires_at", 0L) * 1000L > System.currentTimeMillis()
+    }
+
+    private fun authenticatedPost(path: String, body: JSONObject): JSONObject {
+        if (authData.isBlank()) login()
+        var response = requestRaw(path, "POST", authData, body)
+        if (response.second == HttpURLConnection.HTTP_UNAUTHORIZED ||
+            response.second == HttpURLConnection.HTTP_FORBIDDEN) {
+            synchronized(this) { login() }
+            response = requestRaw(path, "POST", authData, body)
+        }
+        if (response.second !in 200..299) {
+            throw V2BoardException("接口请求失败（HTTP " + response.second + "）：" + safeError(response.first))
+        }
+        val root = parseJson(response.first)
+        ensureBusinessSuccess(root, "接口请求失败")
+        return root
+    }
 
     private fun authenticatedGet(path: String): JSONObject {
         if (authData.isBlank()) login()
@@ -138,7 +187,7 @@ class V2BoardClient(
         if (root.has("success") && !root.optBoolean("success", true)) {
             throw V2BoardException(root.optString("message").ifBlank { fallback })
         }
-        if (root.has("code") && root.optInt("code", 0) != 0) {
+        if (root.has("code") && root.optInt("code", 0) != 0 && root.optInt("code", 0) != 200) {
             throw V2BoardException(root.optString("message").ifBlank { fallback })
         }
         if (root.opt("data") == null || root.isNull("data")) {
@@ -154,7 +203,10 @@ class V2BoardClient(
         val totalBytes: Long,
         val usedBytes: Long,
         val remainingBytes: Long,
+        val totalGb: String,
+        val usedGb: String,
         val remainingGb: String,
+        val usedPercent: String,
         val expiresText: String
     )
 
@@ -174,8 +226,16 @@ class V2BoardClient(
             val seconds = data.optLong("expired_at", 0L)
             if (seconds <= 0L) "长期有效" else formatBeijing(seconds)
         }
+        val totalGb = total / 1_073_741_824.0
+        val usedGb = used / 1_073_741_824.0
+        val remainingGb = remaining / 1_073_741_824.0
+        val percent = if (total == 0L) 0.0 else used.toDouble() / total.toDouble() * 100.0
         return SubscribeSummary(total, used, remaining,
-            String.format(Locale.US, "%.2f", remaining / 1_073_741_824.0), expires)
+            String.format(Locale.US, "%.2f", totalGb),
+            String.format(Locale.US, "%.2f", usedGb),
+            String.format(Locale.US, "%.2f", remainingGb),
+            String.format(Locale.US, "%.2f%%", percent),
+            expires)
     }
 
     data class DailyTraffic(val date: String, val uploadBytes: Long, val downloadBytes: Long,
