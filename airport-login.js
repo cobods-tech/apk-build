@@ -123,7 +123,8 @@ function tapEl(el){
 function finishCred(error){
  if(error)return stop('失败：'+error,true);
  stop('订阅凭证检查完成',false);
- try{AirportResult.cleanAirport()}catch(e){status('清空机场浏览器失败',true)}
+ status('15秒后自动关闭机场浏览器');
+ setTimeout(()=>{try{AirportResult.cleanAirport()}catch(e){status('清空机场浏览器失败',true)}},15000);
 }
 function drawerItem(){
  const body=document.querySelector('.ant-drawer-open .ant-drawer-body');if(!body)return null;
