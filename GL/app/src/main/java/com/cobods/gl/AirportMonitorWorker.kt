@@ -43,7 +43,8 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 if (email.isBlank() || password.isBlank()) {
                     throw IllegalStateException("请先填写机场登录邮箱和密码")
                 }
-                val baseUrl = account.optString("baseUrl").trim().ifBlank { V2BoardClient.DEFAULT_BASE_URL }
+                val configuredApi = account.optString("baseUrl").trim().trimEnd('/')
+                val baseUrl = if (configuredApi.isBlank() || configuredApi.equals("https://rancho.mcwy.net", ignoreCase = true)) V2BoardClient.DEFAULT_BASE_URL else configuredApi
                 val client = V2BoardClient(baseUrl, email, password)
                 val summary = client.parseSubscribe(client.getSubscribe())
                 val usedGb = summary.usedBytes / 1_073_741_824.0
