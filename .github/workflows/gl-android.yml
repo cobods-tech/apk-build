@@ -32,7 +32,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GL-S1.0.5
-          path: GL-S1.0.4.apk
+          path: GL-S1.0.5.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
@@ -42,13 +42,13 @@ jobs:
           name: GL S1.0.5
           target_commitish: gl-s1.0.5
           make_latest: true
-          files: GL-S1.0.4.apk
+          files: GL-S1.0.5.apk
           body: |
-            GL S1.0.3 airport monitoring upgrade.
+            GL S1.0.5 airport traffic monitoring update.
             - Independent Android app; existing Notes project is untouched.
-            - Persistent hourly airport sampling, per-account thresholds, daily traffic history and logs.
+            - Rancho getSubscribe endpoint default, byte-to-GiB conversion, hourly sampling, per-account thresholds, daily traffic history and logs.
             - Encrypted streaming account and password vault with one-tap browser login and user-confirmed autofill.
             - Shared in-app browser with up to 3 tabs, QR-to-new-tab, 2-minute auto cleanup, manual close and session-data destruction.
             - Netflix seat classification and local notes.
             - QR scanning for TV / Apple TV streaming sign-in codes.
-            - Debug-signed APK for initial installation and testing.
+            - Debug-signed APK for installation and testing.
