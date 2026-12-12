@@ -141,21 +141,29 @@ function verifyClip(){
  if(Date.now()-subAt>10000)return finishCred('剪贴板未确认订阅地址');
 }
 function credCard(){
- const candidates=[...document.querySelectorAll('article,section,div')].filter(el=>{const t=el.innerText||'';return t.length<800&&/订阅访问凭证/.test(t)&&/一键订阅/.test(t)&&/删除/.test(t)});
+ const candidates=[...document.querySelectorAll('article,section,div')].filter(el=>{const t=el.innerText||'';return t.length<3000&&/订阅访问凭证/.test(t)&&/一键订阅/.test(t)});
  return candidates.find(el=>!candidates.some(child=>child!==el&&el.contains(child)))||null;
+}
+let credScrollAt=0;
+function scrollBottom(){
+ window.scrollTo(0,Math.max(document.body.scrollHeight,document.documentElement.scrollHeight));
+ for(const e of document.querySelectorAll('div,section,main,article')){try{const r=e.getBoundingClientRect();if(r.height>160&&e.scrollHeight>r.height+40)e.scrollTop=e.scrollHeight}catch(x){}}
 }
 function credStep(){
  const now=Date.now();if(waitCopyAnnouncement())return;
- if(now-credAt>12000)return finishCred(credClicked?'点击启用后未确认凭证恢复可用':'未确认个人中心订阅访问凭证状态');
+ if(now-credAt>25000)return finishCred(credClicked?'点击启用后未确认凭证恢复可用':'未确认个人中心订阅访问凭证状态');
  if(!/^#\/profile(?:[/?]|$)/.test(location.hash))return;
+ if(now-credScrollAt>500){credScrollAt=now;scrollBottom();}
  const card=credCard();if(!card)return;
  if(!onscreen(card))card.scrollIntoView({block:'center',behavior:'instant'});
  const buttons=[...card.querySelectorAll('button,a,[role=button]')];
  const label=e=>(e.innerText||e.textContent||'').trim();
  const sub=buttons.find(e=>label(e)==='一键订阅'),en=buttons.find(e=>/^(启用|启动)$/.test(label(e)));
  if(!sub||!copyVisible(sub))return;
- if(!isDisabled(sub)&&sub.matches('.ant-btn-primary,.btn-primary'))return finishCred('');
- if(isDisabled(sub)&&en&&!isDisabled(en)&&!credClicked&&tapEl(en)){credClicked=now;status('已点击启用，正在确认凭证恢复可用…')}
+ const subCls=(sub.getAttribute&&sub.getAttribute('class'))||'';
+ diagSend('凭证按钮','一键订阅 class='+subCls+' disabled='+isDisabled(sub)+(en?' | 启用 class='+((en.getAttribute&&en.getAttribute('class'))||'')+' disabled='+isDisabled(en):' | 无启用按钮'));
+ if(!isDisabled(sub)){status('订阅访问凭证可一键订阅，订阅链接有效');return finishCred('')}
+ if(en&&!isDisabled(en)&&!credClicked&&tapEl(en)){credClicked=now;status('凭证不可用，已点击启用，等待恢复…')}
 }
 function copyDashboard(){
  if(waitCopyAnnouncement())return;
