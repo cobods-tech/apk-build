@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.1.7-${{ github.ref }}
+  group: gl-s1.1.8-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,35 +27,35 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.1.7
+      - name: Build GL S1.1.8
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.7.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.8.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.1.7.apk
-          ls -lh GL-S1.1.7.apk
-          sha256sum GL-S1.1.7.apk
+          test -s GL-S1.1.8.apk
+          ls -lh GL-S1.1.8.apk
+          sha256sum GL-S1.1.8.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.1.7.apk
+          "$APKSIGNER" verify --print-certs GL-S1.1.8.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.1.7
-          path: GL-S1.1.7.apk
+          name: GL-S1.1.8
+          path: GL-S1.1.8.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.1.7
-          name: GL S1.1.7
+          tag_name: gl-s1.1.8
+          name: GL S1.1.8
           target_commitish: gl-rebuild-s1.1.0
           make_latest: false
-          files: GL-S1.1.7.apk
+          files: GL-S1.1.8.apk
           body: |
-            GL S1.1.7 airport UI refinement release.
+            GL S1.1.8 airport UI refinement release.
             - Removed the redundant historical/yesterday/today numeric strip under the quota bar.
             - Refined the quota bar into a cleaner, more prominent segmented visual with a subtle track, rounded ends, and restrained shadows.
             - Kept the traffic color explanation hidden until the user taps the quota bar.
@@ -64,5 +64,7 @@ jobs:
             - Replaced the crowded four-column statistics sheet with selectable tabs: overview, daily traffic, hourly traffic, collection logs, and subscription activation history.
             - Added finance-terminal-style paired download/upload charts with axis guides and selectable bars showing the exact period totals.
             - Daily and hourly charts use only available API and locally sampled records. Historical hourly values are not fabricated.
-            - Preserves the Rancho API host, subscription activation behavior, launcher icon, and fixed signing configuration.
+            - Restores reliable subscription activation recovery: an already-enabled credential is re-read instead of being activated twice; its HTTPS subscription URL is copied to the Android clipboard, with a persistent 10-minute OK countdown and success/failure feedback. The subscription URL is never written to logs.
+            - Keeps the subscription button disabled until native activation and clipboard processing report a result.
+            - Preserves the Rancho API host, launcher icon, and fixed signing configuration.
             - Cloud build and APK signature verification are performed by this workflow. Real-account device validation remains pending.
