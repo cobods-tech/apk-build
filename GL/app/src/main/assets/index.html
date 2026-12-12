@@ -48,7 +48,8 @@ function renderAirports(){
 
 function formatCountdown(ms){var sec=Math.ceil(ms/1000),m=Math.floor(sec/60),ss=sec%60;return String(m)+'.'+String(ss).padStart(2,'0')}
 function refreshAirports(){if(window.GLNative){try{airportStats=JSON.parse(GLNative.loadAirportStats()||'{}')}catch(e){}}renderAirports()}
-function copyAirportSubscription(i){if(!window.GLNative||!GLNative.copyAirportSubscription){alert('请在 GL Android 应用中使用复制订阅功能');return}var b=el('sub_'+i);if(b){b.disabled=true;b.textContent='正在激活…'}GLNative.copyAirportSubscription(i);setTimeout(function(){if(b)b.disabled=false;refreshAirports()},1600)}
+function copyAirportSubscription(i){if(!window.GLNative||!GLNative.copyAirportSubscription){alert('请在 GL Android 应用中使用复制订阅功能');return}var b=el('sub_'+i);if(b){b.disabled=true;b.textContent='正在启用…'}GLNative.copyAirportSubscription(i);setTimeout(function(){var current=el('sub_'+i);if(current&&current.disabled){current.disabled=false;refreshAirports()}},45000)}
+window.onSubscriptionResult=function(i,success){var b=el('sub_'+i);if(b)b.disabled=false;refreshAirports();if(!success&&b)b.textContent='重试'};
 function tickSubscriptionCountdowns(){if(!window.GLNative)return;airports.forEach(function(a){var b=el('sub_'+a.id);if(!b||b.disabled)return;try{var st=JSON.parse(GLNative.loadAirportSubscribeState(a.id)||'{}'),left=Math.max(0,Number(st.validUntil||0)-Date.now());if(left>0)b.textContent=(st.serverMarkedUsed?'已使用 ':'OK ')+formatCountdown(left);else if(st.status!=='error')b.textContent='复制订阅'}catch(e){}})}
 function trafficNumber(v){return Number(v||0).toFixed(2)+' GB'}
 var currentStatsId='',currentStatsTab='overview';
