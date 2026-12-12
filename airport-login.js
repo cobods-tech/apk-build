@@ -111,80 +111,73 @@ function waitCopyAnnouncement(){
  if(ov.close&&now-copyAnnClick>=800){copyAnnClick=now;ov.close.click()}
  return true;
 }
-function tapEl(el,delay){
- if(!el||waitCopyAnnouncement())return;
- try{el.scrollIntoView({block:'center'})}catch(e){}
- setTimeout(()=>{
-  if(done||!copyVisible(el)||isDisabled(el)||waitCopyAnnouncement())return;
-  // Click the selected DOM node, never send screen coordinates to Android.
-  const r=el.getBoundingClientRect(), hit=hitTest(r.left+r.width/2,r.top+r.height/2);
-  diagSend('自动目标与命中','目标 '+diagNode(el)+' | 命中 '+diagPath(hit));
-  if(!hit||!(hit===el||el.contains(hit))){status('目标被遮挡，等待页面可点击…');return}
-  el.click();
- },delay||350);
+function tapEl(el){
+ if(!el||done||isDisabled(el)||waitCopyAnnouncement())return false;
+ if(!onscreen(el))el.scrollIntoView({block:'center',behavior:'instant'});
+ if(!copyVisible(el))return false;
+ const r=el.getBoundingClientRect(),hit=hitTest(r.left+r.width/2,r.top+r.height/2);
+ diagSend('自动目标与命中','目标 '+diagNode(el)+' | 命中 '+diagPath(hit));
+ if(!hit||!(hit===el||el.contains(hit)))return false;
+ el.click();return true;
 }
-function verifyClip(){const now=Date.now();const raw=readClip().trim();if(raw&&subUrl&&raw===subUrl&&/^https?:\/\/[^\s/]+(?:\/\S*)?$/i.test(raw)){subUrl=raw;subPhase='credential';credAt=now;navAt=now;status('已校验剪贴板订阅链接');return}if(now-subAt<1600)return;if(copyTries<3&&now-subAt<12000){const t=findEl(/^复制订阅地址$/);if(t){copyTries++;clicked=true;subAt=now;status('剪贴板未写入，重试复制订阅地址…');tapEl(t,500);return}}if(now-subAt<12000){status('等待剪贴板写入订阅链接…');return}status('未能获取订阅链接：剪贴板为空',true);return finishCred(true)}
-function credCard(){try{return [...document.querySelectorAll('div,section,article,li,form,table,ul')].filter(el=>{const t=el.innerText||'';return t.length<800&&/订阅访问凭证/.test(t)&&/一键订阅/.test(t)&&/删除/.test(t)}).sort((a,b)=>(a.innerText||'').length-(b.innerText||'').length)[0]||null}catch(e){return null}}
-function hamBtn(){
- for(const b of document.querySelectorAll('header .sidebar-toggle button,.sidebar-toggle > button')){
-  const r=b.getBoundingClientRect();
-  if(copyVisible(b)&&!isDisabled(b)&&r.left>=0&&r.top>=0&&r.right<=innerWidth*.28&&r.bottom<=Math.min(120,innerHeight*.22))return b;
- }
- const icons='button,a,[role="button"],[aria-label],[title],.fa-bars,.mdi-menu,.icon-menu,.ri-menu-line,[data-icon="bars"],[data-icon="menu"],[class*="hamburger"],[class*="sidebar-toggle"],[class*="nav-toggle"],[class*="toggle-sidebar"]';
- for(const e of document.querySelectorAll(icons)){
-  const t=(e.innerText||e.textContent||'').trim();
-  const meta=['aria-label','title','class','data-icon'].map(k=>e.getAttribute(k)||'').join(' ');
-  if(!/^[☰≡]$/.test(t)&&!/菜单|侧边栏|\bmenu\b|fa-bars|\bbars\b|hamburger|sidebar-toggle|nav-toggle|toggle-sidebar/i.test(meta))continue;
-  const btn=e.closest('button,a,[role="button"]')||e.closest('[class*="hamburger"],[class*="sidebar-toggle"],[class*="nav-toggle"],[class*="toggle-sidebar"]')||e;
-  if(!copyVisible(btn)||isDisabled(btn))continue;
-  const r=btn.getBoundingClientRect();
-  if(r.left>=0&&r.top>=0&&r.right<=innerWidth*0.28&&r.bottom<=Math.min(120,innerHeight*0.22))return btn;
- }
- return null;
+function finishCred(error){
+ if(error)return stop('失败：'+error,true);
+ stop('订阅凭证检查完成',false);
+ try{AirportResult.cleanAirport()}catch(e){status('清空机场浏览器失败',true)}
 }
-function finishCred(fail){if(subUrl&&infoSaved&&infoOk){status('订阅链接与凭证检查完成，5秒后清空机场浏览器');setTimeout(()=>{try{AirportResult.cleanAirport()}catch(e){status('清空机场浏览器失败：'+(e.message||e),true)}},5000)}return stop(fail?'订阅凭证检查未完成':'订阅凭证检查完成',!!fail)}
-let drawerCloseAt=0;
-function closeSubscriptionDrawer(now){
- const drawer=[...document.querySelectorAll('.ant-drawer.ant-drawer-open')].find(d=>[...d.querySelectorAll('.ant-drawer-body div,.ant-drawer-body button,.ant-drawer-body a')].some(e=>(e.innerText||e.textContent||'').trim()==='复制订阅地址'));
- if(!drawer)return false;
- const mask=drawer.querySelector('.ant-drawer-mask');
- if(!mask||!copyVisible(mask)||now-drawerCloseAt<900)return true;
- const r=mask.getBoundingClientRect();
- // Only dispatch to a point actually occupied by the drawer mask, never to the page below it.
- for(const f of [.15,.35,.65,.85]){
-  if(hitTest(r.left+r.width*.5,r.top+r.height*f)!==mask)continue;
-  drawerCloseAt=now;status('正在关闭一键订阅菜单…');mask.click();break;
+function drawerItem(){
+ const body=document.querySelector('.ant-drawer-open .ant-drawer-body');if(!body)return null;
+ const item=findEl(/^复制订阅地址$/,body);if(!item)return null;
+ let row=item;while(row.parentElement&&row.parentElement!==body&&(row.parentElement.innerText||'').trim()==='复制订阅地址')row=row.parentElement;
+ return row;
+}
+function verifyClip(){
+ const raw=readClip().trim();
+ if(subUrl&&raw===subUrl&&/^https?:\/\/[^\s/]+(?:\/\S*)?$/i.test(raw)){
+  subPhase='credential';credAt=Date.now();status('已校验剪贴板订阅链接，正在打开个人中心…');
+  // Reuse the current authenticated WebView; only change its SPA route.
+  location.hash='/profile';return;
  }
- return true;
+ if(Date.now()-subAt>10000)return finishCred('剪贴板未确认订阅地址');
+}
+function credCard(){
+ const candidates=[...document.querySelectorAll('article,section,div')].filter(el=>{const t=el.innerText||'';return t.length<800&&/订阅访问凭证/.test(t)&&/一键订阅/.test(t)&&/删除/.test(t)});
+ return candidates.find(el=>!candidates.some(child=>child!==el&&el.contains(child)))||null;
 }
 function credStep(){
-const now=Date.now();if(waitCopyAnnouncement())return;
-if(closeSubscriptionDrawer(now)){if(now-credAt>12000){status('无法关闭一键订阅菜单',true);return finishCred(true)}return;}
-const card=credCard();
-if(card){
-const txt=card.innerText||'';
-const buttons=[...card.querySelectorAll('button,a,[role=button]')];const sub=buttons.find(e=>(e.innerText||e.textContent||'').trim()==='一键订阅'),en=buttons.find(e=>(e.innerText||e.textContent||'').trim()==='启用');
-const subOn=!!sub&&!isDisabled(sub),enOn=!!en&&!isDisabled(en);
-const active=/状态\s*[：:]\s*已启用/.test(txt);
-if(active&&subOn){status('订阅访问凭证有效（已启用），无需操作');return finishCred(false)}
-if(/状态\s*[：:]\s*已到期/.test(txt)&&!subOn){
-if(enOn&&now-credClicked>4000){credClicked=now;status('订阅访问凭证已到期，正在点击启用…');tapEl(en,300);return}
-if(now-credAt<15000){status('正在续期订阅访问凭证…');return}
-status('未能自动启用订阅访问凭证，请手动启用',true);return finishCred(true)
+ const now=Date.now();if(waitCopyAnnouncement())return;
+ if(now-credAt>12000)return finishCred(credClicked?'点击启用后未确认凭证恢复可用':'未确认个人中心订阅访问凭证状态');
+ if(!/^#\/profile(?:[/?]|$)/.test(location.hash))return;
+ const card=credCard();if(!card)return;
+ if(!onscreen(card))card.scrollIntoView({block:'center',behavior:'instant'});
+ const buttons=[...card.querySelectorAll('button,a,[role=button]')];
+ const label=e=>(e.innerText||e.textContent||'').trim();
+ const sub=buttons.find(e=>label(e)==='一键订阅'),en=buttons.find(e=>/^(启用|启动)$/.test(label(e)));
+ if(!sub||!copyVisible(sub))return;
+ if(!isDisabled(sub)&&sub.matches('.ant-btn-primary,.btn-primary'))return finishCred('');
+ if(isDisabled(sub)&&en&&!isDisabled(en)&&!credClicked&&tapEl(en)){credClicked=now;status('已点击启用，正在确认凭证恢复可用…')}
 }
-if(now-credAt<15000){status('正在检查订阅访问凭证…');return}
-status('订阅访问凭证状态未识别，请手动检查',true);return finishCred(true)
-}
-if(now-credAt>20000){status('未找到订阅访问凭证卡片，请手动检查',true);return finishCred(true)}
-if(!navAt)navAt=now;
-if(!navMenu){
-const item=findEl(/^(个人中心|账户中心|用户中心)$/,null,true);
-if(item){if(now-menuAt>1500){menuAt=now;status('正在进入个人中心…');tapEl(item,300)}return}
-if(now-hamAt>2200){const h=hamBtn();if(h){hamAt=now;status('正在打开侧边栏菜单…');tapEl(h,350);return}}
-
-status('正在打开个人中心…');return
-}
-status('正在等待订阅访问凭证卡片…');return
+function copyDashboard(){
+ if(waitCopyAnnouncement())return;
+ if(!infoSaved){const info=parse(document.body.innerText||'');if(info){infoSaved=true;infoOk=true;AirportResult.deliver(info)}}
+ const now=Date.now(),target=drawerItem();
+ if(target){
+  if(copyTries<3&&(!clicked||now-subAt>=1100)){
+   const prev=clicked,at=subAt;clicked=true;subAt=now;
+   if(tapEl(target)){copyTries++;if(subPhase!=='verify')status('已点击复制订阅地址，等待剪贴板…')}
+   else{clicked=prev;subAt=at}
+  }
+  if(clicked&&now-subAt>6500)return finishCred('复制订阅地址后未检测到剪贴板写入');
+  return;
+ }
+ if(document.querySelector('.ant-drawer-open'))return;
+ if(clicked){if(now-subAt>6500)return finishCred('复制订阅地址后未检测到剪贴板写入');return}
+ if(menuTries>=4){if(now-menuAt>3500)return finishCred('点击一键订阅后未出现复制菜单');return}
+ const one=findEl(/^一键订阅$/);if(!one||now-menuAt<1100)return;
+ // Logs show a full-width action row around the label. Use the row, not viewport coordinates.
+ const row=one.parentElement,st=row&&getComputedStyle(row),r=row&&row.getBoundingClientRect();
+ const action=r&&st.position==='relative'&&r.width>=innerWidth*.65&&r.height>=30&&r.height<=140&&!one.matches('button,a,[role=button]')?row:one;
+ if(tapEl(action)){menuAt=now;menuTries++;status('已点击一键订阅，等待复制菜单…')}
 }
 
 function step(){if(done)return;if(!banner.isConnected)document.documentElement.append(banner);if(ordersAt)return orderStep();if(trafficAt)return trafficStep();if(Date.now()-start>(captchaAsked?300000:60000))return stop('失败：超时，卡在 '+lastStatus.slice(1),true);
@@ -194,15 +187,7 @@ const pageText=(document.body&&document.body.innerText)||'';const home=/(?:^|\s)
  if(!arrived){arrived=Date.now();status('已登录');}
  if(!copyMode&&!closed){const ov=announcement();if(ov){annTries++;if(annTries<=8){status(annTries<3?'登录成功，正在关闭公告弹窗…':'正在关闭公告弹窗…');closeAnn();return}try{ov.el.style.display='none'}catch(e){}const mk=announcement();if(mk&&mk.el){try{mk.el.style.display='none'}catch(e){}}status('已强制关闭公告遮罩');}closed=true}
  if(moneyMode){ordersAt=Date.now();status('正在读取已完成订单…');location.hash='/order';return}
- if(copyMode){
-if(copyMode&&subPhase==='credential')return credStep();
-if(copyMode&&subPhase==='verify')return verifyClip();
-if(waitCopyAnnouncement())return;
-if(!infoSaved){const info=parse(document.body.innerText||'');if(info){infoSaved=true;infoOk=true;status('已获取套餐信息');AirportResult.deliver(info)}else if(Date.now()-arrived<12000){status('正在获取套餐信息…');return}else{infoSaved=true;status('未能获取套餐信息，继续获取订阅链接',true)}}
-const target=opened&&findEl(/^复制订阅地址$/);if(target&&(!clicked||Date.now()-subAt>2500)&&copyTries<3){clicked=true;copyTries++;subAt=Date.now();status('正在点击复制订阅地址…');tapEl(target,500);return}
-if(clicked){if(Date.now()-subAt>12000)return stop('复制订阅地址失败：未检测到剪贴板写入',true);status('等待剪贴板确认…');return}
-const one=findEl(/^一键订阅$/);if(one){if(!opened||Date.now()-menuAt>7000){opened=true;menuAt=Date.now();menuTries++;status('正在打开一键订阅菜单…');tapEl(one,400)}else{status('等待一键订阅菜单…')}return}
-status('正在获取订阅链接：等待一键订阅菜单…');return} status('正在获取套餐信息…');const t=document.body.innerText||'',result=parse(t);if(result){if(result.startsWith('__REMAINING__')){AirportResult.deliver(result);return stop('剩余流量已读取',false)}quota=result;trafficAt=Date.now();status('正在读取流量明细…');location.hash='/traffic';return};return}
+ if(copyMode){if(subPhase==='credential')return credStep();if(subPhase==='verify')return verifyClip();return copyDashboard()} status('正在获取套餐信息…');const t=document.body.innerText||'',result=parse(t);if(result){if(result.startsWith('__REMAINING__')){AirportResult.deliver(result);return stop('剩余流量已读取',false)}quota=result;trafficAt=Date.now();status('正在读取流量明细…');location.hash='/traffic';return};return}
 const challenge=[...document.querySelectorAll('input,iframe,[class*=captcha],[id*=captcha],[class*=geetest],[class*=turnstile]')].some(e=>visible(e)&&/captcha|verify|verification|验证码|人机验证|geetest|turnstile|recaptcha/i.test([e.name,e.id,e.placeholder,e.className,e.src,e.title,e.getAttribute('aria-label')].join(' ')));if(challenge&&!captchaAsked){captchaAsked=true;captchaAt=Date.now();status('需要验证码，请选择验证或关闭',true);try{AirportResult.deliver('__CAPTCHA__')}catch(e){}}
 if(captchaAsked&&!captchaRetried&&(/验证通过/.test(document.body.innerText||'')||Date.now()-captchaAt>=10000)){captchaRetried=true;submitted=false;status('验证后尝试继续登录…')}
 if(busy||submitted)return;
@@ -211,5 +196,5 @@ if(!pw||!em){status('等待登录表单…');return}
 const button=[...document.querySelectorAll('button,input[type=submit]')].find(e=>visible(e)&&/登录|登入|sign in|log in/i.test(e.innerText||e.value||''));if(!button){status('等待登录按钮…');return}
 busy=true;status('正在输入账户…');setVal(em,cfg.a);setTimeout(()=>{if(done)return;status('正在输入密码…');setVal(pw,cfg.p);setTimeout(()=>{if(done)return;status('已提交，等待登录结果…');submitted=true;try{sessionStorage.setItem('__airportSubmitted','1')}catch(e){}button.click();busy=false},100)},100)
 }
-status('等待页面…');const safeStep=()=>{try{step()}catch(e){stop('失败：'+(e&&e.message||e)+'，卡在 '+lastStatus.slice(1),true)}};const timer=setInterval(safeStep,250);safeStep();
+status('等待页面…');const safeStep=()=>{try{step()}catch(e){stop('失败：'+(e&&e.message||e)+'，卡在 '+lastStatus.slice(1),true)}};const timer=setInterval(safeStep,copyMode?120:250);safeStep();
 })();
