@@ -533,7 +533,7 @@ $('#mb').onclick=()=>{const m=$('#topMenu');if(!m.hidden)return menuClose();cons
    ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();nb3NotifySheet()}},'通知测试',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
    h('button',{type:'button',class:'tm-act',onclick:backupMenu},'备份与恢复',h('span',{style:'color:var(--sub);font-size:12px'},'›')),
    ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();showLog()}},'登录日志',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
-   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.7.7 · 2026-12-12')
+   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.7.8 · 2026-12-12')
   )
  );m.hidden=false;$('#mb').setAttribute('aria-expanded','true')};
 document.addEventListener('click',e=>{if(!$('#topMenu').hidden&&!e.target.closest('#mb,#topMenu'))menuClose()});
@@ -600,13 +600,13 @@ let airRun=null,airSeq=0,airBatch=null,copyTimer=0;
 const airDiag={manual:[],auto:[],manualId:'',autoId:''};
 function openAirDiag(b){
  const format=rows=>rows.length?rows.map(x=>new Date(x.t).toLocaleTimeString('zh-CN',{hour12:false})+' '+x.kind+(x.detail?' '+x.detail:'')).join('\n'):'（暂无记录）';
- const text='V3.7.7 机场诊断\n\n[手动]\n'+format(airDiag.manual)+'\n\n[自动]\n'+format(airDiag.auto);
+ const text='V3.7.8 机场诊断\n\n[手动]\n'+format(airDiag.manual)+'\n\n[自动]\n'+format(airDiag.auto);
  sheet(h('h4',{},'机场诊断日志'),h('p',{},'先开始手动记录，登录后操作一遍。用右下角「−」返回，再点账号的「复制订阅」跑一遍；最后回到这里复制两份日志。'),h('button',{class:'btn',onclick:()=>{if(airRun&&airRun.active)return toast('当前自动任务未结束');try{const u=new URL(b.airportUrl||'https://rancho.mcwy.net/#/login');if(u.protocol!=='https:'||u.username||u.password)throw 0;airDiag.manual=[];airDiag.manualId='diag-'+Date.now();App.airportDiagManual(u.href,airDiag.manualId);App.airportPreview(null);close()}catch(e){toast('无法启动手动诊断')}}},'开始手动记录'),h('textarea',{class:'fld',readonly:true,style:'min-height:160px',value:text}),h('button',{class:'btn',onclick:()=>copy(text,'诊断日志')},'复制手动＋自动日志'),h('button',{class:'li',onclick:close},'关闭'));
 }
 function takeAirDiag(msg){
  if(typeof msg!=='string')return false;const sep=msg.indexOf('|');if(sep<0||!msg.startsWith('__DIAG__',sep+1))return false;
  const id=msg.slice(0,sep),out=id===airDiag.manualId?airDiag.manual:id===airDiag.autoId?airDiag.auto:null;if(!id||!out||msg.length>2600)return true;
- try{const x=JSON.parse(msg.slice(sep+9));if(!Number.isFinite(x.t)||!['页面载入','实际点击','脚本点击','页面切换','页面候选','自动状态','公告匹配','自动目标与命中'].includes(x.kind)||typeof x.detail!=='string')return true;out.push({t:x.t,kind:x.kind,detail:x.detail.slice(0,1200)});if(out.length>140)out.shift()}catch(e){}return true;
+ try{const x=JSON.parse(msg.slice(sep+9));if(!Number.isFinite(x.t)||!['页面载入','实际点击','脚本点击','页面切换','页面候选','自动状态','公告匹配','自动目标与命中','凭证按钮','凭证查找失败'].includes(x.kind)||typeof x.detail!=='string')return true;out.push({t:x.t,kind:x.kind,detail:x.detail.slice(0,1200)});if(out.length>140)out.shift()}catch(e){}return true;
 }
 function freshCopy(r,now){return !!r&&!!r.airCopied&&Number.isFinite(r.airCopiedAt)&&now>=r.airCopiedAt&&now-r.airCopiedAt<600000}
 function copiedActive(r){const now=Date.now();if(!freshCopy(r,now)||!cur)return false;let winner=null;for(const b of cur.blocks||[])if(b&&b.site==='airport')for(const x of b.rows||[])if(freshCopy(x,now)&&(!winner||x.airCopiedAt>winner.airCopiedAt))winner=x;return winner===r}
