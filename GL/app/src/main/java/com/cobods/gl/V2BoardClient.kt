@@ -30,12 +30,9 @@ class V2BoardClient(
 ) {
     companion object {
         // Default Rancho API origin. Prefer per-account configuration in production UI.
-        const val DEFAULT_BASE_URL = "https://mm.mcwy.pro"
-        fun normalizeApiBase(value: String?): String {
-            val raw = value?.trim()?.trimEnd('/').orEmpty()
-            val host = try { java.net.URI(raw).host?.lowercase(Locale.US).orEmpty() } catch (_: Exception) { "" }
-            return if (raw.isBlank() || host == "rancho.mcwy.net") DEFAULT_BASE_URL else raw
-        }
+        const val DEFAULT_BASE_URL = "https://rancho.mcwy.net"
+        // GL uses the confirmed Rancho website/API origin; never silently switch to another host.
+        fun normalizeApiBase(value: String?): String = DEFAULT_BASE_URL
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val MAX_RESPONSE_CHARS = 2_000_000
