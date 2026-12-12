@@ -533,7 +533,7 @@ $('#mb').onclick=()=>{const m=$('#topMenu');if(!m.hidden)return menuClose();cons
    ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();nb3NotifySheet()}},'通知测试',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
    h('button',{type:'button',class:'tm-act',onclick:backupMenu},'备份与恢复',h('span',{style:'color:var(--sub);font-size:12px'},'›')),
    ...(window.App?[h('button',{type:'button',class:'tm-act',onclick:()=>{menuClose();showLog()}},'登录日志',h('span',{style:'color:var(--sub);font-size:12px'},'›'))]:[]),
-   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.2 · 2026-12-11')
+   h('div',{class:'tm-lbl',style:'text-align:center;opacity:.75;padding:8px 0 2px'},'版本 V3.7 · 2026-12-12')
   )
  );m.hidden=false;$('#mb').setAttribute('aria-expanded','true')};
 document.addEventListener('click',e=>{if(!$('#topMenu').hidden&&!e.target.closest('#mb,#topMenu'))menuClose()});
