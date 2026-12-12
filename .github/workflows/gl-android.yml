@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.1.3-${{ github.ref }}
+  group: gl-s1.1.4-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,13 +27,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.1.3
+      - name: Build GL S1.1.4
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
         run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.3.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.1.2.apk
+          test -s GL-S1.1.4.apk
           ls -lh GL-S1.1.2.apk
           sha256sum GL-S1.1.2.apk
       - name: Upload APK artifact
@@ -59,9 +59,9 @@ jobs:
             - No subscription URL parsing and no Bearer prefix added to Authorization.
             - Byte-accurate quota and daily traffic parsing; paid orders only (status 3), fen to yuan.
             - Airport monitor now logs in with each account's email/password and fetches subscription quota plus daily traffic through the native V2Board client.
-            - API host is normalized to https://mm.mcwy.pro when the website host is entered; browser login page remains separately configured.
+            - API host is fixed to https://rancho.mcwy.net; no automatic host substitution. Browser login page remains separately configured.
             - Collection diagnostics show HTTP status, endpoint, content type, response type and a redacted response preview.
             - Replaced recent collection logs with an expandable return-code panel; expanded state survives refresh.
             - Added a dedicated GL Android launcher icon.
-            - APK is signed with the standard Android debug certificate for consistent upgrade signing; this is not a private production certificate.
+            - APK is signed with the repository's fixed Android debug certificate so subsequent GL builds can overwrite-install; this is not a private production certificate.
             - Debug APK for integration testing; Subscription URL issuance/activation is wired to the native client; real-account device validation and production signing remain pending.
