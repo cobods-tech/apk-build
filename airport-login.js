@@ -60,10 +60,32 @@ function waitCopyAnnouncement(){
  if(ov.close&&now-copyAnnClick>=800){copyAnnClick=now;ov.close.click()}
  return true;
 }
-function tapEl(el,delay){if(!el)return;try{el.scrollIntoView({block:'center'})}catch(e){}setTimeout(()=>{try{const r=el.getBoundingClientRect();if(r.width<=0||r.height<=0){try{el.click()}catch(e1){}return}const cx=r.left+r.width/2,cy=r.top+r.height/2;if(cx<0||cy<0||cx>innerWidth||cy>innerHeight){try{el.click()}catch(e1){}return}const hit=hitTest(cx,cy);if(hit&&hit!==el&&!el.contains(hit)&&!hit.contains(el)){if(copyMode){if(!waitCopyAnnouncement())status('目标被遮挡，等待页面可点击…');return}const root=overlayRoot(hit);const c=root?pickClose(root):null;if(c){status('检测到遮挡弹窗，正在关闭…');try{AirportResult.touch(c.cx,c.cy)}catch(e){}return}status('目标被遮挡，等待弹窗关闭…');return}try{AirportResult.touch(cx,cy)}catch(e){try{el.click()}catch(e2){}}}catch(e){try{el.click()}catch(e2){}}},delay||350)}
+function tapEl(el,delay){
+ if(!el)return;
+ try{el.scrollIntoView({block:'center'})}catch(e){}
+ setTimeout(()=>{
+  if(done||!copyVisible(el)||isDisabled(el)||waitCopyAnnouncement())return;
+  // Click the selected DOM node, never send screen coordinates to Android.
+  const r=el.getBoundingClientRect(), hit=hitTest(r.left+r.width/2,r.top+r.height/2);
+  if(!hit||!(hit===el||el.contains(hit))){status('目标被遮挡，等待页面可点击…');return}
+  el.click();
+ },delay||350);
+}
 function verifyClip(){const now=Date.now();const raw=readClip().trim();if(raw&&subUrl&&raw===subUrl&&/^https?:\/\/[^\s/]+(?:\/\S*)?$/i.test(raw)){subUrl=raw;subPhase='credential';credAt=now;navAt=now;status('已校验剪贴板订阅链接');return}if(now-subAt<1600)return;if(copyTries<3&&now-subAt<12000){const t=findEl(/^复制订阅地址$/);if(t){copyTries++;clicked=true;subAt=now;status('剪贴板未写入，重试复制订阅地址…');tapEl(t,500);return}}if(now-subAt<12000){status('等待剪贴板写入订阅链接…');return}status('未能获取订阅链接：剪贴板为空',true);return finishCred(true)}
 function credCard(){try{return [...document.querySelectorAll('div,section,article,li,form,table,ul')].filter(el=>{const t=el.innerText||'';return t.length<800&&/订阅访问凭证/.test(t)&&/一键订阅/.test(t)&&/删除/.test(t)}).sort((a,b)=>(a.innerText||'').length-(b.innerText||'').length)[0]||null}catch(e){return null}}
-function hamBtn(){try{return [...document.querySelectorAll('button,a,[role=button],div,span,i,svg')].filter(visible).filter(el=>{const t=(el.innerText||el.textContent||'').trim();const r=el.getBoundingClientRect();const near=r.left<innerWidth*0.3&&r.top<innerHeight*0.22;return near&&(t==='☰'||t==='≡'||t==='三'||/menu|nav|hamburger|侧边|菜单/i.test((el.getAttribute('aria-label')||'')+' '+(el.getAttribute('class')||'')))}).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)[0]||null}catch(e){return null}}
+function hamBtn(){
+ const icons='button,a,[role="button"],[aria-label],[title],.fa-bars,.mdi-menu,.icon-menu,.ri-menu-line,[data-icon="bars"],[data-icon="menu"],[class*="hamburger"],[class*="sidebar-toggle"],[class*="nav-toggle"],[class*="toggle-sidebar"]';
+ for(const e of document.querySelectorAll(icons)){
+  const t=(e.innerText||e.textContent||'').trim();
+  const meta=['aria-label','title','class','data-icon'].map(k=>e.getAttribute(k)||'').join(' ');
+  if(!/^[☰≡]$/.test(t)&&!/菜单|侧边栏|\bmenu\b|fa-bars|\bbars\b|hamburger|sidebar-toggle|nav-toggle|toggle-sidebar/i.test(meta))continue;
+  const btn=e.closest('button,a,[role="button"]')||e.closest('[class*="hamburger"],[class*="sidebar-toggle"],[class*="nav-toggle"],[class*="toggle-sidebar"]')||e;
+  if(!copyVisible(btn)||isDisabled(btn))continue;
+  const r=btn.getBoundingClientRect();
+  if(r.left>=0&&r.top>=0&&r.right<=innerWidth*0.28&&r.bottom<=Math.min(120,innerHeight*0.22))return btn;
+ }
+ return null;
+}
 function finishCred(fail){if(subUrl&&infoSaved&&infoOk){status('订阅链接与凭证检查完成，5秒后清空机场浏览器');setTimeout(()=>{try{AirportResult.cleanAirport()}catch(e){status('清空机场浏览器失败：'+(e.message||e),true)}},5000)}return stop(fail?'订阅凭证检查未完成':'订阅凭证检查完成',!!fail)}
 function credStep(){
 const now=Date.now();if(waitCopyAnnouncement())return;
@@ -86,7 +108,7 @@ if(now-credAt>20000){status('未找到订阅访问凭证卡片，请手动检查
 if(!navAt)navAt=now;
 if(!navMenu){
 const item=findEl(/^(个人中心|账户中心|用户中心)$/,null,true);
-if(item){navMenu=true;status('正在进入个人中心…');tapEl(item,300);return}
+if(item){if(now-menuAt>1500){menuAt=now;status('正在进入个人中心…');tapEl(item,300)}return}
 if(now-hamAt>2200){const h=hamBtn();if(h){hamAt=now;status('正在打开侧边栏菜单…');tapEl(h,350);return}}
 
 status('正在打开个人中心…');return
