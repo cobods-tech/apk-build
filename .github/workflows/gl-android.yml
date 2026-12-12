@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.1.6-${{ github.ref }}
+  group: gl-s1.1.7-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,35 +27,38 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.1.6
+      - name: Build GL S1.1.7
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.6.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.1.7.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.1.6.apk
-          ls -lh GL-S1.1.6.apk
-          sha256sum GL-S1.1.6.apk
+          test -s GL-S1.1.7.apk
+          ls -lh GL-S1.1.7.apk
+          sha256sum GL-S1.1.7.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.1.6.apk
+          "$APKSIGNER" verify --print-certs GL-S1.1.7.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.1.6
-          path: GL-S1.1.6.apk
+          name: GL-S1.1.7
+          path: GL-S1.1.7.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.1.6
-          name: GL S1.1.6
+          tag_name: gl-s1.1.7
+          name: GL S1.1.7
           target_commitish: gl-rebuild-s1.1.0
           make_latest: false
-          files: GL-S1.1.6.apk
+          files: GL-S1.1.7.apk
           body: |
-            GL S1.1.6 visual redesign release.
+            GL S1.1.7 airport UI refinement release.
+            - Removed the redundant historical/yesterday/today numeric strip under the quota bar.
+            - Refined the quota bar into a cleaner, more prominent segmented visual with a subtle track, rounded ends, and restrained shadows.
+            - Kept the traffic color explanation hidden until the user taps the quota bar.
             - Reworked the airport quota card to match the supplied reference: dark green historical traffic, yesterday traffic with threshold colors (under 120 GB green, 120–199.99 GB orange, 200 GB and above red), and today's three time segments with threshold colors (under 120 GB yellow-green, 120–199.99 GB yellow, 200 GB and above purple).
             - Preserves clickable historical, yesterday, and today time segments.
             - Replaced the crowded four-column statistics sheet with selectable tabs: overview, daily traffic, hourly traffic, collection logs, and subscription activation history.
