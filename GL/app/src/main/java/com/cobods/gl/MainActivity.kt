@@ -104,16 +104,46 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface fun saveAirports(json: String) {
-            prefs.edit().putString("airport_accounts", json).apply()
+            try {
+                val incoming = JSONArray(json); val publicRows = JSONArray(); val secrets = JSONObject()
+                for (i in 0 until incoming.length()) {
+                    val item = incoming.optJSONObject(i) ?: continue
+                    val copy = JSONObject(item.toString()); val id = copy.optString("id", i.toString())
+                    val login = JSONObject().put("loginUrl", copy.optString("loginUrl")).put("loginUser", copy.optString("loginUser")).put("loginPassword", copy.optString("loginPassword"))
+                    if (login.optString("loginUser").isNotBlank() || login.optString("loginPassword").isNotBlank()) secrets.put(id, login)
+                    copy.remove("loginUser"); copy.remove("loginPassword"); publicRows.put(copy)
+                }
+                prefs.edit().putString("airport_accounts", publicRows.toString()).putString("airport_credentials_enc", encryptAccounts(secrets.toString())).apply()
+            } catch (_: Exception) { }
             if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
         }
-        @JavascriptInterface fun loadAirports(): String = prefs.getString("airport_accounts", "[]") ?: "[]"
+        @JavascriptInterface fun loadAirports(): String {
+            val rows = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
+            val secrets = try { JSONObject(decryptAirportCredentials()) } catch (_: Exception) { JSONObject() }
+            for (i in 0 until rows.length()) { val item = rows.optJSONObject(i) ?: continue; val secret = secrets.optJSONObject(item.optString("id")) ?: continue; item.put("loginUrl", secret.optString("loginUrl")); item.put("loginUser", secret.optString("loginUser")); item.put("loginPassword", secret.optString("loginPassword")) }
+            return rows.toString()
+        }
+        private fun decryptAirportCredentials(): String {
+            val packed = prefs.getString("airport_credentials_enc", null) ?: return "{}"
+            return try { val bytes = Base64.decode(packed, Base64.NO_WRAP); val iv = bytes.copyOfRange(0, 12); val payload = bytes.copyOfRange(12, bytes.size); val cipher = Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.DECRYPT_MODE, accountSecretKey(), GCMParameterSpec(128, iv)); String(cipher.doFinal(payload), Charsets.UTF_8) } catch (_: Exception) { "{}" }
+        }
         @JavascriptInterface fun loadAirportStats(): String = prefs.getString("airport_stats", "{}") ?: "{}"
         @JavascriptInterface fun saveStreamingAccounts(json: String) {
             try { prefs.edit().putString("streaming_accounts_enc", encryptAccounts(json)).apply() }
             catch (_: Exception) { runOnUiThread { showNotice("保存失败", "账号资料加密存储失败") } }
         }
         @JavascriptInterface fun loadStreamingAccounts(): String = decryptAccounts()
+        @JavascriptInterface fun openAirportLogin(accountId: String) {
+            runOnUiThread {
+                try {
+                    val accounts = JSONArray(loadAirports()); var found: org.json.JSONObject? = null
+                    for (i in 0 until accounts.length()) { val item = accounts.optJSONObject(i); if (item?.optString("id") == accountId) { found = item; break } }
+                    val item = found ?: return@runOnUiThread; val url = item.optString("loginUrl").trim(); val uri = android.net.Uri.parse(url)
+                    if (uri.scheme != "https" || uri.host.isNullOrBlank()) { showNotice("无法打开机场登录页", "请先为该机场填写 HTTPS 登录网址"); return@runOnUiThread }
+                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java).putExtra("url", url).putExtra("account_email", item.optString("loginUser")).putExtra("account_password", item.optString("loginPassword")).putExtra("airport_login", true).putExtra("airport_id", accountId))
+                } catch (_: Exception) { showNotice("无法打开机场登录页", "请检查登录网址和账号资料") }
+            }
+        }
         @JavascriptInterface fun openAccountLogin(url: String, accountId: String) {
             runOnUiThread {
                 try {
