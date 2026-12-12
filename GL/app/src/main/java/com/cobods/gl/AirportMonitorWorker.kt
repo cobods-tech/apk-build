@@ -36,6 +36,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
             if (!account.optBoolean("enabled", true)) continue
             val id = account.optString("id", i.toString())
             val record = stats.optJSONObject(id) ?: JSONObject()
+            var apiClient: V2BoardClient? = null
             try {
                 val secret = secrets.optJSONObject(id) ?: JSONObject()
                 val email = secret.optString("loginUser")
@@ -43,9 +44,9 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 if (email.isBlank() || password.isBlank()) {
                     throw IllegalStateException("请先填写机场登录邮箱和密码")
                 }
-                val configuredApi = account.optString("baseUrl").trim().trimEnd('/')
-                val baseUrl = if (configuredApi.isBlank() || configuredApi.equals("https://rancho.mcwy.net", ignoreCase = true)) V2BoardClient.DEFAULT_BASE_URL else configuredApi
+                val baseUrl = V2BoardClient.normalizeApiBase(account.optString("baseUrl"))
                 val client = V2BoardClient(baseUrl, email, password)
+                apiClient = client
                 val summary = client.parseSubscribe(client.getSubscribe())
                 val usedGb = summary.usedBytes / 1_073_741_824.0
                 val totalGb = summary.totalBytes / 1_073_741_824.0
@@ -89,15 +90,21 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     .put("usedPercent", percent).put("expiresText", summary.expiresText)
                     .put("todayGb", todayGb).put("yesterdayGb", yesterdayGb).put("todayBuckets", buckets)
                     .put("historyGb", (usedGb - todayGb - yesterdayGb).coerceAtLeast(0.0))
-                    .put("dailyTraffic", dailyJson).put("day", day).put("hourKey", hour)
+                    .put("dailyTraffic", dailyJson).put("returnCode", client.getLastDiagnostic()).put("day", day).put("hourKey", hour)
                     .put("hourUsageGb", hourUsage).put("lastDeltaGb", delta).put("lastCheck", now)
                     .put("status", "正常").put("error", "")
                 appendLog(record, now, "正常", "套餐数据已更新；本次新增 " + String.format(Locale.US, "%.3f", delta) + " GB")
                 stats.put(id, record)
                 changed = true
             } catch (e: Exception) {
-                record.put("status", "采集失败").put("error", e.message ?: "未知错误").put("lastAttempt", now)
-                appendLog(record, now, "采集失败", e.message ?: "未知错误")
+                val message = e.message ?: "未知错误"
+                val diagnostic = apiClient?.getLastDiagnostic() ?: JSONObject()
+                    .put("httpStatus", "CLIENT_ERROR").put("endpoint", "请求尚未发出")
+                    .put("method", "—").put("contentType", "—").put("responseType", "CLIENT")
+                    .put("responsePreview", message.take(1200)).put("checkedAt", now)
+                if (diagnostic.optString("responsePreview").isBlank()) diagnostic.put("responsePreview", message.take(1200))
+                record.put("status", "采集失败").put("error", message).put("returnCode", diagnostic).put("lastAttempt", now)
+                appendLog(record, now, "采集失败", message)
                 stats.put(id, record)
                 changed = true
             }
