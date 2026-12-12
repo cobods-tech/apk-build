@@ -53,3 +53,9 @@ GL is a standalone Android application. It is not the V3.8.3 notes application a
 - Short-lived subscription credentials: GET `/api/v1/user/getSubscribeCredentials`; if first credential is valid use its `subscribe_url`; if expired POST `/api/v1/user/activateSubscribeCredential` with `credential_id`; if none POST `/api/v1/user/issueSubscribeCredential` with an empty JSON object. Read the returned `data.credentials[0].subscribe_url`. Copy through Android ClipboardManager and clearly state the 10-minute validity.
 - Use Android native networking for these calls. Do not enable `setAllowUniversalAccessFromFileURLs(true)`; do not expose auth_data or subscription URLs to logs.
 - Multi-account refresh must run off the UI thread, independently per account, and update each card without allowing one account failure to stop the others.
+
+## S1.1.5 traffic and subscription UX
+- The account traffic bar has five clickable regions: historical, yesterday, today 00:00–07:59, today 08:00–15:59, and today 16:00–23:59. Historical and yesterday use separate colors; today's three bands are green unless today's sampled usage exceeds yesterday, in which case all three turn red.
+- The Statistics sheet has four horizontally scrollable columns on narrow phones: expiry/last collection; daily upload/download chart; hourly upload/download chart; and collection return-code plus subscription activation-time logs.
+- Daily charts use `getTrafficLog` rows. Hourly upload/download values are derived from changes in the authenticated `u` and `d` counters during GL sampling; older hourly values are not reconstructed.
+- Each subscription-button tap requests credential activation (or issues a credential if none exists) and copies the returned HTTPS URL. The same provider URL is not logged or stored in local web storage. A per-account 10-minute deadline is persisted locally, and a server-reported used marker is the only source for the “已使用” label.
