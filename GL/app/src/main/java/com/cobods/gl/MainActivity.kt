@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -117,7 +118,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 try {
                     val uri = android.net.Uri.parse(url)
-                    if (uri.scheme != "https" && uri.scheme != "http") return@runOnUiThread
+                    if (uri.scheme != "https") return@runOnUiThread
                     val accounts = JSONArray(decryptAccounts())
                     var found: org.json.JSONObject? = null
                     for (i in 0 until accounts.length()) {
