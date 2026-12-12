@@ -32,6 +32,7 @@ class BrowserActivity : Activity() {
     private lateinit var tabStrip: LinearLayout
     private lateinit var address: EditText
     private lateinit var status: TextView
+    private lateinit var stopButton: Button
     private var email = ""
     private var password = ""
     private var ended = false
@@ -63,14 +64,13 @@ class BrowserActivity : Activity() {
         tabsScroll.addView(tabStrip)
         root.addView(tabsScroll)
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(4,6,4,6) }
-        listOf(
-            "刷新" to { active()?.web?.reload() },
-            "扫码" to { launchScanner() },
-            "填入账号" to { fillCredentials() },
-            "停止" to { stopOrContinue() },
-            "结束" to { endTask() },
-            "关闭" to { destroyBrowser(true) }
-        ).forEach { (label, action) -> controls.addView(makeButton(label, action), LinearLayout.LayoutParams(0, 44, 1f)) }
+        controls.addView(makeButton("刷新") { active()?.web?.reload() }, LinearLayout.LayoutParams(0, 44, 1f))
+        controls.addView(makeButton("扫码") { launchScanner() }, LinearLayout.LayoutParams(0, 44, 1f))
+        controls.addView(makeButton("填入账号") { fillCredentials() }, LinearLayout.LayoutParams(0, 44, 1f))
+        stopButton = makeButton("停止") { stopOrContinue() }
+        controls.addView(stopButton, LinearLayout.LayoutParams(0, 44, 1f))
+        controls.addView(makeButton("结束") { endTask() }, LinearLayout.LayoutParams(0, 44, 1f))
+        controls.addView(makeButton("关闭") { destroyBrowser(true) }, LinearLayout.LayoutParams(0, 44, 1f))
         root.addView(controls)
         status = TextView(this).apply { text = "自动关闭倒计时：2 分钟（触摸网页后转为手动模式）"; textSize = 11f; setTextColor(Color.GRAY); setPadding(12,5,12,8) }
         root.addView(status)
@@ -150,6 +150,7 @@ class BrowserActivity : Activity() {
 
     private fun fillCredentials() {
         val tab = active() ?: return
+        if (android.net.Uri.parse(tab.url).scheme != "https") { toast("为保护密码，只允许在 HTTPS 页面填入"); return }
         if (email.isBlank() && password.isBlank()) { toast("当前没有关联账号，请从账号管理页面进入登录"); return }
         val js = """
             (function(){
@@ -166,8 +167,8 @@ class BrowserActivity : Activity() {
 
     private fun stopOrContinue() {
         val web = active()?.web ?: return
-        if (!paused) { web.stopLoading(); paused = true; toast("已停止当前页面加载") }
-        else { web.reload(); paused = false; toast("已继续加载当前页面") }
+        if (!paused) { web.stopLoading(); paused = true; stopButton.text = "继续"; toast("已停止当前页面加载") }
+        else { web.reload(); paused = false; stopButton.text = "停止"; toast("已继续加载当前页面") }
     }
 
     private fun launchScanner() {
@@ -202,6 +203,7 @@ class BrowserActivity : Activity() {
         if (ended) return
         ended = true
         paused = true
+        stopButton.isEnabled = false
         active()?.web?.stopLoading()
         autoClose?.let { handler.removeCallbacks(it) }
         status.text = "任务已结束；页面将在 2 分钟后清理并关闭"
@@ -217,6 +219,8 @@ class BrowserActivity : Activity() {
         WebStorage.getInstance().deleteAllData()
         tabs.forEach { destroyWebView(it.web) }
         tabs.clear()
+        password = ""
+        email = ""
         if (manual) toast("浏览器已关闭，会话数据已清理")
         finish()
     }
