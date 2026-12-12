@@ -55,7 +55,7 @@ class BrowserActivity : Activity() {
     private fun buildUi() {
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(245,247,251)) }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(8,8,8,8) }
-        address = EditText(this).apply { singleLine = true; textSize = 13f; hint = "输入网址（仅 HTTPS）"; setTextColor(Color.DKGRAY) }
+        address = EditText(this).apply { isSingleLine = true; textSize = 13f; hint = "输入网址（仅 HTTPS）"; setTextColor(Color.DKGRAY) }
         top.addView(address, LinearLayout.LayoutParams(0, 46, 1f))
         top.addView(makeButton("前往") { navigate(address.text.toString()) })
         root.addView(top)
