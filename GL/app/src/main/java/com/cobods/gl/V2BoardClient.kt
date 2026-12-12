@@ -1,0 +1,234 @@
+package com.cobods.gl
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+/**
+ * Native V2Board v1.7.5 API client.
+ *
+ * Important:
+ * - Never uses subscription URLs or subscription-link parsing.
+ * - Login is email/password -> data.auth_data.
+ * - Subsequent API calls send the raw auth_data in Authorization (no Bearer prefix).
+ * - Caller is responsible for storing credentials/auth_data with Android Keystore encryption.
+ * - Run on a background thread (e.g. WorkManager); methods are synchronous by design.
+ */
+class V2BoardClient(
+    baseUrl: String,
+    private val email: String,
+    private val password: String,
+    private val onAuthData: (String) -> Unit = {}
+) {
+    companion object {
+        // Default Rancho API origin. Prefer per-account configuration in production UI.
+        const val DEFAULT_BASE_URL = "https://rancho.mcwy.net"
+        private const val CONNECT_TIMEOUT_MS = 15_000
+        private const val READ_TIMEOUT_MS = 20_000
+        private const val MAX_RESPONSE_CHARS = 2_000_000
+    }
+
+    private val baseUrl = baseUrl.trim().trimEnd('/')
+    @Volatile private var authData: String = ""
+
+    init {
+        require(this.baseUrl.startsWith("https://")) { "接口地址必须使用 HTTPS" }
+        require(email.isNotBlank()) { "请填写机场登录邮箱" }
+        require(password.isNotBlank()) { "请填写机场登录密码" }
+    }
+
+    @Synchronized
+    fun login(): String {
+        val payload = JSONObject().put("email", email).put("password", password)
+        val result = requestRaw("/api/v1/passport/auth/login", "POST", null, payload)
+        val root = parseJson(result.first)
+        ensureBusinessSuccess(root, "登录失败")
+        val token = root.optJSONObject("data")?.optString("auth_data").orEmpty()
+        if (token.isBlank() || token == "null") {
+            throw V2BoardException("登录失败：接口未返回 data.auth_data")
+        }
+        authData = token
+        onAuthData(token)
+        return token
+    }
+
+    fun getSubscribe(): JSONObject = authenticatedGet("/api/v1/user/getSubscribe")
+    fun getTrafficLog(): JSONArray = authenticatedGet("/api/v1/user/stat/getTrafficLog").optJSONArray("data")
+        ?: throw V2BoardException("每日流量接口返回格式错误：data 不是数组")
+    fun getOrders(): JSONArray = authenticatedGet("/api/v1/user/order/fetch").optJSONArray("data")
+        ?: throw V2BoardException("账单接口返回格式错误：data 不是数组")
+
+    private fun authenticatedGet(path: String): JSONObject {
+        if (authData.isBlank()) login()
+        var response = requestRaw(path, "GET", authData, null)
+        if (response.second == HttpURLConnection.HTTP_UNAUTHORIZED ||
+            response.second == HttpURLConnection.HTTP_FORBIDDEN) {
+            synchronized(this) { login() }
+            response = requestRaw(path, "GET", authData, null)
+        }
+        if (response.second !in 200..299) {
+            throw V2BoardException("接口请求失败（HTTP ${response.second}）：${safeError(response.first)}")
+        }
+        val root = parseJson(response.first)
+        ensureBusinessSuccess(root, "接口请求失败")
+        return root
+    }
+
+    private fun requestRaw(path: String, method: String, token: String?, body: JSONObject?): Pair<String, Int> {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                useCaches = false
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                token?.takeIf { it.isNotBlank() }?.let { setRequestProperty("Authorization", it) }
+                if (body != null) {
+                    doOutput = true
+                    outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                }
+            }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.use { input ->
+                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
+                    val out = StringBuilder()
+                    val buffer = CharArray(8192)
+                    var count: Int
+                    while (reader.read(buffer).also { count = it } >= 0) {
+                        if (out.length + count > MAX_RESPONSE_CHARS) throw V2BoardException("接口返回内容过大")
+                        out.append(buffer, 0, count)
+                    }
+                    out.toString()
+                }
+            }.orEmpty()
+            return text to code
+        } catch (e: java.net.SocketTimeoutException) {
+            throw V2BoardException("网络请求超时，请检查网络或机场服务器状态", e)
+        } catch (e: java.net.UnknownHostException) {
+            throw V2BoardException("无法连接机场 API 域名，请检查 BASE_URL 和网络", e)
+        } catch (e: V2BoardException) {
+            throw e
+        } catch (e: Exception) {
+            throw V2BoardException("网络请求异常：${e.message ?: "未知错误"}", e)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun parseJson(text: String): JSONObject = try {
+        JSONObject(text)
+    } catch (e: Exception) {
+        throw V2BoardException("服务器返回的不是有效 JSON", e)
+    }
+
+    private fun ensureBusinessSuccess(root: JSONObject, fallback: String) {
+        // V2Board deployments vary in whether they include a success/code field.
+        // An explicit non-zero code or success=false is treated as a business error.
+        if (root.has("success") && !root.optBoolean("success", true)) {
+            throw V2BoardException(root.optString("message").ifBlank { fallback })
+        }
+        if (root.has("code") && root.optInt("code", 0) != 0) {
+            throw V2BoardException(root.optString("message").ifBlank { fallback })
+        }
+        if (root.opt("data") == null || root.isNull("data")) {
+            throw V2BoardException(root.optString("message").ifBlank { "${fallback}：缺少 data 字段" })
+        }
+    }
+
+    private fun safeError(body: String): String = try {
+        JSONObject(body).optString("message").ifBlank { "服务器未提供错误详情" }
+    } catch (_: Exception) { "服务器未提供错误详情" }
+
+    data class SubscribeSummary(
+        val totalBytes: Long,
+        val usedBytes: Long,
+        val remainingBytes: Long,
+        val remainingGb: String,
+        val expiresText: String
+    )
+
+    fun parseSubscribe(root: JSONObject): SubscribeSummary {
+        val data = root.optJSONObject("data") ?: throw V2BoardException("套餐信息缺少 data")
+        val total = data.optLong("transfer_enable", -1L)
+        val upload = data.optLong("u", -1L)
+        val download = data.optLong("d", -1L)
+        if (total < 0 || upload < 0 || download < 0) {
+            throw V2BoardException("套餐信息缺少 transfer_enable、u 或 d 字段")
+        }
+        val used = upload + download
+        val remaining = (total - used).coerceAtLeast(0L)
+        val expires = if (data.isNull("expired_at") || !data.has("expired_at")) {
+            "长期有效"
+        } else {
+            val seconds = data.optLong("expired_at", 0L)
+            if (seconds <= 0L) "长期有效" else formatBeijing(seconds)
+        }
+        return SubscribeSummary(total, used, remaining,
+            String.format(Locale.US, "%.2f", remaining / 1_073_741_824.0), expires)
+    }
+
+    data class DailyTraffic(val date: String, val uploadBytes: Long, val downloadBytes: Long,
+                            val displayUsage: String, val unit: String)
+
+    fun parseDailyTraffic(rows: JSONArray): List<DailyTraffic> {
+        val result = ArrayList<DailyTraffic>(rows.length())
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONObject(i) ?: continue
+            val timestamp = row.optLong("record_at", 0L)
+            val upload = row.optLong("u", 0L).coerceAtLeast(0L)
+            val download = row.optLong("d", 0L).coerceAtLeast(0L)
+            val gb = (upload + download) / 1_073_741_824.0
+            val mb = (upload + download) / 1_048_576.0
+            result.add(DailyTraffic(formatDate(timestamp), upload, download,
+                if (gb >= 1.0) String.format(Locale.US, "%.2f", gb) else String.format(Locale.US, "%.2f", mb),
+                if (gb >= 1.0) "GB" else "MB"))
+        }
+        return result
+    }
+
+    data class PaidOrder(val amountYuan: String, val paidAt: String, val raw: JSONObject)
+
+    data class OrderSummary(val totalYuan: String, val paidCount: Int, val orders: List<PaidOrder>)
+
+    fun parsePaidOrders(rows: JSONArray): OrderSummary {
+        var totalFen = 0L
+        val paid = ArrayList<PaidOrder>()
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONObject(i) ?: continue
+            if (row.optInt("status", -1) != 3) continue
+            val fen = row.optLong("total_amount", 0L).coerceAtLeast(0L)
+            totalFen += fen
+            val timestamp = if (!row.isNull("paid_at") && row.optLong("paid_at", 0L) > 0L)
+                row.optLong("paid_at") else row.optLong("created_at", 0L)
+            paid.add(PaidOrder(String.format(Locale.US, "%.2f", fen / 100.0),
+                formatBeijing(timestamp), JSONObject(row.toString())))
+        }
+        return OrderSummary(String.format(Locale.US, "%.2f", totalFen / 100.0), paid.size, paid)
+    }
+
+    private fun formatDate(seconds: Long): String {
+        if (seconds <= 0L) return "未知日期"
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.SIMPLIFIED_CHINESE)
+        formatter.timeZone = TimeZone.getTimeZone("Asia/Shanghai")
+        return formatter.format(Date(seconds * 1000L))
+    }
+
+    private fun formatBeijing(seconds: Long): String {
+        val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.SIMPLIFIED_CHINESE)
+        formatter.timeZone = TimeZone.getTimeZone("Asia/Shanghai")
+        return formatter.format(Date(seconds * 1000L))
+    }
+}
+
+class V2BoardException(message: String, cause: Throwable? = null) : Exception(message, cause)
