@@ -238,6 +238,11 @@ class BrowserActivity : Activity() {
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
+    @Deprecated("Deprecated in Android")
+    override fun onBackPressed() {
+        destroyBrowser(true)
+    }
+
     override fun onDestroy() {
         autoClose?.let { handler.removeCallbacks(it) }
         endClose?.let { handler.removeCallbacks(it) }
