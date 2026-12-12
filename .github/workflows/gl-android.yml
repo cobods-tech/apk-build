@@ -6,6 +6,9 @@ on:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
+concurrency:
+  group: gl-s1.1.1-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
   actions: read
