@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private val prefs by lazy { getSharedPreferences("gl_data", Context.MODE_PRIVATE) }
     private val accountKeyAlias = "gl_streaming_accounts_key"
+    private val activationInProgress = mutableSetOf<String>()
 
     private fun accountSecretKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -187,8 +188,19 @@ class MainActivity : Activity() {
                 WorkManager.getInstance(this@MainActivity).enqueue(request)
             }
         }
+        @JavascriptInterface fun loadAirportSubscribeState(accountId: String): String =
+            prefs.getString("subscribe_state_" + accountId, "{}") ?: "{}"
+
+        @JavascriptInterface fun loadAirportSubscribeLogs(accountId: String): String =
+            prefs.getString("subscribe_logs_" + accountId, "[]") ?: "[]"
+
         @JavascriptInterface fun copyAirportSubscription(accountId: String) {
-            // Network work must never run on the WebView/UI thread.
+            synchronized(activationInProgress) {
+                if (!activationInProgress.add(accountId)) {
+                    runOnUiThread { showNotice("正在激活", "该账号已有一次订阅激活请求正在处理") }
+                    return
+                }
+            }
             Thread {
                 try {
                     val accounts = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
@@ -206,22 +218,53 @@ class MainActivity : Activity() {
                         throw IllegalStateException("请先填写机场登录邮箱和密码")
                     }
                     val baseUrl = V2BoardClient.normalizeApiBase(item.optString("baseUrl"))
-                    val subscribeUrl = V2BoardClient(baseUrl, email, password).getOrActivateSubscribeUrl()
+                    val activation = V2BoardClient(baseUrl, email, password).activateSubscribeCredential()
+                    val subscribeUrl = activation.subscribeUrl
                     if (!subscribeUrl.startsWith("https://")) {
                         throw IllegalStateException("服务器返回的订阅地址不是 HTTPS")
                     }
+                    val now = System.currentTimeMillis()
+                    val tenMinuteDeadline = now + 10L * 60L * 1000L
+                    val deadline = if (activation.expiresAtMillis > now)
+                        minOf(tenMinuteDeadline, activation.expiresAtMillis) else tenMinuteDeadline
+                    val state = JSONObject()
+                        .put("activatedAt", now)
+                        .put("validUntil", deadline)
+                        .put("serverExpiresAt", activation.expiresAtMillis)
+                        .put("serverMarkedUsed", activation.serverMarkedUsed)
+                        .put("status", if (activation.serverMarkedUsed) "used" else "active")
+                    val logsKey = "subscribe_logs_" + accountId
+                    val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+                    logs.put(JSONObject().put("time", now).put("result", "success"))
+                    while (logs.length() > 100) logs.remove(0)
+                    prefs.edit().putString("subscribe_state_" + accountId, state.toString())
+                        .putString(logsKey, logs.toString()).apply()
                     runOnUiThread {
                         try {
                             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("机场订阅链接", subscribeUrl))
-                            showNotice("订阅链接已复制", "已复制到剪贴板；凭证有效期以服务器返回为准")
+                            showNotice("订阅链接已复制", "本次激活成功；有效倒计时已开始")
                         } catch (_: Exception) {
-                            showNotice("复制失败", "无法写入系统剪贴板")
+                            showNotice("复制失败", "激活成功，但无法写入系统剪贴板")
                         }
+                        web.evaluateJavascript("window.refreshAirports && window.refreshAirports()", null)
                     }
                 } catch (e: Exception) {
+                    val now = System.currentTimeMillis()
                     val message = (e.message ?: "未知错误").take(180)
-                    runOnUiThread { showNotice("获取订阅链接失败", message) }
+                    val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
+                    val logsKey = "subscribe_logs_" + accountId
+                    val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message))
+                    while (logs.length() > 100) logs.remove(0)
+                    prefs.edit().putString("subscribe_state_" + accountId, state.toString())
+                        .putString(logsKey, logs.toString()).apply()
+                    runOnUiThread {
+                        showNotice("获取订阅链接失败", message)
+                        web.evaluateJavascript("window.refreshAirports && window.refreshAirports()", null)
+                    }
+                } finally {
+                    synchronized(activationInProgress) { activationInProgress.remove(accountId) }
                 }
             }.start()
         }
