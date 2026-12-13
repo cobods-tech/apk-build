@@ -245,6 +245,57 @@ class MainActivity : Activity() {
                 detail.take(180))
         }
 
+        @JavascriptInterface fun loadSubscribeTemplate(): String = prefs.getString("subscribe_template", "") ?: ""
+        @JavascriptInterface fun saveSubscribeTemplate(json: String) {
+            if (json.length <= 20000) prefs.edit().putString("subscribe_template", json).apply()
+        }
+        @JavascriptInterface fun copyAirportSubscription2(accountId: String) {
+            synchronized(activationInProgress) {
+                if (!activationInProgress.add("web:" + accountId)) {
+                    runOnUiThread { showNotice("正在处理", "该账号已有一次订阅2任务正在运行") }
+                    return
+                }
+            }
+            runOnUiThread {
+                try {
+                    val accounts = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
+                    var item: JSONObject? = null
+                    for (i in 0 until accounts.length()) {
+                        val row = accounts.optJSONObject(i)
+                        if (row?.optString("id") == accountId) { item = row; break }
+                    }
+                    val account = item ?: throw IllegalStateException("找不到机场账号")
+                    val secrets = JSONObject(decryptAirportCredentials())
+                    val secret = secrets.optJSONObject(accountId) ?: JSONObject()
+                    val email = secret.optString("loginUser")
+                    val password = secret.optString("loginPassword")
+                    val url = account.optString("loginUrl").ifBlank { "https://rancho.mcwy.net/#/login" }
+                    if (email.isBlank() || password.isBlank()) throw IllegalStateException("请先填写机场登录邮箱和密码")
+                    val uri = android.net.Uri.parse(url)
+                    if (uri.scheme != "https" || uri.host.isNullOrBlank()) throw IllegalStateException("机场登录地址必须是有效 HTTPS")
+                    appendMessageLog("operation", "点击机场订阅2", account.optString("name"))
+                    startActivityForResult(Intent(this@MainActivity, AirportCopyActivity::class.java)
+                        .putExtra("url", url).putExtra("account_id", accountId)
+                        .putExtra("account_email", email).putExtra("account_password", password), 8203)
+                } catch (e: Exception) {
+                    val msg = e.message ?: "无法启动订阅2"
+                    appendMessageLog("system", "机场订阅2启动失败", msg)
+                    showNotice("订阅2启动失败", msg)
+                    synchronized(activationInProgress) { activationInProgress.remove("web:" + accountId) }
+                    web.evaluateJavascript("window.onSubscription2Result&&window.onSubscription2Result(" +
+                        JSONObject.quote(accountId) + ",false," + JSONObject.quote(msg) + ",'')", null)
+                }
+            }
+        }
+        @JavascriptInterface fun completeAirportSubscription2(accountId: String, copied: Boolean, detail: String) {
+            val now = System.currentTimeMillis()
+            val state = JSONObject().put("time", now).put("status", if (copied) "success" else "failed")
+                .put("message", detail.take(180))
+            prefs.edit().putString("subscribe2_state_" + accountId, state.toString()).apply()
+            appendMessageLog(if (copied) "operation" else "system",
+                if (copied) "机场订阅2复制成功" else "机场订阅2复制失败", detail.take(180))
+        }
+
         @JavascriptInterface fun copyAirportSubscription(accountId: String) {
             synchronized(activationInProgress) {
                 if (!activationInProgress.add(accountId)) {
@@ -253,7 +304,6 @@ class MainActivity : Activity() {
                 }
             }
             Thread {
-                var apiClient: V2BoardClient? = null
                 try {
                     val accounts = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
                     var account: JSONObject? = null
@@ -271,9 +321,7 @@ class MainActivity : Activity() {
                     }
                     val baseUrl = V2BoardClient.normalizeApiBase(item.optString("baseUrl"))
                     appendMessageLog("operation", "点击机场订阅", item.optString("name"))
-                    val client = V2BoardClient(baseUrl, email, password)
-                    apiClient = client
-                    val activation = client.activateSubscribeCredential()
+                    val activation = V2BoardClient(baseUrl, email, password).activateSubscribeCredential()
                     val subscribeUrl = activation.subscribeUrl
                     if (!subscribeUrl.startsWith("https://")) {
                         throw IllegalStateException("服务器返回的订阅地址不是 HTTPS")
@@ -287,19 +335,14 @@ class MainActivity : Activity() {
                         .put("validUntil", deadline)
                         .put("serverExpiresAt", activation.expiresAtMillis)
                         .put("serverMarkedUsed", activation.serverMarkedUsed)
-                        .put("credentialId", activation.credentialId)
-                        .put("credentialStatus", activation.credentialStatus)
-                        .put("copyStatus", "pending")
                         .put("status", if (activation.serverMarkedUsed) "used" else "active")
                     val logsKey = "subscribe_logs_" + accountId
                     val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                    logs.put(JSONObject().put("time", now).put("result", "activated")
-                        .put("message", "服务器已确认凭证启用，等待剪贴板确认")
-                        .put("credentialStatus", activation.credentialStatus))
+                    logs.put(JSONObject().put("time", now).put("result", "success"))
                     while (logs.length() > 100) logs.remove(0)
                     prefs.edit().putString("subscribe_state_" + accountId, state.toString())
                         .putString(logsKey, logs.toString()).apply()
-                    appendMessageLog("operation", "机场订阅凭证已确认启用，等待复制", item.optString("name"))
+                    appendMessageLog("operation", "机场订阅凭证已确认启用", item.optString("name"))
                     runOnUiThread {
                         // Return the real URL to the WebView; its selected template is
                         // composed there and copied through the copyText bridge.
@@ -312,22 +355,11 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                     val now = System.currentTimeMillis()
                     val message = (e.message ?: "未知错误").replace(Regex("https?://\\S+"), "[链接已隐藏]").take(180)
-                    val diagnostic = apiClient?.getLastDiagnostic() ?: JSONObject()
                     val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
-                        .put("httpStatus", diagnostic.optInt("httpStatus", 0))
-                        .put("endpoint", diagnostic.optString("endpoint"))
-                        .put("responseType", diagnostic.optString("responseType"))
-                        .put("responsePreview", diagnostic.optString("responsePreview"))
-                    appendMessageLog("system", "机场订阅获取失败",
-                        message + " · HTTP " + diagnostic.optInt("httpStatus", 0) + " · " + diagnostic.optString("endpoint"),
-                        diagnostic.optString("httpStatus"), diagnostic.optString("responsePreview"))
+                    appendMessageLog("system", "机场订阅获取失败", message)
                     val logsKey = "subscribe_logs_" + accountId
                     val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message)
-                        .put("httpStatus", diagnostic.optInt("httpStatus", 0))
-                        .put("endpoint", diagnostic.optString("endpoint"))
-                        .put("responseType", diagnostic.optString("responseType"))
-                        .put("responsePreview", diagnostic.optString("responsePreview")))
+                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message))
                     while (logs.length() > 100) logs.remove(0)
                     prefs.edit().putString("subscribe_state_" + accountId, state.toString())
                         .putString(logsKey, logs.toString()).apply()
@@ -366,6 +398,20 @@ class MainActivity : Activity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (requestCode == 8203) {
+            val accountId = data?.getStringExtra("account_id").orEmpty()
+            val success = resultCode == Activity.RESULT_OK
+            val url = data?.getStringExtra("subscribe_url").orEmpty()
+            val message = data?.getStringExtra("message").orEmpty()
+            synchronized(activationInProgress) { activationInProgress.remove("web:" + accountId) }
+            if (accountId.isNotBlank()) {
+                val callback = "window.onSubscription2Result&&window.onSubscription2Result(" +
+                    JSONObject.quote(accountId) + "," + success + "," +
+                    JSONObject.quote(message) + "," + JSONObject.quote(url) + ")"
+                web.evaluateJavascript(callback, null)
+            }
+            return
+        }
         val result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data)
         if (result != null && result.contents != null) {
             val value = result.contents
