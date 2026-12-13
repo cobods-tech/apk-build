@@ -17,6 +17,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -29,7 +30,9 @@ class BrowserActivity : Activity() {
     private data class Tab(val web: WebView, var title: String, var url: String)
     private val tabs = mutableListOf<Tab>()
     private var current = 0
-    private lateinit var root: LinearLayout
+    private lateinit var root: FrameLayout
+    private var homeUrl = "https://www.google.com/"
+    private var floatMenu: LinearLayout? = null
     private lateinit var tabStrip: LinearLayout
     private lateinit var address: EditText
     private lateinit var status: TextView
@@ -56,28 +59,89 @@ class BrowserActivity : Activity() {
     }
 
     private fun buildUi() {
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(245,247,251)) }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(8,8,8,8) }
-        address = EditText(this).apply { isSingleLine = true; textSize = 13f; hint = "输入网址（仅 HTTPS）"; setTextColor(Color.DKGRAY) }
-        top.addView(address, LinearLayout.LayoutParams(0, 46, 1f))
-        top.addView(makeButton("前往") { navigate(address.text.toString()) })
-        root.addView(top)
-        val tabsScroll = HorizontalScrollView(this)
+        // Immersive browser: the web page occupies the whole screen; all controls
+        // live in one compact floating menu instead of a permanent toolbar.
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+        root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        address = EditText(this).apply { isSingleLine = true; textSize = 14f; hint = "输入网址或搜索内容" }
         tabStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        tabsScroll.addView(tabStrip)
-        root.addView(tabsScroll)
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(4,6,4,6) }
-        controls.addView(makeButton("刷新") { active()?.web?.reload() }, LinearLayout.LayoutParams(0, 44, 1f))
-        controls.addView(makeButton("扫码") { launchScanner() }, LinearLayout.LayoutParams(0, 44, 1f))
-        controls.addView(makeButton("填入账号") { fillCredentials() }, LinearLayout.LayoutParams(0, 44, 1f))
-        stopButton = makeButton("停止") { stopOrContinue() }
-        controls.addView(stopButton, LinearLayout.LayoutParams(0, 44, 1f))
-        controls.addView(makeButton("结束") { endTask() }, LinearLayout.LayoutParams(0, 44, 1f))
-        controls.addView(makeButton("关闭") { destroyBrowser(true) }, LinearLayout.LayoutParams(0, 44, 1f))
-        root.addView(controls)
-        status = TextView(this).apply { text = "自动关闭倒计时：2 分钟（触摸网页后转为手动模式）"; textSize = 11f; setTextColor(Color.GRAY); setPadding(12,5,12,8) }
-        root.addView(status)
+        status = TextView(this).apply {
+            text = "正在连接…"; textSize = 10f; setTextColor(Color.WHITE)
+            setPadding(10, 5, 10, 5); setBackgroundColor(0x66000000)
+        }
+        stopButton = makeButton("刷新") { active()?.web?.reload() }
+        val orb = makeButton("✦") { toggleBrowserMenu() }.apply {
+            textSize = 23f; setTextColor(Color.WHITE); backgroundTintList =
+                android.content.res.ColorStateList.valueOf(Color.rgb(36, 112, 180))
+            minWidth = dp(54); minHeight = dp(54); elevation = dp(8).toFloat()
+        }
+        root.addView(status, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.START or Gravity.BOTTOM).apply { setMargins(dp(12), 0, 0, dp(18)) })
+        root.addView(orb, FrameLayout.LayoutParams(dp(56), dp(56),
+            Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(18), dp(18)) })
         setContentView(root)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun toggleBrowserMenu() {
+        val existing = floatMenu
+        if (existing != null) { root.removeView(existing); floatMenu = null; return }
+        val menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xF7FFFFFF.toInt()); cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xFFE3EAF3.toInt())
+            }
+            elevation = dp(12).toFloat()
+        }
+        fun item(label: String, action: () -> Unit) {
+            menu.addView(makeButton(label) { root.removeView(menu); floatMenu = null; action() }.apply {
+                textSize = 12f; setTextColor(Color.rgb(38, 76, 116))
+                backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFF0F5FB.toInt())
+            }, LinearLayout.LayoutParams(dp(148), dp(44)).apply { bottomMargin = dp(5) })
+        }
+        item("↻  刷新") { active()?.web?.reload() }
+        item("⌕  地址栏") { showAddressDialog() }
+        item("⌂  主页") { active()?.let { it.url = homeUrl; it.web.loadUrl(homeUrl) } }
+        item("▣  标签页") { showTabsDialog() }
+        root.addView(menu, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(18), dp(84)) })
+        floatMenu = menu
+    }
+
+    private fun showAddressDialog() {
+        val input = EditText(this).apply {
+            setSingleLine(true); setText(active()?.url.orEmpty()); selectAll()
+            hint = "https://… 或输入搜索内容"
+        }
+        AlertDialog.Builder(this).setTitle("地址栏")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("前往") { _, _ ->
+                val raw = input.text.toString().trim()
+                val candidate = if (raw.contains("://") || raw.contains(".") && !raw.contains(" ")) raw
+                    else "https://www.google.com/search?q=" + android.net.Uri.encode(raw)
+                navigate(candidate)
+            }.show()
+    }
+
+    private fun showTabsDialog() {
+        val labels = tabs.mapIndexed { index, tab ->
+            (if (index == current) "✓ " else "") + (tab.title.ifBlank { tab.url })
+        }.toMutableList()
+        labels.add("＋ 新建标签页")
+        AlertDialog.Builder(this).setTitle("标签页")
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == tabs.size) addTab(homeUrl) else { current = which; showCurrent() }
+            }.setNegativeButton("关闭", null).show()
     }
 
     private fun makeButton(label: String, action: () -> Unit): Button =
@@ -87,16 +151,26 @@ class BrowserActivity : Activity() {
 
     private fun addTab(rawUrl: String) {
         val url = normalizeUrl(rawUrl) ?: run { toast("仅支持有效的 HTTP/HTTPS 地址"); return }
+        if (tabs.isEmpty()) homeUrl = url
         if (tabs.size >= 3) { toast("最多同时打开 3 个标签页"); return }
         val view = WebView(this)
         view.settings.javaScriptEnabled = true
         view.settings.domStorageEnabled = true
         view.settings.loadsImagesAutomatically = true
+        view.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+        view.settings.databaseEnabled = true
+        view.settings.useWideViewPort = true
+        view.settings.loadWithOverviewMode = true
+        view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         view.settings.javaScriptCanOpenWindowsAutomatically = false
         view.webChromeClient = WebChromeClient()
         view.addJavascriptInterface(AirportBridge(), "GLAirport")
         view.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                if (::status.isInitialized) status.text = "正在加载页面…"
+            }
             override fun onPageFinished(v: WebView, finishedUrl: String) {
+                if (::status.isInitialized) { status.text = "加载完成"; handler.postDelayed({ if (::status.isInitialized) status.text = "" }, 1200) }
                 if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) injectAirportLogin(v) }, 450)
                 val tab = tabs.firstOrNull { it.web === v } ?: return
                 tab.url = finishedUrl
@@ -107,7 +181,7 @@ class BrowserActivity : Activity() {
         val tab = Tab(view, "新标签", url)
         tabs.add(tab)
         current = tabs.lastIndex
-        root.addView(view, root.indexOfChild(status), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view.loadUrl(url)
         refreshTabs()
     }
