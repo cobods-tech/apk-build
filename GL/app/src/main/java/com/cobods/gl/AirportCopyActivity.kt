@@ -79,7 +79,7 @@ class AirportCopyActivity : Activity() {
         root.addView(page, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         CookieManager.getInstance().setAcceptCookie(true)
-        handler.postDelayed(timeout, 95_000L)
+        handler.postDelayed(timeout, 330_000L)
         page.loadUrl(loginUrl)
     }
 
