@@ -149,6 +149,62 @@ class MainActivity : Activity() {
             appendMessageLog(safeType, title, detail)
         }
         @JavascriptInterface fun loadMessageLogs(): String = prefs.getString("message_logs", "[]") ?: "[]"
+        @JavascriptInterface fun saveAirportStats(json: String) {
+            try { prefs.edit().putString("airport_stats", JSONObject(json).toString()).apply() } catch (_: Exception) { }
+        }
+        @JavascriptInterface fun saveMessageLogs(json: String) {
+            try { prefs.edit().putString("message_logs", JSONArray(json).toString()).apply() } catch (_: Exception) { }
+        }
+        @JavascriptInterface fun exportBackupData(): String {
+            return try {
+                val ids = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
+                val states = JSONObject()
+                val logs = JSONObject()
+                for (i in 0 until ids.length()) {
+                    val id = ids.optJSONObject(i)?.optString("id") ?: continue
+                    states.put(id, JSONObject(prefs.getString("subscribe_state_" + id, "{}") ?: "{}"))
+                    logs.put(id, JSONArray(prefs.getString("subscribe_logs_" + id, "[]") ?: "[]"))
+                    val state2 = prefs.getString("subscribe2_state_" + id, null)
+                    if (state2 != null) states.put(id + "__subscribe2", JSONObject(state2))
+                }
+                JSONObject()
+                    .put("airportStats", JSONObject(prefs.getString("airport_stats", "{}") ?: "{}"))
+                    .put("messageLogs", JSONArray(prefs.getString("message_logs", "[]") ?: "[]"))
+                    .put("subscribeStates", states)
+                    .put("subscribeLogs", logs)
+                    .put("subscribeTemplate", prefs.getString("subscribe_template", "") ?: "")
+                    .put("monitorEnabled", prefs.getBoolean("airport_monitor_enabled", true))
+                    .toString()
+            } catch (_: Exception) { "{}" }
+        }
+        @JavascriptInterface fun importBackupData(json: String): Boolean {
+            return try {
+                val data = JSONObject(json)
+                val editor = prefs.edit()
+                if (data.has("airportStats")) editor.putString("airport_stats", data.optJSONObject("airportStats")?.toString() ?: "{}")
+                if (data.has("messageLogs")) editor.putString("message_logs", data.optJSONArray("messageLogs")?.toString() ?: "[]")
+                if (data.has("subscribeTemplate")) editor.putString("subscribe_template", data.optString("subscribeTemplate"))
+                if (data.has("monitorEnabled")) editor.putBoolean("airport_monitor_enabled", data.optBoolean("monitorEnabled", true))
+                val states = data.optJSONObject("subscribeStates") ?: JSONObject()
+                val logs = data.optJSONObject("subscribeLogs") ?: JSONObject()
+                val keys = states.keys()
+                while (keys.hasNext()) {
+                    val id = keys.next()
+                    if (id.endsWith("__subscribe2")) editor.putString("subscribe2_state_" + id.removeSuffix("__subscribe2"), states.optJSONObject(id)?.toString() ?: "{}")
+                    else editor.putString("subscribe_state_" + id, states.optJSONObject(id)?.toString() ?: "{}")
+                }
+                val logKeys = logs.keys()
+                while (logKeys.hasNext()) {
+                    val id = logKeys.next()
+                    editor.putString("subscribe_logs_" + id, logs.optJSONArray(id)?.toString() ?: "[]")
+                }
+                editor.apply()
+                if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
+                else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+                true
+            } catch (_: Exception) { false }
+        }
+
         @JavascriptInterface fun saveStreamingAccounts(json: String) {
             try { prefs.edit().putString("streaming_accounts_enc", encryptAccounts(json)).apply() }
             catch (_: Exception) { runOnUiThread { showNotice("保存失败", "账号资料加密存储失败") } }
