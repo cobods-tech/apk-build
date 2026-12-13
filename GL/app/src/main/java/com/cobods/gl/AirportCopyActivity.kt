@@ -20,6 +20,8 @@ import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 /** Separate WebView session for the legacy Notes-style real-page subscription flow. */
@@ -138,16 +140,28 @@ class AirportCopyActivity : Activity() {
         }
 
         @JavascriptInterface fun touch(x: Double, y: Double): Boolean {
+            val latch = CountDownLatch(1)
+            var delivered = false
             return try {
                 runOnUiThread {
-                    val density = resources.displayMetrics.density
-                    val px = (x * density).toFloat()
-                    val py = (y * density).toFloat()
-                    val down = SystemClock.uptimeMillis()
-                    page.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, px, py, 0))
-                    page.dispatchTouchEvent(MotionEvent.obtain(down, down + 55, MotionEvent.ACTION_UP, px, py, 0))
+                    try {
+                        val density = resources.displayMetrics.density
+                        val px = (x * density).toFloat()
+                        val py = (y * density).toFloat()
+                        val down = SystemClock.uptimeMillis()
+                        val downEvent = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, px, py, 0)
+                        val upEvent = MotionEvent.obtain(down, down + 55, MotionEvent.ACTION_UP, px, py, 0)
+                        try {
+                            page.dispatchTouchEvent(downEvent)
+                            page.dispatchTouchEvent(upEvent)
+                            delivered = true
+                        } finally {
+                            downEvent.recycle()
+                            upEvent.recycle()
+                        }
+                    } finally { latch.countDown() }
                 }
-                true
+                latch.await(1500, TimeUnit.MILLISECONDS) && delivered
             } catch (_: Exception) { false }
         }
 
