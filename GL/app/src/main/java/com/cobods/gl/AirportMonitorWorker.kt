@@ -110,10 +110,10 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 // The local sampler is only a fallback when the API has no row for that date.
                 val yesterdayDate = previousDay(day)
                 daily.filter { it.date == day }.takeIf { it.isNotEmpty() }?.let { rows ->
-                    todayGb = rows.sumOf { it.uploadBytes + it.downloadBytes } / 1_073_741_824.0
+                    todayGb = rows.sumOf { it.chargedBytes } / 1_073_741_824.0
                 }
                 daily.filter { it.date == yesterdayDate }.takeIf { it.isNotEmpty() }?.let { rows ->
-                    yesterdayGb = rows.sumOf { it.uploadBytes + it.downloadBytes } / 1_073_741_824.0
+                    yesterdayGb = rows.sumOf { it.chargedBytes } / 1_073_741_824.0
                 }
                 yesterdayGb = yesterdayGb.coerceAtLeast(0.0)
                 todayGb = todayGb.coerceAtLeast(0.0)
@@ -142,7 +142,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 }
                 daily.take(30).forEach { row ->
                     dailyJson.put(JSONObject().put("date", row.date).put("uploadBytes", row.uploadBytes)
-                        .put("downloadBytes", row.downloadBytes).put("displayUsage", row.displayUsage).put("unit", row.unit))
+                        .put("downloadBytes", row.downloadBytes).put("chargedBytes", row.chargedBytes).put("displayUsage", row.displayUsage).put("unit", row.unit))
                 }
                 record.put("lastUsedGb", usedGb).put("totalGb", totalGb).put("remainingGb", remainingGb)
                     .put("usedPercent", percent).put("expiresText", summary.expiresText)
