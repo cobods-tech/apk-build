@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.2.2-${{ github.ref }}
+  group: gl-s1.2.3-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,35 +27,35 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.2.2
+      - name: Build GL S1.2.3
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.2.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.3.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.2.2.apk
-          ls -lh GL-S1.2.2.apk
-          sha256sum GL-S1.2.2.apk
+          test -s GL-S1.2.3.apk
+          ls -lh GL-S1.2.3.apk
+          sha256sum GL-S1.2.3.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.2.2.apk
+          "$APKSIGNER" verify --print-certs GL-S1.2.3.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.2.2
-          path: GL-S1.2.2.apk
+          name: GL-S1.2.3
+          path: GL-S1.2.3.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.2.2
-          name: GL S1.2.2
+          tag_name: gl-s1.2.3
+          name: GL S1.2.3
           target_commitish: gl-rebuild-s1.1.0
           make_latest: false
-          files: GL-S1.2.2.apk
+          files: GL-S1.2.3.apk
           body: |
-            GL S1.2.2 traffic and orders refinement release.
+            GL S1.2.3 corrects Rancho daily billed-traffic calculation.
             - Removed the redundant historical/yesterday/today numeric strip under the quota bar.
             - Refined the quota bar into a cleaner, more prominent segmented visual with a subtle track, rounded ends, and restrained shadows.
             - Kept the traffic color explanation hidden until the user taps the quota bar.
@@ -70,7 +70,8 @@ jobs:
             - Daily traffic is retained for up to 30 provider-reported days; today and yesterday are reconciled from the API's date rows, and historical usage is derived as used minus today minus yesterday.
             - Orders and daily traffic parsing accepts common V2Board response envelopes (data arrays and nested data/list/records/orders/items arrays), so valid records are not silently dropped by a wrapped payload.
             - The quota bar uses four primary regions: dark-green history, threshold-colored yesterday, threshold-colored today, and the remaining-quota track; tapping a segment shows matching color swatches and exact GB values.
-            - Daily traffic rows sharing the same date are merged before computing yesterday/today totals, preventing duplicate-date rows from being omitted or displayed separately.
+            - Daily traffic rows sharing the same date are merged. Yesterday and today use Rancho's billed total: (upload + download) × server_rate; raw upload/download remain separately available for charts.
+            - Corrected the previous calculation that omitted server_rate and therefore undercounted yesterday/today for accounts with a billing multiplier.
             - Added a customizable subscription-copy template editor under each airport's More menu. Edit multiline instructions, place the real URL above or below the text, and target selected airports or all airports.
             - The native app now returns the activated real subscription URL to the WebView, where the selected template is composed and copied as one complete text block; airports outside the selected scope copy the raw URL.
             - Cloud build and APK signature verification are performed by this workflow. Real-account device validation remains pending.
