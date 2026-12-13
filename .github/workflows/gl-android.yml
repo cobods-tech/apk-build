@@ -1,13 +1,13 @@
 name: GL Rebuild Android APK
 on:
   push:
-    branches: [gl-s1.3.2-traffic-more-fix]
+    branches: [gl-s1.3.3-ui-stats-monitor, gl-s1.3.3-ui-stats-monitor]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.3.2-${{ github.ref }}
+  group: gl-s1.3.3-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -39,10 +39,10 @@ jobs:
           Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
           PY
           node --check /tmp/gl-inline.js
-      - name: Build GL S1.3.2
+      - name: Build GL S1.3.3
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.3.2.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.3.3.apk
       - name: Verify APK
         run: |
           test -s GL-S1.3.2.apk
@@ -54,20 +54,20 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.3.2
+          name: GL-S1.3.3
           path: GL-S1.3.2.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.3.2
-          name: GL S1.3.2
+          tag_name: gl-s1.3.3
+          name: GL S1.3.3
           target_commitish: gl-s1.3.2-traffic-more-fix
           make_latest: false
           files: GL-S1.3.2.apk
           body: |
-            GL S1.3.2 redesigns airport cards and repairs the airport More menu.
+            GL S1.3.3 improves menu dismissal, centered dialogs, statistics interaction and background collection reliability.
             - Airport cards show account name and remark, update time, a usage-proportional progress bar, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
             - Increased airport card typography, menu hit areas, form labels and primary control sizes for readability.
             - More menu is detached from the transformed card layer; each menu action has a direct button handler to avoid event-delegation and click-interception failures.
@@ -76,4 +76,10 @@ jobs:
             - Preserves existing subscription 1/2 backend flows; labels them JS subscription / DJ subscription respectively.
             - The 5px progress track shows animated green-to-yellow fill only for used traffic; the unfilled remainder is muted blue-grey and accurately reflects remaining quota.
             - Preserves existing airport subscription, account, browser and QR workflows.
+            - - More menus now close on outside touch-down, including touch gestures that begin in the background, while menu content remains interactive.
+            - Subscription template account checkboxes use a dedicated responsive grid layout with correctly sized checkboxes and labels.
+            - All More dialogs and the traffic statistics window are centered. Dialogs use a fixed maximum height with independently scrollable content so long logs and subscription records remain accessible.
+            - Traffic chart selection uses delegated click handling on the statistics panel to improve Android WebView touch reliability.
+            - Embedded browser WebViews explicitly use 80% text zoom and overview scaling for each tab.
+            - Hourly WorkManager collection now uses exponential retry after partial account failures instead of silently reporting success; retries start after 15 minutes and increase automatically. Android may still defer periodic work under Doze or vendor power management.
             - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
