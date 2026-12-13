@@ -199,7 +199,7 @@ class MainActivity : Activity() {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("GL 订阅内容", text))
                 val copied = clipboard.hasPrimaryClip()
-                if (copied) android.widget.Toast.makeText(this@MainActivity, "订阅内容已复制", android.widget.Toast.LENGTH_SHORT).show()
+                if (copied) runOnUiThread { android.widget.Toast.makeText(this@MainActivity, "订阅内容已复制", android.widget.Toast.LENGTH_SHORT).show() }
                 copied
             } catch (_: Exception) { false }
         }
