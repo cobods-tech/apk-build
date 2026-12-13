@@ -117,52 +117,51 @@ class V2BoardClient(
 
     @Synchronized
     fun activateSubscribeCredential(): SubscribeCredentialResult {
-        val credentials = getSubscribeCredentials()
-        val first = credentials.optJSONObject(0)
+        var credentials = getSubscribeCredentials()
+        var first = credentials.optJSONObject(0)
+
+        // Issue once when no credential exists, then always verify using a fresh
+        // authoritative read. An issued URL alone is never proof of activation.
         if (first == null) {
-            val issued = authenticatedPost("/api/v1/user/issueSubscribeCredential", JSONObject())
-            val issuedRows = issued.optJSONObject("data")?.optJSONArray("credentials")
-            val issuedCredential = issuedRows?.optJSONObject(0)
-                ?: getSubscribeCredentials().optJSONObject(0)
-                ?: throw V2BoardException("凭证签发成功，但无法读取凭证详情")
-            return credentialResult(issuedCredential)
+            authenticatedPost("/api/v1/user/issueSubscribeCredential", JSONObject())
+            credentials = getSubscribeCredentials()
+            first = credentials.optJSONObject(0)
+                ?: throw V2BoardException("凭证签发请求已完成，但服务器仍未返回凭证")
         }
 
         val id = first.optString("credential_id")
         if (id.isBlank()) throw V2BoardException("订阅凭证缺少 credential_id")
 
-        // The API returns HTTP 500 when an already-enabled credential is enabled
-        // again. Treat that response as an idempotent success after re-reading the
-        // authoritative credential snapshot; never issue a second credential.
         val currentStatus = first.optString("status").lowercase(Locale.US)
         val alreadyActive = currentStatus in setOf("active", "enabled", "activated", "valid", "used", "consumed") ||
             first.optBoolean("is_active", false) || first.optBoolean("enabled", false) ||
             first.optBoolean("activated", false) || first.optLong("activated_at", 0L) > 0L
-        if (alreadyActive && first.optString("subscribe_url").startsWith("https://")) {
-            return credentialResult(first, requireActive = true)
-        }
 
-        val activated = try {
-            authenticatedPost("/api/v1/user/activateSubscribeCredential",
-                JSONObject().put("credential_id", id))
-        } catch (error: Exception) {
-            if (!isAlreadyActivatedError(error.message)) throw error
-            val latest = getSubscribeCredentials()
-            var recovered: JSONObject? = null
-            for (index in 0 until latest.length()) {
-                val row = latest.optJSONObject(index) ?: continue
-                if (row.optString("credential_id") == id) { recovered = row; break }
+        if (!alreadyActive) {
+            try {
+                authenticatedPost("/api/v1/user/activateSubscribeCredential",
+                    JSONObject().put("credential_id", id))
+            } catch (error: Exception) {
+                if (!isAlreadyActivatedError(error.message)) throw error
+                // Some servers return HTTP 500 for an already-enabled credential.
+                // Do not trust that message; the fresh status check below decides.
             }
-            val row = recovered ?: latest.optJSONObject(0)
-                ?: throw V2BoardException("服务器已提示凭证启用，但读取不到已启用的凭证")
-            return credentialResult(row)
         }
 
-        val rows = activated.optJSONObject("data")?.optJSONArray("credentials")
-            ?: getSubscribeCredentials()
-        val credential = rows.optJSONObject(0)
-            ?: throw V2BoardException("激活成功，但无法读取凭证详情")
-        return credentialResult(credential)
+        // Re-read after activation and require an explicit active/enabled state.
+        // This prevents copying a valid-looking URL while the credential is idle.
+        val latest = getSubscribeCredentials()
+        var verified: JSONObject? = null
+        for (index in 0 until latest.length()) {
+            val row = latest.optJSONObject(index) ?: continue
+            if (row.optString("credential_id") == id) {
+                verified = row
+                break
+            }
+        }
+        val authoritative = verified ?: latest.optJSONObject(0)
+            ?: throw V2BoardException("无法读取服务器最新凭证状态")
+        return credentialResult(authoritative, requireActive = true)
     }
 
     private fun authenticatedPost(path: String, body: JSONObject): JSONObject {
