@@ -336,8 +336,7 @@ class V2BoardClient(
     fun parseDailyTraffic(rows: JSONArray): List<DailyTraffic> {
         // Rancho's displayed/billed traffic is (u + d) * server_rate.
         // Keep raw upload/download for the chart, and aggregate billed bytes separately.
-        data class Totals(var upload: Long = 0L, var download: Long = 0L, var charged: Long = 0L)
-        val grouped = LinkedHashMap<String, Totals>()
+        val grouped = LinkedHashMap<String, LongArray>()
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
             val rawTimestamp = row.optLong("record_at", 0L)
@@ -347,17 +346,17 @@ class V2BoardClient(
             val upload = row.optLong("u", 0L).coerceAtLeast(0L)
             val download = row.optLong("d", 0L).coerceAtLeast(0L)
             val rate = row.optDouble("server_rate", 1.0).takeIf { it.isFinite() && it >= 0.0 } ?: 1.0
-            val totals = grouped.getOrPut(date) { Totals() }
-            totals.upload += upload
-            totals.download += download
-            totals.charged += ((upload.toDouble() + download.toDouble()) * rate).toLong()
+            val totals = grouped.getOrPut(date) { LongArray(3) }
+            totals[0] += upload
+            totals[1] += download
+            totals[2] += ((upload.toDouble() + download.toDouble()) * rate).toLong()
         }
         return grouped.entries.sortedBy { it.key }.map { entry ->
             val totals = entry.value
-            val total = totals.charged
+            val total = totals[2]
             val gb = total / 1_073_741_824.0
             val mb = total / 1_048_576.0
-            DailyTraffic(entry.key, totals.upload, totals.download, total,
+            DailyTraffic(entry.key, totals[0], totals[1], total,
                 if (gb >= 1.0) String.format(Locale.US, "%.2f", gb) else String.format(Locale.US, "%.2f", mb),
                 if (gb >= 1.0) "GB" else "MB")
         }
