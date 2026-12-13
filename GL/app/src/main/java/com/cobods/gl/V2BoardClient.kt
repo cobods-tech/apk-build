@@ -92,20 +92,80 @@ class V2BoardClient(
             ?: throw V2BoardException("订阅凭证接口缺少 credentials 数组")
     }
 
-    data class SubscribeCredentialResult(val subscribeUrl: String, val serverMarkedUsed: Boolean, val expiresAtMillis: Long)
+    data class SubscribeCredentialResult(
+        val subscribeUrl: String,
+        val serverMarkedUsed: Boolean,
+        val expiresAtMillis: Long,
+        val credentialId: String,
+        val credentialStatus: String
+    )
+
+    private fun statusOf(row: JSONObject): String = row.optString("status").trim().lowercase(Locale.US)
+
+    private fun isCredentialUsed(row: JSONObject): Boolean {
+        val status = statusOf(row)
+        return status in setOf("used", "consumed", "one_time_used") ||
+            row.optBoolean("is_used", false) || row.optLong("used_at", 0L) > 0L
+    }
+
+    private fun credentialExpiryMillis(row: JSONObject): Long {
+        val raw = when {
+            row.has("expires_at") -> row.optLong("expires_at", 0L)
+            row.has("expire_at") -> row.optLong("expire_at", 0L)
+            row.has("expired_at") -> row.optLong("expired_at", 0L)
+            else -> 0L
+        }
+        return if (raw <= 0L) 0L else if (raw > 10_000_000_000L) raw else raw * 1000L
+    }
+
+    private fun isCredentialExpired(row: JSONObject, now: Long = System.currentTimeMillis()): Boolean {
+        val status = statusOf(row)
+        if (status in setOf("expired", "revoked", "disabled", "invalid", "cancelled", "canceled")) return true
+        val expiry = credentialExpiryMillis(row)
+        return expiry > 0L && expiry <= now
+    }
+
+    private fun isCredentialActive(row: JSONObject): Boolean {
+        val status = statusOf(row)
+        return status in setOf("active", "enabled", "activated", "valid", "used", "consumed", "one_time_used") ||
+            row.optBoolean("is_active", false) || row.optBoolean("enabled", false) ||
+            row.optBoolean("activated", false) || row.optLong("activated_at", 0L) > 0L ||
+            isCredentialUsed(row)
+    }
+
+    private fun credentialSortTime(row: JSONObject): Long {
+        for (key in listOf("activated_at", "created_at", "issued_at", "updated_at")) {
+            val value = row.optLong(key, 0L)
+            if (value > 0L) return if (value > 10_000_000_000L) value else value * 1000L
+        }
+        return 0L
+    }
+
+    private fun chooseCredential(rows: JSONArray): JSONObject? {
+        val candidates = ArrayList<JSONObject>()
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONObject(i) ?: continue
+            if (row.optString("credential_id").isBlank() || isCredentialExpired(row)) continue
+            candidates.add(row)
+        }
+        // Prefer a currently active credential; otherwise choose the newest usable
+        // unactivated credential. Never blindly assume element zero is the right one.
+        return candidates.filter { isCredentialActive(it) }.maxByOrNull { credentialSortTime(it) }
+            ?: candidates.filter { !isCredentialUsed(it) }.maxByOrNull { credentialSortTime(it) }
+    }
 
     private fun credentialResult(credential: JSONObject, requireActive: Boolean = false): SubscribeCredentialResult {
         val url = credential.optString("subscribe_url").takeIf { it.startsWith("https://") }
-            ?: throw V2BoardException("订阅凭证已存在，但服务器没有返回有效的 HTTPS 订阅链接")
-        val status = credential.optString("status").lowercase(Locale.US)
-        val explicitlyUsed = status == "used" || status == "consumed" || status == "one_time_used" ||
-            credential.optBoolean("is_used", false) || credential.optLong("used_at", 0L) > 0L
-        val active = status in setOf("active", "enabled", "activated", "valid", "used", "consumed") ||
-            credential.optBoolean("is_active", false) || credential.optBoolean("enabled", false) ||
-            credential.optBoolean("activated", false) || credential.optLong("activated_at", 0L) > 0L
-        if (requireActive && !active) throw V2BoardException("凭证尚未确认启用")
-        val expiresAt = credential.optLong("expires_at", 0L) * 1000L
-        return SubscribeCredentialResult(url, explicitlyUsed, expiresAt)
+            ?: throw V2BoardException("凭证状态已读取，但服务器没有返回有效的 HTTPS 订阅链接")
+        val id = credential.optString("credential_id")
+        if (id.isBlank()) throw V2BoardException("服务器返回的订阅凭证缺少 credential_id")
+        val active = isCredentialActive(credential)
+        if (requireActive && !active) {
+            throw V2BoardException("服务器尚未确认凭证启用（当前状态：" + statusOf(credential).ifBlank { "未提供" } + "）")
+        }
+        return SubscribeCredentialResult(
+            url, isCredentialUsed(credential), credentialExpiryMillis(credential), id, statusOf(credential)
+        )
     }
 
     private fun isAlreadyActivatedError(message: String?): Boolean {
@@ -118,38 +178,32 @@ class V2BoardClient(
     @Synchronized
     fun activateSubscribeCredential(): SubscribeCredentialResult {
         var credentials = getSubscribeCredentials()
-        var first = credentials.optJSONObject(0)
+        var selected = chooseCredential(credentials)
 
-        // Issue once when no credential exists, then always verify using a fresh
-        // authoritative read. An issued URL alone is never proof of activation.
-        if (first == null) {
+        // Issue only when the server has no usable credential at all.
+        if (selected == null) {
             authenticatedPost("/api/v1/user/issueSubscribeCredential", JSONObject())
             credentials = getSubscribeCredentials()
-            first = credentials.optJSONObject(0)
-                ?: throw V2BoardException("凭证签发请求已完成，但服务器仍未返回凭证")
+            selected = chooseCredential(credentials)
+                ?: throw V2BoardException("凭证签发请求已完成，但服务器没有返回可用凭证")
         }
 
-        val id = first.optString("credential_id")
-        if (id.isBlank()) throw V2BoardException("订阅凭证缺少 credential_id")
-
-        val currentStatus = first.optString("status").lowercase(Locale.US)
-        val alreadyActive = currentStatus in setOf("active", "enabled", "activated", "valid", "used", "consumed") ||
-            first.optBoolean("is_active", false) || first.optBoolean("enabled", false) ||
-            first.optBoolean("activated", false) || first.optLong("activated_at", 0L) > 0L
-
-        if (!alreadyActive) {
+        val id = selected.optString("credential_id")
+        if (!isCredentialActive(selected)) {
             try {
-                authenticatedPost("/api/v1/user/activateSubscribeCredential",
-                    JSONObject().put("credential_id", id))
+                authenticatedPost(
+                    "/api/v1/user/activateSubscribeCredential",
+                    JSONObject().put("credential_id", id)
+                )
             } catch (error: Exception) {
+                // An "already active" response is not success by itself. The fresh
+                // server read below remains the only authority.
                 if (!isAlreadyActivatedError(error.message)) throw error
-                // Some servers return HTTP 500 for an already-enabled credential.
-                // Do not trust that message; the fresh status check below decides.
             }
         }
 
-        // Re-read after activation and require an explicit active/enabled state.
-        // This prevents copying a valid-looking URL while the credential is idle.
+        // Re-read and match the exact credential ID. Do not fall back to another
+        // row, since that could copy a URL whose activation was never verified.
         val latest = getSubscribeCredentials()
         var verified: JSONObject? = null
         for (index in 0 until latest.length()) {
@@ -159,8 +213,8 @@ class V2BoardClient(
                 break
             }
         }
-        val authoritative = verified ?: latest.optJSONObject(0)
-            ?: throw V2BoardException("无法读取服务器最新凭证状态")
+        val authoritative = verified
+            ?: throw V2BoardException("服务器最新凭证列表中找不到本次凭证，已阻止复制")
         return credentialResult(authoritative, requireActive = true)
     }
 
