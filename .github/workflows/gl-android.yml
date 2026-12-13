@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.2.7-${{ github.ref }}
+  group: gl-s1.2.8-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,39 +27,40 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.2.7
+      - name: Build GL S1.2.8
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.7.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.8.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.2.7.apk
-          ls -lh GL-S1.2.7.apk
-          sha256sum GL-S1.2.7.apk
+          test -s GL-S1.2.8.apk
+          ls -lh GL-S1.2.8.apk
+          sha256sum GL-S1.2.8.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.2.7.apk
+          "$APKSIGNER" verify --print-certs GL-S1.2.8.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.2.7
-          path: GL-S1.2.7.apk
+          name: GL-S1.2.8
+          path: GL-S1.2.8.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.2.7
-          name: GL S1.2.7
+          tag_name: gl-s1.2.8
+          name: GL S1.2.8
           target_commitish: gl-rebuild-s1.1.0
           make_latest: false
-          files: GL-S1.2.7.apk
+          files: GL-S1.2.8.apk
           body: |
-            GL S1.2.7 prioritizes reliable airport subscription copying.
+            GL S1.2.8 prioritizes reliable airport subscription copying.
             - Subscription 1 rolls back to the previous S1.2.5 API activation flow.
             - Subscription 2 ports the Notes airport WebView automation: login, real page interaction, clipboard verification, credential-status check, captcha handoff, timeout and session cleanup.
             - Subscription explanation editor is persisted in Android SharedPreferences so app updates do not clear it.
-            - Airport card actions are simplified to Subscription 1, Subscription 2 and More; amount, detection, login and editing are in the More dropdown.
+            - Airport card actions are simplified to Subscription 1, Subscription 2 and More; amount, detection, login, stats, editing, template editing and delete are visible in the expanded More menu.
+            - Airport More now expands a visible action grid instead of hiding actions in a select dialog; tapping outside closes it.
             - Browser pages use an 80% initial scale and 80% text zoom.
             - Subscription 2 allows manual CAPTCHA completion for up to five minutes before timing out.
             - Subscription 1 and Subscription 2 are mutually serialized per airport account to prevent clipboard/session collisions.
