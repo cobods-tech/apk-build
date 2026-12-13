@@ -45,17 +45,17 @@ jobs:
         run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.3.1.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.3.0.apk
-          ls -lh GL-S1.3.0.apk
-          sha256sum GL-S1.3.0.apk
+          test -s GL-S1.3.1.apk
+          ls -lh GL-S1.3.1.apk
+          sha256sum GL-S1.3.1.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.3.0.apk
+          "$APKSIGNER" verify --print-certs GL-S1.3.1.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: GL-S1.3.1
-          path: GL-S1.3.0.apk
+          path: GL-S1.3.1.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
@@ -65,7 +65,7 @@ jobs:
           name: GL S1.3.1
           target_commitish: gl-s1.3.1-airport-card
           make_latest: false
-          files: GL-S1.3.0.apk
+          files: GL-S1.3.1.apk
           body: |
             GL S1.3.1 redesigns airport cards and repairs the airport More menu.
             - Airport cards show account name and remark, update time, a slim animated traffic marquee, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
