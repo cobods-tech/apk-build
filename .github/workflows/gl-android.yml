@@ -33,7 +33,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path('GL/app/src/main/assets/index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script[^>]*>([\\s\\S]*?)</script>', html)
+          scripts = re.findall(r'<script[^>]*>([\s\S]*?)</script>', html)
           if not scripts:
               raise SystemExit('No inline JavaScript found')
           Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
