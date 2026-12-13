@@ -330,7 +330,10 @@ class V2BoardClient(
     }
 
     data class DailyTraffic(val date: String, val uploadBytes: Long, val downloadBytes: Long,
-                            val chargedBytes: Long, val displayUsage: String, val unit: String)
+                            val chargedBytes: Long, val rate1UploadBytes: Long, val rate1DownloadBytes: Long,
+                            val rate2UploadBytes: Long, val rate2DownloadBytes: Long,
+                            val rate3UploadBytes: Long, val rate3DownloadBytes: Long,
+                            val displayUsage: String, val unit: String)
 
     fun parseDailyTraffic(rows: JSONArray): List<DailyTraffic> {
         // Rancho's displayed/billed traffic is (u + d) * server_rate.
@@ -345,10 +348,15 @@ class V2BoardClient(
             val upload = row.optLong("u", 0L).coerceAtLeast(0L)
             val download = row.optLong("d", 0L).coerceAtLeast(0L)
             val rate = row.optDouble("server_rate", 1.0).takeIf { it.isFinite() && it >= 0.0 } ?: 1.0
-            val totals = grouped.getOrPut(date) { LongArray(3) }
+            val totals = grouped.getOrPut(date) { LongArray(9) }
             totals[0] += upload
             totals[1] += download
             totals[2] += ((upload.toDouble() + download.toDouble()) * rate).toLong()
+            val rateIndex = when (rate.toInt()) { 1 -> 3; 2 -> 5; 3 -> 7; else -> -1 }
+            if (rateIndex >= 0) {
+                totals[rateIndex] += upload
+                totals[rateIndex + 1] += download
+            }
         }
         return grouped.entries.sortedBy { it.key }.map { entry ->
             val totals = entry.value
@@ -356,6 +364,7 @@ class V2BoardClient(
             val gb = total / 1_073_741_824.0
             val mb = total / 1_048_576.0
             DailyTraffic(entry.key, totals[0], totals[1], total,
+                totals[3], totals[4], totals[5], totals[6], totals[7], totals[8],
                 if (gb >= 1.0) String.format(Locale.US, "%.2f", gb) else String.format(Locale.US, "%.2f", mb),
                 if (gb >= 1.0) "GB" else "MB")
         }
