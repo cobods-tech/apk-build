@@ -69,7 +69,7 @@ jobs:
           body: |
             GL S1.3.2 redesigns airport cards and repairs the airport More menu.
             - Airport cards show account name and remark, update time, a usage-proportional progress bar, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
-- Increased airport card typography, menu hit areas, form labels and primary control sizes for readability.
+            - Increased airport card typography, menu hit areas, form labels and primary control sizes for readability.
             - More menu is detached from the transformed card layer; each menu action has a direct button handler to avoid event-delegation and click-interception failures.
             - Airport action capsules follow the active theme and accent color; card typography and surfaces follow light/dark theme tokens.
             - Subscription copy template is explicitly included in JSON backup/restore and remains persisted in Android preferences across app updates.
