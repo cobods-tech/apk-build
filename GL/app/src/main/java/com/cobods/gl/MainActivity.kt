@@ -304,8 +304,13 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun loadSubscribeTemplate(): String = prefs.getString("subscribe_template", "") ?: ""
-        @JavascriptInterface fun saveSubscribeTemplate(json: String) {
-            if (json.length <= 20000) prefs.edit().putString("subscribe_template", json).apply()
+        @JavascriptInterface fun saveSubscribeTemplate(json: String): Boolean {
+            if (json.isBlank() || json.length > 65536) return false
+            return try {
+                // Commit synchronously so the WebView only reports a save after Android
+                // has durably accepted the complete multi-template payload.
+                prefs.edit().putString("subscribe_template", json).commit()
+            } catch (_: Exception) { false }
         }
         @JavascriptInterface fun copyAirportSubscription2(accountId: String) {
             synchronized(activationInProgress) {
