@@ -257,7 +257,8 @@ class MainActivity : Activity() {
                             org.json.JSONObject.quote(subscribeUrl) + ")"
                         web.evaluateJavascript(callback, null)
                         web.evaluateJavascript("window.refreshAirports && window.refreshAirports()", null)
-                    }                } catch (e: Exception) {
+                    }
+                } catch (e: Exception) {
                     val now = System.currentTimeMillis()
                     val message = (e.message ?: "未知错误").replace(Regex("https?://\\S+"), "[链接已隐藏]").take(180)
                     val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
