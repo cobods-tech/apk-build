@@ -142,7 +142,11 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 }
                 daily.take(30).forEach { row ->
                     dailyJson.put(JSONObject().put("date", row.date).put("uploadBytes", row.uploadBytes)
-                        .put("downloadBytes", row.downloadBytes).put("chargedBytes", row.chargedBytes).put("displayUsage", row.displayUsage).put("unit", row.unit))
+                        .put("downloadBytes", row.downloadBytes).put("chargedBytes", row.chargedBytes)
+                        .put("rate1UploadBytes", row.rate1UploadBytes).put("rate1DownloadBytes", row.rate1DownloadBytes)
+                        .put("rate2UploadBytes", row.rate2UploadBytes).put("rate2DownloadBytes", row.rate2DownloadBytes)
+                        .put("rate3UploadBytes", row.rate3UploadBytes).put("rate3DownloadBytes", row.rate3DownloadBytes)
+                        .put("displayUsage", row.displayUsage).put("unit", row.unit))
                 }
                 record.put("lastUsedGb", usedGb).put("totalGb", totalGb).put("remainingGb", remainingGb)
                     .put("usedPercent", percent).put("expiresText", summary.expiresText)
