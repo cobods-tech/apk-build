@@ -180,6 +180,7 @@ class BrowserActivity : Activity() {
         view.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
         view.settings.databaseEnabled = true
         view.settings.useWideViewPort = true
+        view.settings.textZoom = 80
         view.settings.loadWithOverviewMode = true
         view.setInitialScale(80)
         view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
