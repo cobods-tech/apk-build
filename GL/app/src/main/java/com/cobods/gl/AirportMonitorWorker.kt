@@ -96,6 +96,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val hourUsage = (if (record.optString("hourKey") == hour) record.optDouble("hourUsageGb", 0.0) else 0.0) + delta
                 val limit = account.optDouble("hourlyLimit", 100.0).coerceAtLeast(0.1)
                 if (hourUsage >= limit && record.optString("alertedHour") != hour) {
+                    appendGlobalMessage(prefs, "system", "机场流量达到提醒阈值", account.optString("name", "机场账号") + " 本小时消耗 " + String.format(Locale.US, "%.2f", hourUsage) + " GB");
                     val notification = NotificationCompat.Builder(applicationContext, "gl_airport")
                         .setSmallIcon(android.R.drawable.ic_dialog_alert)
                         .setContentTitle("机场流量达到提醒阈值")
@@ -158,6 +159,11 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     .put("hourUsageGb", hourUsage).put("lastDeltaGb", delta).put("lastCheck", now)
                     .put("status", "正常").put("error", "")
                 appendLog(record, now, "正常", "套餐数据已更新；本次新增 " + String.format(Locale.US, "%.3f", delta) + " GB")
+                appendGlobalMessage(prefs, "operation", "自动抓取机场数据", account.optString("name", "机场账号") + " · 新增 " + String.format(Locale.US, "%.3f", delta) + " GB")
+                val okDiag = client.getLastDiagnostic()
+                appendGlobalMessage(prefs, "scrape", "机场接口抓取完成 · " + account.optString("name", "机场账号"),
+                    okDiag.optString("method") + " " + okDiag.optString("endpoint"),
+                    okDiag.optString("httpStatus"), okDiag.optString("responsePreview"))
                 stats.put(id, record)
                 changed = true
             } catch (e: Exception) {
@@ -169,6 +175,10 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 if (diagnostic.optString("responsePreview").isBlank()) diagnostic.put("responsePreview", message.take(1200))
                 record.put("status", "采集失败").put("error", message).put("returnCode", diagnostic).put("lastAttempt", now)
                 appendLog(record, now, "采集失败", message)
+                appendGlobalMessage(prefs, "system", "机场数据采集失败 · " + account.optString("name", "机场账号"), message)
+                appendGlobalMessage(prefs, "scrape", "机场接口请求失败 · " + account.optString("name", "机场账号"),
+                    diagnostic.optString("method") + " " + diagnostic.optString("endpoint"),
+                    diagnostic.optString("httpStatus"), diagnostic.optString("responsePreview"))
                 stats.put(id, record)
                 changed = true
             }
@@ -193,6 +203,17 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         val f = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai") }
         val d = f.parse(day) ?: Date()
         return f.format(Date(d.time - 24L * 60L * 60L * 1000L))
+    }
+
+    private fun appendGlobalMessage(prefs: android.content.SharedPreferences, type: String, title: String,
+                                    detail: String, httpStatus: String = "", preview: String = "") {
+        try {
+            val rows = JSONArray(prefs.getString("message_logs", "[]") ?: "[]")
+            rows.put(JSONObject().put("type", type).put("title", title).put("detail", detail.take(1200))
+                .put("time", System.currentTimeMillis()).put("httpStatus", httpStatus).put("preview", preview.take(2400)))
+            while (rows.length() > 500) rows.remove(0)
+            prefs.edit().putString("message_logs", rows.toString()).apply()
+        } catch (_: Exception) { }
     }
 
     private fun appendLog(record: JSONObject, timestamp: Long, status: String, message: String) {
