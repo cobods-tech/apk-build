@@ -54,7 +54,8 @@ class BrowserActivity : Activity() {
         email = intent.getStringExtra("account_email").orEmpty()
         password = intent.getStringExtra("account_password").orEmpty()
         buildUi()
-        addTab(intent.getStringExtra("url") ?: "https://www.netflix.com/login")
+        val initialUrl = intent.getStringExtra("url").orEmpty()
+        if (initialUrl.isBlank()) addBlankTab() else addTab(initialUrl)
         scheduleInitialAutoClose()
     }
 
@@ -111,10 +112,49 @@ class BrowserActivity : Activity() {
         item("⌕  地址栏") { showAddressDialog() }
         item("⌂  主页") { active()?.let { it.url = homeUrl; it.web.loadUrl(homeUrl) } }
         item("▣  标签页") { showTabsDialog() }
+        item("✕  关闭浏览器") { destroyBrowser(true) }
         root.addView(menu, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(18), dp(84)) })
         floatMenu = menu
+    }
+
+    private fun addBlankTab() {
+        if (tabs.size >= 3) { toast("最多同时打开 3 个标签页"); return }
+        val view = WebView(this)
+        view.settings.javaScriptEnabled = false
+        view.settings.domStorageEnabled = false
+        view.settings.textZoom = 70
+        view.setBackgroundColor(Color.WHITE)
+        view.webViewClient = WebViewClient()
+        val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;font-size:70%;color:#667085;padding:28px;background:#f7f9fc}h2{font-size:1.2em;color:#243b53}p{line-height:1.7}</style></head><body><h2>新标签页</h2><p>点击右下角悬浮球，选择地址栏打开网页。</p></body></html>"""
+        tabs.add(Tab(view, "新标签页", ""))
+        current = tabs.lastIndex
+        root.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        refreshTabs()
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.action == android.view.MotionEvent.ACTION_DOWN) {
+            val menu = floatMenu
+            if (menu != null) {
+                val pos = IntArray(2)
+                menu.getLocationOnScreen(pos)
+                val insideMenu = event.rawX >= pos[0] && event.rawX <= pos[0] + menu.width &&
+                    event.rawY >= pos[1] && event.rawY <= pos[1] + menu.height
+                val orb = root.getChildAt(root.childCount - 1)
+                val orbPos = IntArray(2)
+                orb?.getLocationOnScreen(orbPos)
+                val insideOrb = orb != null && event.rawX >= orbPos[0] && event.rawX <= orbPos[0] + orb.width &&
+                    event.rawY >= orbPos[1] && event.rawY <= orbPos[1] + orb.height
+                if (!insideMenu && !insideOrb) {
+                    root.removeView(menu)
+                    floatMenu = null
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     private fun showAddressDialog() {
@@ -150,6 +190,7 @@ class BrowserActivity : Activity() {
     private fun active(): Tab? = tabs.getOrNull(current)
 
     private fun addTab(rawUrl: String) {
+        if (rawUrl.isBlank()) { addBlankTab(); return }
         val url = normalizeUrl(rawUrl) ?: run { toast("仅支持有效的 HTTP/HTTPS 地址"); return }
         if (tabs.isEmpty()) homeUrl = url
         if (tabs.size >= 3) { toast("最多同时打开 3 个标签页"); return }
