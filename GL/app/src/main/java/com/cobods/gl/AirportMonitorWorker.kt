@@ -27,8 +27,9 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         val secrets = try { JSONObject(decryptAirportCredentials(prefs)) } catch (_: Exception) { JSONObject() }
         val stats = try { JSONObject(prefs.getString("airport_stats", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
         val now = System.currentTimeMillis()
-        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
-        val hour = SimpleDateFormat("yyyy-MM-dd-HH", Locale.US).format(Date(now))
+        val beijingZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = beijingZone }.format(Date(now))
+        val hour = SimpleDateFormat("yyyy-MM-dd-HH", Locale.US).apply { timeZone = beijingZone }.format(Date(now))
         var changed = false
 
         for (i in 0 until accounts.length()) {
@@ -105,6 +106,18 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 }
 
                 val daily = client.parseDailyTraffic(client.getTrafficLog())
+                // Prefer the provider's authoritative per-day totals for today/yesterday.
+                // The local sampler is only a fallback when the API has no row for that date.
+                val yesterdayDate = previousDay(day)
+                daily.firstOrNull { it.date == day }?.let { row ->
+                    todayGb = (row.uploadBytes + row.downloadBytes) / 1_073_741_824.0
+                }
+                daily.firstOrNull { it.date == yesterdayDate }?.let { row ->
+                    yesterdayGb = (row.uploadBytes + row.downloadBytes) / 1_073_741_824.0
+                }
+                yesterdayGb = yesterdayGb.coerceAtLeast(0.0)
+                todayGb = todayGb.coerceAtLeast(0.0)
+                val historicalGb = (usedGb - yesterdayGb - todayGb).coerceAtLeast(0.0)
                 val dailyJson = JSONArray()
                 var ordersJson = record.optJSONArray("orders") ?: JSONArray()
                 var ordersError = ""
@@ -127,14 +140,14 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 } catch (orderError: Exception) {
                     ordersError = (orderError.message ?: "订单接口读取失败").take(180)
                 }
-                daily.take(14).forEach { row ->
+                daily.take(30).forEach { row ->
                     dailyJson.put(JSONObject().put("date", row.date).put("uploadBytes", row.uploadBytes)
                         .put("downloadBytes", row.downloadBytes).put("displayUsage", row.displayUsage).put("unit", row.unit))
                 }
                 record.put("lastUsedGb", usedGb).put("totalGb", totalGb).put("remainingGb", remainingGb)
                     .put("usedPercent", percent).put("expiresText", summary.expiresText)
                     .put("todayGb", todayGb).put("yesterdayGb", yesterdayGb).put("todayBuckets", buckets)
-                    .put("historyGb", (usedGb - todayGb - yesterdayGb).coerceAtLeast(0.0))
+                    .put("historyGb", historicalGb)
                     .put("lastUploadGb", uploadGb).put("lastDownloadGb", downloadGb)
                     .put("hourTraffic", hourTraffic)
                     .put("dailyTraffic", dailyJson).put("orders", ordersJson).put("ordersError", ordersError).put("returnCode", client.getLastDiagnostic()).put("day", day).put("hourKey", hour)
