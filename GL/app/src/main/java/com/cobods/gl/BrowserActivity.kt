@@ -125,10 +125,10 @@ class BrowserActivity : Activity() {
         val view = WebView(this)
         view.settings.javaScriptEnabled = false
         view.settings.domStorageEnabled = false
-        view.settings.textZoom = 70
+        view.settings.textZoom = 80
         view.setBackgroundColor(Color.WHITE)
         view.webViewClient = WebViewClient()
-        val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;font-size:70%;color:#667085;padding:28px;background:#f7f9fc}h2{font-size:1.2em;color:#243b53}p{line-height:1.7}</style></head><body><h2>新标签页</h2><p>点击右下角悬浮球，选择地址栏打开网页。</p></body></html>"""
+        val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;font-size:80%;color:#667085;padding:28px;background:#f7f9fc}h2{font-size:1.2em;color:#243b53}p{line-height:1.7}</style></head><body><h2>新标签页</h2><p>点击右下角悬浮球，选择地址栏打开网页。</p></body></html>"""
         tabs.add(Tab(view, "新标签页", ""))
         current = tabs.lastIndex
         root.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -181,6 +181,7 @@ class BrowserActivity : Activity() {
         view.settings.databaseEnabled = true
         view.settings.useWideViewPort = true
         view.settings.loadWithOverviewMode = true
+        view.setInitialScale(80)
         view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         view.settings.javaScriptCanOpenWindowsAutomatically = false
         view.webChromeClient = WebChromeClient()
