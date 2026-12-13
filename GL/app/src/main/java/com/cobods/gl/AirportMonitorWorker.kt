@@ -109,11 +109,11 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 // Prefer the provider's authoritative per-day totals for today/yesterday.
                 // The local sampler is only a fallback when the API has no row for that date.
                 val yesterdayDate = previousDay(day)
-                daily.firstOrNull { it.date == day }?.let { row ->
-                    todayGb = (row.uploadBytes + row.downloadBytes) / 1_073_741_824.0
+                daily.filter { it.date == day }.takeIf { it.isNotEmpty() }?.let { rows ->
+                    todayGb = rows.sumOf { it.uploadBytes + it.downloadBytes } / 1_073_741_824.0
                 }
-                daily.firstOrNull { it.date == yesterdayDate }?.let { row ->
-                    yesterdayGb = (row.uploadBytes + row.downloadBytes) / 1_073_741_824.0
+                daily.filter { it.date == yesterdayDate }.takeIf { it.isNotEmpty() }?.let { rows ->
+                    yesterdayGb = rows.sumOf { it.uploadBytes + it.downloadBytes } / 1_073_741_824.0
                 }
                 yesterdayGb = yesterdayGb.coerceAtLeast(0.0)
                 todayGb = todayGb.coerceAtLeast(0.0)
