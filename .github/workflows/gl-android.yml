@@ -61,5 +61,6 @@ jobs:
             - Subscription explanation editor is persisted in Android SharedPreferences so app updates do not clear it.
             - Airport card actions are simplified to Subscription 1, Subscription 2 and More; amount, detection, login and editing are in the More dropdown.
             - Browser pages use an 80% initial scale and 80% text zoom.
+            - Subscription 2 allows manual CAPTCHA completion for up to five minutes before timing out.
             - Preserves GL package identity, signing configuration and existing local data.
             - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
