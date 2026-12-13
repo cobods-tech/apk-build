@@ -33,37 +33,34 @@ jobs:
         run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.3.0.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.2.9.apk
-          ls -lh GL-S1.2.9.apk
-          sha256sum GL-S1.2.9.apk
+          test -s GL-S1.3.0.apk
+          ls -lh GL-S1.3.0.apk
+          sha256sum GL-S1.3.0.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.2.9.apk
+          "$APKSIGNER" verify --print-certs GL-S1.3.0.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: GL-S1.3.0
-          path: GL-S1.2.9.apk
+          path: GL-S1.3.0.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.2.9
-          name: GL S1.2.9
+          tag_name: gl-s1.3.0
+          name: GL S1.3.0
           target_commitish: gl-s1.3.0-flclash-ui
           make_latest: false
-          files: GL-S1.2.9.apk
+          files: GL-S1.3.0.apk
           body: |
-            GL S1.2.9 prioritizes reliable airport subscription copying.
+            GL S1.3.0 introduces a FlClash-inspired visual refresh and four-channel navigation.
             - Removes the Home overview; app opens directly to Airport.
             - Bottom navigation is Airport / ID / Messages / My; QR scanning is moved into My.
             - Adds persistent Light / Dark / System theme modes and customizable accent color.
-            - Adds JSON full backup and restore for app data, account records, airport statistics, logs, subscription states and theme preferences.
-            - Uses rounded surfaces, translucent floating navigation, adaptive desktop layout and softened component states.
-            - Restore validates backup format and asks before replacing current data.
-            - Preserves existing airport, subscription, account, browser, and QR scanning workflows.
-            - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
-            - Subscription 1 and Subscription 2 are mutually serialized per airport account to prevent clipboard/session collisions.
-            - Preserves GL package identity, signing configuration and existing local data.
+            - Adds JSON backup and restore for airports, accounts, seats, notes, statistics, logs, subscription state and theme preferences.
+            - Backup restore validates schema and confirms before replacing local data.
+            - Uses rounded surfaces, translucent floating navigation, responsive wide-screen layout and softened interaction states.
+            - Preserves existing airport subscription, account, browser and QR workflows.
             - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
