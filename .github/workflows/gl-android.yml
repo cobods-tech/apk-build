@@ -1,13 +1,13 @@
 name: GL Rebuild Android APK
 on:
   push:
-    branches: [gl-s1.3.1-airport-card]
+    branches: [gl-s1.3.2-traffic-more-fix]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.3.1-${{ github.ref }}
+  group: gl-s1.3.2-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -39,40 +39,41 @@ jobs:
           Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
           PY
           node --check /tmp/gl-inline.js
-      - name: Build GL S1.3.1
+      - name: Build GL S1.3.2
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.3.1.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.3.2.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.3.1.apk
-          ls -lh GL-S1.3.1.apk
-          sha256sum GL-S1.3.1.apk
+          test -s GL-S1.3.2.apk
+          ls -lh GL-S1.3.2.apk
+          sha256sum GL-S1.3.2.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.3.1.apk
+          "$APKSIGNER" verify --print-certs GL-S1.3.2.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.3.1
-          path: GL-S1.3.1.apk
+          name: GL-S1.3.2
+          path: GL-S1.3.2.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.3.1
-          name: GL S1.3.1
-          target_commitish: gl-s1.3.1-airport-card
+          tag_name: gl-s1.3.2
+          name: GL S1.3.2
+          target_commitish: gl-s1.3.2-traffic-more-fix
           make_latest: false
-          files: GL-S1.3.1.apk
+          files: GL-S1.3.2.apk
           body: |
-            GL S1.3.1 redesigns airport cards and repairs the airport More menu.
-            - Airport cards show account name and remark, update time, a slim animated traffic marquee, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
-            - Airport More menu actions are dispatched in capture phase to prevent click interception; menu actions remain anchored to the More button.
+            GL S1.3.2 redesigns airport cards and repairs the airport More menu.
+            - Airport cards show account name and remark, update time, a usage-proportional progress bar, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
+- Increased airport card typography, menu hit areas, form labels and primary control sizes for readability.
+            - More menu is detached from the transformed card layer; each menu action has a direct button handler to avoid event-delegation and click-interception failures.
             - Airport action capsules follow the active theme and accent color; card typography and surfaces follow light/dark theme tokens.
             - Subscription copy template is explicitly included in JSON backup/restore and remains persisted in Android preferences across app updates.
             - Preserves existing subscription 1/2 backend flows; labels them JS subscription / DJ subscription respectively.
-            - Uses a compact 4px flowing four-color marquee and a four-column one-line traffic row with vertical dividers.
+            - The 5px progress track shows animated green-to-yellow fill only for used traffic; the unfilled remainder is muted blue-grey and accurately reflects remaining quota.
             - Preserves existing airport subscription, account, browser and QR workflows.
             - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
