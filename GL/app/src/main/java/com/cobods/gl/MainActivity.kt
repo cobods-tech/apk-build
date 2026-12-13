@@ -251,7 +251,7 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun copyAirportSubscription2(accountId: String) {
             synchronized(activationInProgress) {
-                if (!activationInProgress.add("web:" + accountId)) {
+                if (!activationInProgress.add(accountId)) {
                     runOnUiThread { showNotice("正在处理", "该账号已有一次订阅2任务正在运行") }
                     return
                 }
@@ -281,7 +281,7 @@ class MainActivity : Activity() {
                     val msg = e.message ?: "无法启动订阅2"
                     appendMessageLog("system", "机场订阅2启动失败", msg)
                     showNotice("订阅2启动失败", msg)
-                    synchronized(activationInProgress) { activationInProgress.remove("web:" + accountId) }
+                    synchronized(activationInProgress) { activationInProgress.remove(accountId) }
                     web.evaluateJavascript("window.onSubscription2Result&&window.onSubscription2Result(" +
                         JSONObject.quote(accountId) + ",false," + JSONObject.quote(msg) + ",'')", null)
                 }
@@ -403,7 +403,7 @@ class MainActivity : Activity() {
             val success = resultCode == Activity.RESULT_OK
             val url = data?.getStringExtra("subscribe_url").orEmpty()
             val message = data?.getStringExtra("message").orEmpty()
-            synchronized(activationInProgress) { activationInProgress.remove("web:" + accountId) }
+            synchronized(activationInProgress) { activationInProgress.remove(accountId) }
             if (accountId.isNotBlank()) {
                 val callback = "window.onSubscription2Result&&window.onSubscription2Result(" +
                     JSONObject.quote(accountId) + "," + success + "," +
