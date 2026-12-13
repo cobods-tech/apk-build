@@ -31,6 +31,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = beijingZone }.format(Date(now))
         val hour = SimpleDateFormat("yyyy-MM-dd-HH", Locale.US).apply { timeZone = beijingZone }.format(Date(now))
         var changed = false
+        var hadFailures = false
 
         for (i in 0 until accounts.length()) {
             val account = accounts.optJSONObject(i) ?: continue
@@ -167,6 +168,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 stats.put(id, record)
                 changed = true
             } catch (e: Exception) {
+                hadFailures = true
                 val message = e.message ?: "未知错误"
                 val diagnostic = apiClient?.getLastDiagnostic() ?: JSONObject()
                     .put("httpStatus", "CLIENT_ERROR").put("endpoint", "请求尚未发出")
@@ -184,7 +186,9 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
             }
         }
         if (changed) prefs.edit().putString("airport_stats", stats.toString()).apply()
-        return Result.success()
+        // Do not mark a partially failed collection as successful: WorkManager will retry
+        // with backoff, while successful accounts are safe because lastUsedGb is persisted.
+        return if (hadFailures) Result.retry() else Result.success()
     }
 
     private fun decryptAirportCredentials(prefs: android.content.SharedPreferences): String {
