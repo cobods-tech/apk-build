@@ -1,0 +1,196 @@
+package com.cobods.gl
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+
+/** Separate WebView session for the legacy Notes-style real-page subscription flow. */
+class AirportCopyActivity : Activity() {
+    private lateinit var page: WebView
+    private lateinit var status: TextView
+    private var accountId = ""
+    private var email = ""
+    private var password = ""
+    private var loginUrl = ""
+    private var subscribeUrl = ""
+    private var verified = false
+    private var finished = false
+    private val handler = Handler(Looper.getMainLooper())
+    private val timeout = Runnable { finishResult(false, "网页操作超时，未确认订阅凭证") }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        accountId = intent.getStringExtra("account_id").orEmpty()
+        email = intent.getStringExtra("account_email").orEmpty()
+        password = intent.getStringExtra("account_password").orEmpty()
+        loginUrl = intent.getStringExtra("url").orEmpty()
+        if (accountId.isBlank() || email.isBlank() || password.isBlank() ||
+            !loginUrl.startsWith("https://")) {
+            finishResult(false, "机场账号资料或 HTTPS 登录地址无效")
+            return
+        }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
+        status = TextView(this).apply {
+            text = "订阅2：正在打开机场网页…"
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(31, 75, 105))
+            setPadding(12, 10, 12, 10)
+        }
+        page = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.databaseEnabled = true
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.loadsImagesAutomatically = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.textZoom = 80
+            webChromeClient = WebChromeClient()
+            addJavascriptInterface(AirportResultBridge(), "AirportResult")
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    injectAutomation(view)
+                }
+            }
+        }
+        root.addView(status, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        root.addView(page, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(root)
+        CookieManager.getInstance().setAcceptCookie(true)
+        handler.postDelayed(timeout, 95_000L)
+        page.loadUrl(loginUrl)
+    }
+
+    private fun injectAutomation(view: WebView) {
+        if (finished) return
+        val automation = try { assets.open("airport-login.js").bufferedReader().use { it.readText() } }
+            catch (_: Exception) { finishResult(false, "订阅自动化脚本加载失败"); return }
+        val bootstrap = "(function(){window.__airportCredentials={a:" +
+            JSONObject.quote(email) + ",p:" + JSONObject.quote(password) +
+            "};window.__airportCopy=true;var s=document.createElement('script');s.text=" +
+            JSONObject.quote(automation) + ";document.documentElement.appendChild(s);})();"
+        view.evaluateJavascript(bootstrap, null)
+    }
+
+    inner class AirportResultBridge {
+        @JavascriptInterface fun deliver(message: String) {
+            runOnUiThread {
+                if (finished) return@runOnUiThread
+                when {
+                    message.startsWith("__STATUS__") -> {
+                        try {
+                            val state = JSONObject(message.removePrefix("__STATUS__"))
+                            val text = state.optString("text", "网页处理中")
+                            status.text = "订阅2：" + text
+                            if (state.optBoolean("error", false)) {
+                                handler.postDelayed({ finishResult(false, text) }, 900L)
+                            }
+                            if (text == "订阅凭证检查完成") verified = true
+                        } catch (_: Exception) { status.text = "订阅2：网页处理中…" }
+                    }
+                    message == "__CAPTCHA__" -> {
+                        status.text = "订阅2：需要人工验证，请在网页中完成验证"
+                        Toast.makeText(this@AirportCopyActivity, "请在机场网页中完成验证码，程序不会绕过验证", Toast.LENGTH_LONG).show()
+                    }
+                    message.startsWith("__DIAG__") -> {
+                        // Diagnostic events stay local; never persist page credentials or tokens.
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface fun copySubscription(url: String): Boolean {
+            val value = url.trim()
+            if (!value.startsWith("https://") || value.any { it.isWhitespace() }) return false
+            return try {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("机场订阅", value))
+                subscribeUrl = value
+                true
+            } catch (_: Exception) { false }
+        }
+
+        @JavascriptInterface fun readClipboard(): String {
+            return try {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.primaryClip?.getItemAt(0)?.coerceToText(this@AirportCopyActivity)?.toString().orEmpty()
+            } catch (_: Exception) { "" }
+        }
+
+        @JavascriptInterface fun touch(x: Double, y: Double): Boolean {
+            return try {
+                runOnUiThread {
+                    val density = resources.displayMetrics.density
+                    val px = (x * density).toFloat()
+                    val py = (y * density).toFloat()
+                    val down = SystemClock.uptimeMillis()
+                    page.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, px, py, 0))
+                    page.dispatchTouchEvent(MotionEvent.obtain(down, down + 55, MotionEvent.ACTION_UP, px, py, 0))
+                }
+                true
+            } catch (_: Exception) { false }
+        }
+
+        @JavascriptInterface fun cleanAirport() {
+            runOnUiThread { finishResult(verified && subscribeUrl.isNotBlank(),
+                if (verified && subscribeUrl.isNotBlank()) "已确认订阅凭证并复制链接" else "网页未确认订阅凭证") }
+        }
+    }
+
+    private fun finishResult(success: Boolean, message: String) {
+        if (finished) return
+        finished = true
+        handler.removeCallbacks(timeout)
+        val result = intent
+        result.putExtra("account_id", accountId)
+        result.putExtra("subscribe_url", if (success) subscribeUrl else "")
+        result.putExtra("message", message.take(180))
+        setResult(if (success) RESULT_OK else RESULT_CANCELED, result)
+        try {
+            page.stopLoading()
+            page.loadUrl("about:blank")
+            page.clearHistory()
+            page.clearCache(true)
+            page.clearFormData()
+            (page.parent as? ViewGroup)?.removeView(page)
+            page.destroy()
+        } catch (_: Exception) { }
+        CookieManager.getInstance().removeAllCookies(null)
+        CookieManager.getInstance().flush()
+        WebStorage.getInstance().deleteAllData()
+        password = ""
+        email = ""
+        finish()
+    }
+
+    override fun onBackPressed() {
+        finishResult(false, "用户关闭了订阅2网页操作")
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(timeout)
+        password = ""
+        email = ""
+        super.onDestroy()
+    }
+}
