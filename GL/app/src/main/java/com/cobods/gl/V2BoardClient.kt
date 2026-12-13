@@ -331,12 +331,13 @@ class V2BoardClient(
     }
 
     data class DailyTraffic(val date: String, val uploadBytes: Long, val downloadBytes: Long,
-                            val displayUsage: String, val unit: String)
+                            val chargedBytes: Long, val displayUsage: String, val unit: String)
 
     fun parseDailyTraffic(rows: JSONArray): List<DailyTraffic> {
-        // Some panels return several traffic-log rows for the same calendar day.
-        // Merge by date so the daily chart and yesterday/today calculations are accurate.
-        val grouped = LinkedHashMap<String, Pair<Long, Long>>()
+        // Rancho's displayed/billed traffic is (u + d) * server_rate.
+        // Keep raw upload/download for the chart, and aggregate billed bytes separately.
+        data class Totals(var upload: Long = 0L, var download: Long = 0L, var charged: Long = 0L)
+        val grouped = LinkedHashMap<String, Totals>()
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
             val rawTimestamp = row.optLong("record_at", 0L)
@@ -345,16 +346,18 @@ class V2BoardClient(
             if (date == "未知日期") continue
             val upload = row.optLong("u", 0L).coerceAtLeast(0L)
             val download = row.optLong("d", 0L).coerceAtLeast(0L)
-            val old = grouped[date] ?: (0L to 0L)
-            grouped[date] = (old.first + upload) to (old.second + download)
+            val rate = row.optDouble("server_rate", 1.0).takeIf { it.isFinite() && it >= 0.0 } ?: 1.0
+            val totals = grouped.getOrPut(date) { Totals() }
+            totals.upload += upload
+            totals.download += download
+            totals.charged += ((upload.toDouble() + download.toDouble()) * rate).toLong()
         }
         return grouped.entries.sortedBy { it.key }.map { entry ->
-            val upload = entry.value.first
-            val download = entry.value.second
-            val total = upload + download
+            val totals = entry.value
+            val total = totals.charged
             val gb = total / 1_073_741_824.0
             val mb = total / 1_048_576.0
-            DailyTraffic(entry.key, upload, download,
+            DailyTraffic(entry.key, totals.upload, totals.download, total,
                 if (gb >= 1.0) String.format(Locale.US, "%.2f", gb) else String.format(Locale.US, "%.2f", mb),
                 if (gb >= 1.0) "GB" else "MB")
         }
