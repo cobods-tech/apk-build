@@ -1,13 +1,13 @@
 name: GL Rebuild Android APK
 on:
   push:
-    branches: [gl-rebuild-s1.1.0]
+    branches: [gl-s1.3.0-flclash-ui]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.2.9-${{ github.ref }}
+  group: gl-s1.3.0-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,10 +27,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.2.9
+      - name: Build GL S1.3.0
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.9.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.3.0.apk
       - name: Verify APK
         run: |
           test -s GL-S1.2.9.apk
@@ -42,7 +42,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.2.9
+          name: GL-S1.3.0
           path: GL-S1.2.9.apk
           if-no-files-found: error
           retention-days: 30
@@ -51,19 +51,19 @@ jobs:
         with:
           tag_name: gl-s1.2.9
           name: GL S1.2.9
-          target_commitish: gl-rebuild-s1.1.0
+          target_commitish: gl-s1.3.0-flclash-ui
           make_latest: false
           files: GL-S1.2.9.apk
           body: |
             GL S1.2.9 prioritizes reliable airport subscription copying.
-            - Subscription 1 rolls back to the previous S1.2.5 API activation flow.
-            - Subscription 2 ports the Notes airport WebView automation: login, real page interaction, clipboard verification, credential-status check, captcha handoff, timeout and session cleanup.
-            - Subscription explanation editor is persisted in Android SharedPreferences so app updates do not clear it.
-            - Airport card actions are simplified to Subscription 1, Subscription 2 and More; amount, detection, login, stats, editing, template editing and delete are visible in the expanded More menu.
-            - Airport More opens as a floating popover anchored to the exact More button; it automatically flips upward near the bottom edge and stays beside the selected airport card.
-            - Follow-up panels for amount, statistics, editing and subscription explanations also open beside the More button rather than at the bottom of the screen; tapping outside closes them.
-            - Browser pages use an 80% initial scale and 80% text zoom.
-            - Subscription 2 allows manual CAPTCHA completion for up to five minutes before timing out.
+            - Removes the Home overview; app opens directly to Airport.
+            - Bottom navigation is Airport / ID / Messages / My; QR scanning is moved into My.
+            - Adds persistent Light / Dark / System theme modes and customizable accent color.
+            - Adds JSON full backup and restore for app data, account records, airport statistics, logs, subscription states and theme preferences.
+            - Uses rounded surfaces, translucent floating navigation, adaptive desktop layout and softened component states.
+            - Restore validates backup format and asks before replacing current data.
+            - Preserves existing airport, subscription, account, browser, and QR scanning workflows.
+            - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
             - Subscription 1 and Subscription 2 are mutually serialized per airport account to prevent clipboard/session collisions.
             - Preserves GL package identity, signing configuration and existing local data.
             - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
