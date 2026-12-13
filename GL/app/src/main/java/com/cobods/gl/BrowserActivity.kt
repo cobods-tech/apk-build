@@ -76,6 +76,7 @@ class BrowserActivity : Activity() {
         }
         stopButton = makeButton("刷新") { active()?.web?.reload() }
         val orb = makeButton("✦") { toggleBrowserMenu() }.apply {
+            tag = "gl_float_orb"
             textSize = 23f; setTextColor(Color.WHITE); backgroundTintList =
                 android.content.res.ColorStateList.valueOf(Color.rgb(36, 112, 180))
             minWidth = dp(54); minHeight = dp(54); elevation = dp(8).toFloat()
@@ -143,7 +144,7 @@ class BrowserActivity : Activity() {
                 menu.getLocationOnScreen(pos)
                 val insideMenu = event.rawX >= pos[0] && event.rawX <= pos[0] + menu.width &&
                     event.rawY >= pos[1] && event.rawY <= pos[1] + menu.height
-                val orb = root.getChildAt(root.childCount - 1)
+                val orb = root.findViewWithTag<View>("gl_float_orb")
                 val orbPos = IntArray(2)
                 orb?.getLocationOnScreen(orbPos)
                 val insideOrb = orb != null && event.rawX >= orbPos[0] && event.rawX <= orbPos[0] + orb.width &&
