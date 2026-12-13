@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.2.3-${{ github.ref }}
+  group: gl-s1.2.4-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,35 +27,35 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.2.3
+      - name: Build GL S1.2.4
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.3.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.4.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.2.3.apk
-          ls -lh GL-S1.2.3.apk
-          sha256sum GL-S1.2.3.apk
+          test -s GL-S1.2.4.apk
+          ls -lh GL-S1.2.4.apk
+          sha256sum GL-S1.2.4.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.2.3.apk
+          "$APKSIGNER" verify --print-certs GL-S1.2.4.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.2.3
-          path: GL-S1.2.3.apk
+          name: GL-S1.2.4
+          path: GL-S1.2.4.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.2.3
-          name: GL S1.2.3
+          tag_name: gl-s1.2.4
+          name: GL S1.2.4
           target_commitish: gl-rebuild-s1.1.0
           make_latest: false
-          files: GL-S1.2.3.apk
+          files: GL-S1.2.4.apk
           body: |
-            GL S1.2.3 corrects Rancho daily billed-traffic calculation.
+            GL S1.2.4 adds daily rate breakdown, stricter server-side subscription activation verification, and an immersive floating-control browser.
             - Removed the redundant historical/yesterday/today numeric strip under the quota bar.
             - Refined the quota bar into a cleaner, more prominent segmented visual with a subtle track, rounded ends, and restrained shadows.
             - Kept the traffic color explanation hidden until the user taps the quota bar.
@@ -74,4 +74,6 @@ jobs:
             - Corrected the previous calculation that omitted server_rate and therefore undercounted yesterday/today for accounts with a billing multiplier.
             - Added a customizable subscription-copy template editor under each airport's More menu. Edit multiline instructions, place the real URL above or below the text, and target selected airports or all airports.
             - The native app now returns the activated real subscription URL to the WebView, where the selected template is composed and copied as one complete text block; airports outside the selected scope copy the raw URL.
+            - Browser rebuilt as an immersive full-screen WebView with a floating orb for refresh, address, home, and tabs; WebView caching and hardware acceleration enabled.
+            - Startup modal is dismissed automatically after the home page finishes loading.
             - Cloud build and APK signature verification are performed by this workflow. Real-account device validation remains pending.
