@@ -79,7 +79,7 @@ class V2BoardClient(
             val rows = root.optJSONArray(key)
             if (rows != null) return rows
         }
-        throw V2BoardException("$label接口返回格式错误：未找到记录数组")
+        throw V2BoardException("${label}接口返回格式错误：未找到记录数组")
     }
 
     fun getTrafficLog(): JSONArray = extractRows(authenticatedGet("/api/v1/user/stat/getTrafficLog"), "每日流量")
