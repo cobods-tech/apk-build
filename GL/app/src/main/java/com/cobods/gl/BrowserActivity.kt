@@ -136,28 +136,6 @@ class BrowserActivity : Activity() {
         refreshTabs()
     }
 
-    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
-        if (event.action == android.view.MotionEvent.ACTION_DOWN) {
-            val menu = floatMenu
-            if (menu != null) {
-                val pos = IntArray(2)
-                menu.getLocationOnScreen(pos)
-                val insideMenu = event.rawX >= pos[0] && event.rawX <= pos[0] + menu.width &&
-                    event.rawY >= pos[1] && event.rawY <= pos[1] + menu.height
-                val orb = root.findViewWithTag<View>("gl_float_orb")
-                val orbPos = IntArray(2)
-                orb?.getLocationOnScreen(orbPos)
-                val insideOrb = orb != null && event.rawX >= orbPos[0] && event.rawX <= orbPos[0] + orb.width &&
-                    event.rawY >= orbPos[1] && event.rawY <= orbPos[1] + orb.height
-                if (!insideMenu && !insideOrb) {
-                    root.removeView(menu)
-                    floatMenu = null
-                }
-            }
-        }
-        return super.dispatchTouchEvent(event)
-    }
-
     private fun showAddressDialog() {
         val input = EditText(this).apply {
             setSingleLine(true); setText(active()?.url.orEmpty()); selectAll()
@@ -329,6 +307,24 @@ class BrowserActivity : Activity() {
     }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.action == android.view.MotionEvent.ACTION_DOWN) {
+            val menu = floatMenu
+            if (menu != null) {
+                val pos = IntArray(2)
+                menu.getLocationOnScreen(pos)
+                val insideMenu = ev.rawX >= pos[0] && ev.rawX <= pos[0] + menu.width &&
+                    ev.rawY >= pos[1] && ev.rawY <= pos[1] + menu.height
+                val orb = root.findViewWithTag<View>("gl_float_orb")
+                val orbPos = IntArray(2)
+                orb?.getLocationOnScreen(orbPos)
+                val insideOrb = orb != null && ev.rawX >= orbPos[0] && ev.rawX <= orbPos[0] + orb.width &&
+                    ev.rawY >= orbPos[1] && ev.rawY <= orbPos[1] + orb.height
+                if (!insideMenu && !insideOrb) {
+                    root.removeView(menu)
+                    floatMenu = null
+                }
+            }
+        }
         if (!ended && !manualInteraction) {
             manualInteraction = true
             autoClose?.let { handler.removeCallbacks(it) }
