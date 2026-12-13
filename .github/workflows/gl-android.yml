@@ -7,7 +7,7 @@ on:
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.2.6-${{ github.ref }}
+  group: gl-s1.2.7-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,48 +27,39 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build GL S1.2.6
+      - name: Build GL S1.2.7
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.6.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.2.7.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.2.6.apk
-          ls -lh GL-S1.2.6.apk
-          sha256sum GL-S1.2.6.apk
+          test -s GL-S1.2.7.apk
+          ls -lh GL-S1.2.7.apk
+          sha256sum GL-S1.2.7.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.2.6.apk
+          "$APKSIGNER" verify --print-certs GL-S1.2.7.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.2.6
-          path: GL-S1.2.6.apk
+          name: GL-S1.2.7
+          path: GL-S1.2.7.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.2.6
-          name: GL S1.2.6
+          tag_name: gl-s1.2.7
+          name: GL S1.2.7
           target_commitish: gl-rebuild-s1.1.0
           make_latest: false
-          files: GL-S1.2.6.apk
+          files: GL-S1.2.7.apk
           body: |
-            GL S1.2.6 hardens airport subscription activation and clipboard delivery.
-            - Selects the correct usable subscription credential instead of blindly using the first API row.
-            - Re-reads the exact credential ID after activation and only releases the URL after the server confirms it is active.
-            - Separates server activation success from Android clipboard copy success; records both outcomes independently.
-            - Adds per-account subscription diagnostics with HTTP status, endpoint, response type, and redacted response preview.
-            - Keeps the existing ten-minute validity countdown and subscription template behavior.
-            - Bottom navigation is now Home, Airport, Account, Scan, Messages, and My.
-            - Netflix vehicle/seat management is moved into the Account page as a sub-channel alongside streaming service accounts.
-            - Added a message center with three card categories: operation logs, system alerts, and web/API scrape diagnostics.
-            - Operation logs include automatic airport data collection, airport subscription actions, airport login, streaming account login, and account/seat management actions.
-            - System alerts include collection failures, subscription failures, and hourly traffic threshold alerts. Additional risk-control and forecast alerts can be added later as those events become available.
-            - Scrape logs include HTTP status, request method/endpoint, and a bounded response preview for copying and troubleshooting.
-            - Airport and browser floating menus close when tapping outside; browser menu visuals are refined.
-            - Browser floating menu now includes a Close action that destroys all open tabs and clears browser session data.
-            - Blank browser tabs use a simplified start page with text scaled to 70%.
-            - Preserves existing GL signing configuration, package identity, Rancho API integration, and user data.
+            GL S1.2.7 prioritizes reliable airport subscription copying.
+            - Subscription 1 rolls back to the previous S1.2.5 API activation flow.
+            - Subscription 2 ports the Notes airport WebView automation: login, real page interaction, clipboard verification, credential-status check, captcha handoff, timeout and session cleanup.
+            - Subscription explanation editor is persisted in Android SharedPreferences so app updates do not clear it.
+            - Airport card actions are simplified to Subscription 1, Subscription 2 and More; amount, detection, login and editing are in the More dropdown.
+            - Browser pages use an 80% initial scale and 80% text zoom.
+            - Preserves GL package identity, signing configuration and existing local data.
             - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
