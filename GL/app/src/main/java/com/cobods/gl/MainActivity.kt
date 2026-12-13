@@ -104,6 +104,19 @@ class MainActivity : Activity() {
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("gl_airport_hourly", ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
+    @Synchronized
+    private fun appendMessageLog(type: String, title: String, detail: String, httpStatus: String = "", preview: String = "") {
+        try {
+            val key = "message_logs"
+            val rows = org.json.JSONArray(prefs.getString(key, "[]") ?: "[]")
+            rows.put(JSONObject().put("type", type).put("title", title).put("detail", detail.take(1200))
+                .put("time", System.currentTimeMillis()).put("httpStatus", httpStatus)
+                .put("preview", preview.take(2400)))
+            while (rows.length() > 500) rows.remove(0)
+            prefs.edit().putString(key, rows.toString()).apply()
+        } catch (_: Exception) { }
+    }
+
     inner class Bridge {
         @JavascriptInterface fun saveAirports(json: String) {
             try {
@@ -131,6 +144,11 @@ class MainActivity : Activity() {
             return try { val bytes = Base64.decode(packed, Base64.NO_WRAP); val iv = bytes.copyOfRange(0, 12); val payload = bytes.copyOfRange(12, bytes.size); val cipher = Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.DECRYPT_MODE, accountSecretKey(), GCMParameterSpec(128, iv)); String(cipher.doFinal(payload), Charsets.UTF_8) } catch (_: Exception) { "{}" }
         }
         @JavascriptInterface fun loadAirportStats(): String = prefs.getString("airport_stats", "{}") ?: "{}"
+        @JavascriptInterface fun logEvent(type: String, title: String, detail: String) {
+            val safeType = if (type in setOf("operation", "system", "scrape")) type else "operation"
+            appendMessageLog(safeType, title, detail)
+        }
+        @JavascriptInterface fun loadMessageLogs(): String = prefs.getString("message_logs", "[]") ?: "[]"
         @JavascriptInterface fun saveStreamingAccounts(json: String) {
             try { prefs.edit().putString("streaming_accounts_enc", encryptAccounts(json)).apply() }
             catch (_: Exception) { runOnUiThread { showNotice("保存失败", "账号资料加密存储失败") } }
@@ -142,6 +160,7 @@ class MainActivity : Activity() {
                     val accounts = JSONArray(loadAirports()); var found: org.json.JSONObject? = null
                     for (i in 0 until accounts.length()) { val item = accounts.optJSONObject(i); if (item?.optString("id") == accountId) { found = item; break } }
                     val item = found ?: return@runOnUiThread; val url = item.optString("loginUrl").trim(); val uri = android.net.Uri.parse(url)
+                    appendMessageLog("operation", "点击机场登录", item.optString("name"))
                     if (uri.scheme != "https" || uri.host.isNullOrBlank()) { showNotice("无法打开机场登录页", "请先为该机场填写 HTTPS 登录网址"); return@runOnUiThread }
                     startActivity(Intent(this@MainActivity, BrowserActivity::class.java).putExtra("url", url).putExtra("account_email", item.optString("loginUser")).putExtra("account_password", item.optString("loginPassword")).putExtra("airport_login", true).putExtra("airport_id", accountId))
                 } catch (_: Exception) { showNotice("无法打开机场登录页", "请检查登录网址和账号资料") }
@@ -159,6 +178,7 @@ class MainActivity : Activity() {
                         if (item?.optString("id") == accountId) { found = item; break }
                     }
                     val item = found ?: return@runOnUiThread
+                    appendMessageLog("operation", "点击流媒体登录", item.optString("service") + " · " + item.optString("username"))
                     startActivity(Intent(this@MainActivity, BrowserActivity::class.java)
                         .putExtra("url", url)
                         .putExtra("account_email", item.optString("username"))
@@ -228,6 +248,7 @@ class MainActivity : Activity() {
                         throw IllegalStateException("请先填写机场登录邮箱和密码")
                     }
                     val baseUrl = V2BoardClient.normalizeApiBase(item.optString("baseUrl"))
+                    appendMessageLog("operation", "点击机场订阅", item.optString("name"))
                     val activation = V2BoardClient(baseUrl, email, password).activateSubscribeCredential()
                     val subscribeUrl = activation.subscribeUrl
                     if (!subscribeUrl.startsWith("https://")) {
@@ -249,6 +270,7 @@ class MainActivity : Activity() {
                     while (logs.length() > 100) logs.remove(0)
                     prefs.edit().putString("subscribe_state_" + accountId, state.toString())
                         .putString(logsKey, logs.toString()).apply()
+                    appendMessageLog("operation", "机场订阅凭证已确认启用", item.optString("name"))
                     runOnUiThread {
                         // Return the real URL to the WebView; its selected template is
                         // composed there and copied through the copyText bridge.
@@ -262,6 +284,7 @@ class MainActivity : Activity() {
                     val now = System.currentTimeMillis()
                     val message = (e.message ?: "未知错误").replace(Regex("https?://\\S+"), "[链接已隐藏]").take(180)
                     val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
+                    appendMessageLog("system", "机场订阅获取失败", message)
                     val logsKey = "subscribe_logs_" + accountId
                     val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
                     logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message))
