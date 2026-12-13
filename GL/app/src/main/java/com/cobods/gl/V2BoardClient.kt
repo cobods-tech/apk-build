@@ -66,10 +66,24 @@ class V2BoardClient(
     }
 
     fun getSubscribe(): JSONObject = authenticatedGet("/api/v1/user/getSubscribe")
-    fun getTrafficLog(): JSONArray = authenticatedGet("/api/v1/user/stat/getTrafficLog").optJSONArray("data")
-        ?: throw V2BoardException("每日流量接口返回格式错误：data 不是数组")
-    fun getOrders(): JSONArray = authenticatedGet("/api/v1/user/order/fetch").optJSONArray("data")
-        ?: throw V2BoardException("账单接口返回格式错误：data 不是数组")
+    private fun extractRows(root: JSONObject, label: String): JSONArray {
+        val data = root.opt("data")
+        if (data is JSONArray) return data
+        if (data is JSONObject) {
+            for (key in listOf("data", "list", "records", "orders", "items")) {
+                val rows = data.optJSONArray(key)
+                if (rows != null) return rows
+            }
+        }
+        for (key in listOf("data", "list", "records", "orders", "items")) {
+            val rows = root.optJSONArray(key)
+            if (rows != null) return rows
+        }
+        throw V2BoardException("$label接口返回格式错误：未找到记录数组")
+    }
+
+    fun getTrafficLog(): JSONArray = extractRows(authenticatedGet("/api/v1/user/stat/getTrafficLog"), "每日流量")
+    fun getOrders(): JSONArray = extractRows(authenticatedGet("/api/v1/user/order/fetch"), "账单")
 
     fun getSubscribeCredentials(): JSONArray {
         val data = authenticatedGet("/api/v1/user/getSubscribeCredentials").optJSONObject("data")
@@ -323,7 +337,8 @@ class V2BoardClient(
         val result = ArrayList<DailyTraffic>(rows.length())
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
-            val timestamp = row.optLong("record_at", 0L)
+            val rawTimestamp = row.optLong("record_at", 0L)
+            val timestamp = if (rawTimestamp > 10_000_000_000L) rawTimestamp / 1000L else rawTimestamp
             val upload = row.optLong("u", 0L).coerceAtLeast(0L)
             val download = row.optLong("d", 0L).coerceAtLeast(0L)
             val gb = (upload + download) / 1_073_741_824.0
