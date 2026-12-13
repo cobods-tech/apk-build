@@ -334,20 +334,30 @@ class V2BoardClient(
                             val displayUsage: String, val unit: String)
 
     fun parseDailyTraffic(rows: JSONArray): List<DailyTraffic> {
-        val result = ArrayList<DailyTraffic>(rows.length())
+        // Some panels return several traffic-log rows for the same calendar day.
+        // Merge by date so the daily chart and yesterday/today calculations are accurate.
+        val grouped = LinkedHashMap<String, Pair<Long, Long>>()
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
             val rawTimestamp = row.optLong("record_at", 0L)
             val timestamp = if (rawTimestamp > 10_000_000_000L) rawTimestamp / 1000L else rawTimestamp
+            val date = formatDate(timestamp)
+            if (date == "未知日期") continue
             val upload = row.optLong("u", 0L).coerceAtLeast(0L)
             val download = row.optLong("d", 0L).coerceAtLeast(0L)
-            val gb = (upload + download) / 1_073_741_824.0
-            val mb = (upload + download) / 1_048_576.0
-            result.add(DailyTraffic(formatDate(timestamp), upload, download,
-                if (gb >= 1.0) String.format(Locale.US, "%.2f", gb) else String.format(Locale.US, "%.2f", mb),
-                if (gb >= 1.0) "GB" else "MB"))
+            val old = grouped[date] ?: (0L to 0L)
+            grouped[date] = (old.first + upload) to (old.second + download)
         }
-        return result
+        return grouped.entries.sortedBy { it.key }.map { entry ->
+            val upload = entry.value.first
+            val download = entry.value.second
+            val total = upload + download
+            val gb = total / 1_073_741_824.0
+            val mb = total / 1_048_576.0
+            DailyTraffic(entry.key, upload, download,
+                if (gb >= 1.0) String.format(Locale.US, "%.2f", gb) else String.format(Locale.US, "%.2f", mb),
+                if (gb >= 1.0) "GB" else "MB")
+        }
     }
 
     data class PaidOrder(val amountYuan: String, val paidAt: String, val raw: JSONObject)
