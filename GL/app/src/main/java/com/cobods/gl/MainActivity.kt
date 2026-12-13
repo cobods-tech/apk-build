@@ -218,10 +218,31 @@ class MainActivity : Activity() {
             return try {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("GL 订阅内容", text))
-                val copied = clipboard.hasPrimaryClip()
-                if (copied) runOnUiThread { android.widget.Toast.makeText(this@MainActivity, "订阅内容已复制", android.widget.Toast.LENGTH_SHORT).show() }
-                copied
+                runOnUiThread { android.widget.Toast.makeText(this@MainActivity, "订阅内容已复制", android.widget.Toast.LENGTH_SHORT).show() }
+                true
             } catch (_: Exception) { false }
+        }
+
+        // Called only after the WebView has attempted to place the composed text
+        // on the Android clipboard. Activation and clipboard success are tracked separately.
+        @JavascriptInterface fun completeAirportSubscription(accountId: String, copied: Boolean, detail: String) {
+            val now = System.currentTimeMillis()
+            val key = "subscribe_state_" + accountId
+            val state = try { JSONObject(prefs.getString(key, "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+            state.put("copyStatus", if (copied) "success" else "failed")
+                .put("copyCompletedAt", now)
+                .put("copyMessage", detail.take(180))
+            val logsKey = "subscribe_logs_" + accountId
+            val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+            logs.put(JSONObject().put("time", now)
+                .put("result", if (copied) "success" else "copy_failed")
+                .put("message", detail.take(180))
+                .put("credentialStatus", state.optString("credentialStatus")))
+            while (logs.length() > 100) logs.remove(0)
+            prefs.edit().putString(key, state.toString()).putString(logsKey, logs.toString()).apply()
+            appendMessageLog(if (copied) "operation" else "system",
+                if (copied) "机场订阅链接复制成功" else "机场订阅已启用但复制失败",
+                detail.take(180))
         }
 
         @JavascriptInterface fun copyAirportSubscription(accountId: String) {
@@ -232,6 +253,7 @@ class MainActivity : Activity() {
                 }
             }
             Thread {
+                var apiClient: V2BoardClient? = null
                 try {
                     val accounts = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
                     var account: JSONObject? = null
@@ -249,7 +271,9 @@ class MainActivity : Activity() {
                     }
                     val baseUrl = V2BoardClient.normalizeApiBase(item.optString("baseUrl"))
                     appendMessageLog("operation", "点击机场订阅", item.optString("name"))
-                    val activation = V2BoardClient(baseUrl, email, password).activateSubscribeCredential()
+                    val client = V2BoardClient(baseUrl, email, password)
+                    apiClient = client
+                    val activation = client.activateSubscribeCredential()
                     val subscribeUrl = activation.subscribeUrl
                     if (!subscribeUrl.startsWith("https://")) {
                         throw IllegalStateException("服务器返回的订阅地址不是 HTTPS")
@@ -263,14 +287,19 @@ class MainActivity : Activity() {
                         .put("validUntil", deadline)
                         .put("serverExpiresAt", activation.expiresAtMillis)
                         .put("serverMarkedUsed", activation.serverMarkedUsed)
+                        .put("credentialId", activation.credentialId)
+                        .put("credentialStatus", activation.credentialStatus)
+                        .put("copyStatus", "pending")
                         .put("status", if (activation.serverMarkedUsed) "used" else "active")
                     val logsKey = "subscribe_logs_" + accountId
                     val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                    logs.put(JSONObject().put("time", now).put("result", "success"))
+                    logs.put(JSONObject().put("time", now).put("result", "activated")
+                        .put("message", "服务器已确认凭证启用，等待剪贴板确认")
+                        .put("credentialStatus", activation.credentialStatus))
                     while (logs.length() > 100) logs.remove(0)
                     prefs.edit().putString("subscribe_state_" + accountId, state.toString())
                         .putString(logsKey, logs.toString()).apply()
-                    appendMessageLog("operation", "机场订阅凭证已确认启用", item.optString("name"))
+                    appendMessageLog("operation", "机场订阅凭证已确认启用，等待复制", item.optString("name"))
                     runOnUiThread {
                         // Return the real URL to the WebView; its selected template is
                         // composed there and copied through the copyText bridge.
@@ -283,11 +312,22 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                     val now = System.currentTimeMillis()
                     val message = (e.message ?: "未知错误").replace(Regex("https?://\\S+"), "[链接已隐藏]").take(180)
+                    val diagnostic = apiClient?.getLastDiagnostic() ?: JSONObject()
                     val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
-                    appendMessageLog("system", "机场订阅获取失败", message)
+                        .put("httpStatus", diagnostic.optInt("httpStatus", 0))
+                        .put("endpoint", diagnostic.optString("endpoint"))
+                        .put("responseType", diagnostic.optString("responseType"))
+                        .put("responsePreview", diagnostic.optString("responsePreview"))
+                    appendMessageLog("system", "机场订阅获取失败",
+                        message + " · HTTP " + diagnostic.optInt("httpStatus", 0) + " · " + diagnostic.optString("endpoint"),
+                        diagnostic.optString("httpStatus"), diagnostic.optString("responsePreview"))
                     val logsKey = "subscribe_logs_" + accountId
                     val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message))
+                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message)
+                        .put("httpStatus", diagnostic.optInt("httpStatus", 0))
+                        .put("endpoint", diagnostic.optString("endpoint"))
+                        .put("responseType", diagnostic.optString("responseType"))
+                        .put("responsePreview", diagnostic.optString("responsePreview")))
                     while (logs.length() > 100) logs.remove(0)
                     prefs.edit().putString("subscribe_state_" + accountId, state.toString())
                         .putString(logsKey, logs.toString()).apply()
