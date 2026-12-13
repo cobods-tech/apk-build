@@ -1,7 +1,7 @@
 name: GL Rebuild Android APK
 on:
   push:
-    branches: [gl-s1.3.3-ui-stats-monitor, gl-s1.3.3-ui-stats-monitor]
+    branches: [gl-s1.3.3-ui-stats-monitor]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
@@ -45,17 +45,17 @@ jobs:
         run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.3.3.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.3.2.apk
-          ls -lh GL-S1.3.2.apk
-          sha256sum GL-S1.3.2.apk
+          test -s GL-S1.3.3.apk
+          ls -lh GL-S1.3.3.apk
+          sha256sum GL-S1.3.3.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.3.2.apk
+          "$APKSIGNER" verify --print-certs GL-S1.3.3.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: GL-S1.3.3
-          path: GL-S1.3.2.apk
+          path: GL-S1.3.3.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
@@ -63,9 +63,9 @@ jobs:
         with:
           tag_name: gl-s1.3.3
           name: GL S1.3.3
-          target_commitish: gl-s1.3.2-traffic-more-fix
+          target_commitish: gl-s1.3.3-ui-stats-monitor
           make_latest: false
-          files: GL-S1.3.2.apk
+          files: GL-S1.3.3.apk
           body: |
             GL S1.3.3 improves menu dismissal, centered dialogs, statistics interaction and background collection reliability.
             - Airport cards show account name and remark, update time, a usage-proportional progress bar, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
