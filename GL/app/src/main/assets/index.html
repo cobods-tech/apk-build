@@ -101,6 +101,18 @@ button,a,[role="button"],svg,svg *{-webkit-tap-highlight-color:transparent!impor
 #messages>.head{align-items:center}
 #messages>.head h2{margin:0}
 @media(max-width:360px){.message-cards{gap:5px!important}.message-card{padding:11px 2px!important}.message-card b{font-size:11px!important}}
+</style><style id="gl-layout-fix">
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+/* GL S1.3.3 layout refinements */
+.airport-actions-four .airport-pill,.airport-actions-four .airport-pill:focus,.airport-actions-four .airport-pill:focus-visible,.airport-actions-four .airport-pill:active{outline:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent!important}
+.sub-target-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px!important;background:var(--surface-2,#f7f9fc)!important;border:1px solid var(--line,#e5e7ee);border-radius:13px;max-height:190px;overflow-y:auto;overscroll-behavior:contain}
+.sub-target-item{display:flex!important;align-items:center!important;gap:9px!important;min-width:0;padding:10px 9px!important;margin:0!important;border:1px solid var(--line,#e5e7ee);border-radius:11px;background:var(--surface,#fff);font-size:13px!important;line-height:1.35;overflow-wrap:anywhere}
+.sub-target-item input.sub-target{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;padding:0!important;flex:0 0 18px!important;accent-color:var(--accent,#3978ee)}
+.sub-target-item span{display:block;min-width:0;flex:1;color:var(--text,#202431)}
+#subTemplateBody{width:100%;min-height:150px;resize:vertical;box-sizing:border-box}
+.market-chart [data-index]{cursor:pointer;pointer-events:all;touch-action:manipulation}
+.stats-panel{touch-action:pan-y}
+@media(max-width:420px){.sub-target-list{grid-template-columns:1fr}.stats-sheet{width:100%;max-height:86vh;max-height:86dvh}.airport-actions-four .airport-pill{font-size:13px!important}}
 </style></head><body><div class="app"><header class="top"><div class="toprow"><div><div class="brand">GL <span style="font-size:12px;color:#6287bd">综合管理</span></div><div class="greet">让设备、流量与账号管理更简单</div></div><div class="version">ANDROID · S1.4.3</div></div><div class="summary" hidden></div></header><main class="content">
 <section class="page active" id="airport"><div id="airportList"></div></section>
 <section class="page" id="accounts"><div class="head"><div><h2>账户中心</h2><div class="sub">流媒体账号与奈飞车位统一管理</div></div></div><div class="account-channels"><button class="channel-btn active" id="channelAccounts" onclick="switchAccountChannel('accounts')">账号</button><button class="channel-btn" id="channelNetflix" onclick="switchAccountChannel('netflix')">奈飞</button></div><div id="accountChannel"><div class="head"><div><h3>服务账号</h3><div class="sub">Netflix / YouTube / HBO / Disney+ / Amazon</div></div><button class="btn" onclick="openStreamAccount()">＋ 添加账号</button></div><div class="rule">账号和密码使用 Android Keystore + AES-GCM 加密保存在本机；登录时打开共享内置浏览器，点击“填入账号”后请核对并自行提交。浏览器销毁只清理网页会话，不删除账号资料。</div><div id="accountList"></div></div><div id="netflixChannel" style="display:none"><div class="head"><div><h3>奈飞车位</h3><div class="sub">按最近使用频率分类，支持手动调整</div></div><button class="btn" onclick="openSeat()">＋ 添加车位</button></div><div id="seatList"></div><div class="rule">绿色＝从未使用或很久未使用（价值最高）；橙色＝每天使用；蓝色＝隔几天使用。</div></div></section>
@@ -366,14 +378,3 @@ function exportData_legacy(){var blob=new Blob([JSON.stringify({airports:airport
 applyTheme();summary();renderMonitorSwitch();renderAirports();renderSeats();renderNotes();
 setInterval(tickSubscriptionCountdowns,1000);
 window.addEventListener('load',function(){setTimeout(function(){var m=el('modal');if(m)m.classList.remove('show');},350)});</script></body></html>
-
-/* GL S1.3.3 layout refinements */
-.airport-actions-four .airport-pill,.airport-actions-four .airport-pill:focus,.airport-actions-four .airport-pill:focus-visible,.airport-actions-four .airport-pill:active{outline:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent!important}
-.sub-target-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px!important;background:var(--surface-2,#f7f9fc)!important;border:1px solid var(--line,#e5e7ee);border-radius:13px;max-height:190px;overflow-y:auto;overscroll-behavior:contain}
-.sub-target-item{display:flex!important;align-items:center!important;gap:9px!important;min-width:0;padding:10px 9px!important;margin:0!important;border:1px solid var(--line,#e5e7ee);border-radius:11px;background:var(--surface,#fff);font-size:13px!important;line-height:1.35;overflow-wrap:anywhere}
-.sub-target-item input.sub-target{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;padding:0!important;flex:0 0 18px!important;accent-color:var(--accent,#3978ee)}
-.sub-target-item span{display:block;min-width:0;flex:1;color:var(--text,#202431)}
-#subTemplateBody{width:100%;min-height:150px;resize:vertical;box-sizing:border-box}
-.market-chart [data-index]{cursor:pointer;pointer-events:all;touch-action:manipulation}
-.stats-panel{touch-action:pan-y}
-@media(max-width:420px){.sub-target-list{grid-template-columns:1fr}.stats-sheet{width:100%;max-height:86vh;max-height:86dvh}.airport-actions-four .airport-pill{font-size:13px!important}}
