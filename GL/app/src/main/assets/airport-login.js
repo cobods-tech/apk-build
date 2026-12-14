@@ -18,7 +18,7 @@ function diagNode(e){
 function diagPath(e){const out=[];for(let n=e;n&&n.nodeType===1&&out.length<5&&n!==document.body;n=n.parentElement)out.push(diagNode(n));return out.join(' ← ')}
 let diagCount=0;
 function diagSend(kind,detail){if((!diagManual&&!diagAuto)||diagCount>=100)return;diagCount++;try{AirportResult.deliver('__DIAG__'+JSON.stringify({t:Date.now(),kind,detail:String(detail||'').slice(0,1200)}))}catch(e){}}
-function installNetworkDiagnostics(){
+// Debug-only network response diagnostics; credentials and full URLs are redacted before native delivery.\nfunction installNetworkDiagnostics(){
  if(window.__airportNetworkDiagInstalled)return;window.__airportNetworkDiagInstalled=true;
  const relevant=/(?:subscribe|subscription|credential|auth|login|token|user.?info|userinfo)/i;
  function safePath(raw){
