@@ -139,9 +139,24 @@ class MainActivity : Activity() {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .addTag("gl_airport_manual")
             .build()
-        WorkManager.getInstance(this).enqueueUniqueWork(
-            "gl_airport_manual", ExistingWorkPolicy.APPEND_OR_REPLACE, request
-        )
+        val wm = WorkManager.getInstance(this)
+        // User commands supersede older user commands and temporarily yield the hourly job.
+        wm.cancelUniqueWork("gl_airport_hourly")
+        wm.enqueueUniqueWork("gl_airport_manual", ExistingWorkPolicy.REPLACE, request)
+        synchronized(collectionStateLock) {
+            val all = try { JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+            val targets = JSONArray(loadAirports())
+            for (i in 0 until targets.length()) {
+                val account = targets.optJSONObject(i) ?: continue
+                val id = account.optString("id", i.toString())
+                if (accountId.isNullOrBlank() && !account.optBoolean("enabled", true)) continue
+                if (!accountId.isNullOrBlank() && id != accountId) continue
+                all.put(id, JSONObject().put("taskId", taskId).put("stage", "queued")
+                    .put("progress", 3).put("updatedAt", System.currentTimeMillis()).put("error", ""))
+            }
+            prefs.edit().putString("active_manual_collection_task", taskId)
+                .putString("airport_collection_state", all.toString()).commit()
+        }
         return taskId
     }
 
