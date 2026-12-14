@@ -284,10 +284,10 @@ class V2BoardClient(
 
     private fun redactResponse(body: String): String {
         var safe = body
-        val pattern = Regex("""(?i)(["']?(?:auth_data|authorization|password|passwd|subscribe_url|token|access_token|refresh_token|cookie|set-cookie)["']?\\s*[:=]\\s*)(?:"[^"]*"|'[^']*'|[^,\\s}&]+)""")
+        val pattern = Regex("""(?i)(["']?(?:auth_data|authorization|password|passwd|email|subscribe_url|token|access_token|refresh_token|cookie|set-cookie)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,\s}&]+)""")
         safe = pattern.replace(safe) { it.groupValues[1] + "\"[已隐藏]\"" }
-        safe = safe.replace(Regex("""(?i)\\bBearer\\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
-        safe = safe.replace(Regex("""https?://[^\\s"'<>]+"""), "[链接已隐藏]")
+        safe = safe.replace(Regex("""(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
+        safe = safe.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]")
         return safe
     }
 
