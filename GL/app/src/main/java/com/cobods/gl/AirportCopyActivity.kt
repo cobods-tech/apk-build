@@ -94,6 +94,22 @@ class AirportCopyActivity : Activity() {
         view.evaluateJavascript(bootstrap, null)
     }
 
+    private fun persistScrapeDiagnostic(raw: String) {
+        if (!BuildConfig.DEBUG) return
+        try {
+            var safe = raw
+            val secretPattern = Regex("""(?i)(["']?(?:password|passwd|email|username|loginUser|loginPassword|auth_data|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\s*[:=]\s*["'])(.*?)(["'])""")
+            safe = secretPattern.replace(safe) { it.groupValues[1] + "[已隐藏]" + it.groupValues[3] }
+            safe = safe.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]").take(1200)
+            val prefs = getSharedPreferences("gl_data", Context.MODE_PRIVATE)
+            val rows = org.json.JSONArray(prefs.getString("message_logs", "[]") ?: "[]")
+            rows.put(JSONObject().put("type", "scrape").put("title", "订阅网页诊断")
+                .put("detail", safe).put("time", System.currentTimeMillis()))
+            while (rows.length() > 500) rows.remove(0)
+            prefs.edit().putString("message_logs", rows.toString()).apply()
+        } catch (_: Exception) { }
+    }
+
     inner class AirportResultBridge {
         @JavascriptInterface fun deliver(message: String) {
             runOnUiThread {
@@ -115,7 +131,7 @@ class AirportCopyActivity : Activity() {
                         Toast.makeText(this@AirportCopyActivity, "请在机场网页中完成验证码，程序不会绕过验证", Toast.LENGTH_LONG).show()
                     }
                     message.startsWith("__DIAG__") -> {
-                        // Diagnostic events stay local; never persist page credentials or tokens.
+                        persistScrapeDiagnostic(message.removePrefix("__DIAG__"))
                     }
                 }
             }
