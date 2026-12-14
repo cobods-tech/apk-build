@@ -1,13 +1,13 @@
-name: GL S1.4.6 Android APK
+name: GL S1.4.7 Android APK
 on:
   push:
-    branches: [gl-s1.4.5]
+    branches: [gl-s1.4.7]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.4.5-${{ github.ref }}
+  group: gl-s1.4.7-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -39,7 +39,7 @@ jobs:
           Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
           PY
           node --check /tmp/gl-inline.js
-      - name: Build GL S1.4.6
+      - name: Build GL S1.4.7
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
         run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.6.apk
@@ -61,27 +61,10 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.4.6
-          name: GL S1.4.6
-          target_commitish: gl-s1.4.5
+          tag_name: gl-s1.4.7
+          name: GL S1.4.7
+          target_commitish: gl-s1.4.7
           make_latest: false
           files: GL-S1.4.6.apk
           body: |
-            GL S1.4.6 fixes the airport-card collection action: the menu is portaled to the document body, so the old parent-based account ID lookup returned an empty ID and silently skipped the task. The action now resolves the account ID from the menu element itself.
-            GL S1.4.6 fixes the HTML/CSS style leakage and horizontal overflow, adds visible press feedback to floating-menu controls, and replaces manual refresh with account-scoped collection plus verified local-stat refresh progress (90% collection, 100% refresh, then grey success state).
-            GL S1.4.6 establishes the GL baseline with persistent multi-template subscription notes and a unified FlClash-inspired theme system.
-            - Airport cards show account name and remark, update time, a usage-proportional progress bar, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
-            - Increased airport card typography, menu hit areas, form labels and primary control sizes for readability.
-            - More menu is detached from the transformed card layer; each menu action has a direct button handler to avoid event-delegation and click-interception failures.
-            - Airport action capsules follow the active theme and accent color; card typography and surfaces follow light/dark theme tokens.
-            - Subscription notes now support three independent templates, an enable/disable switch, per-template airport targeting and URL placement. Legacy single-template content is migrated and preserved; native writes are synchronously committed and JSON backup/restore carries the full template set.
-            - Preserves existing subscription 1/2 backend flows; labels them JS subscription / DJ subscription respectively.
-            - The 5px progress track shows animated green-to-yellow fill only for used traffic; the unfilled remainder is muted blue-grey and accurately reflects remaining quota.
-            - Preserves existing airport subscription, account, browser and QR workflows.
-            - - More menus now close on outside touch-down, including touch gestures that begin in the background, while menu content remains interactive.
-            - Subscription template account checkboxes use a dedicated responsive grid layout with correctly sized checkboxes and labels.
-            - All More dialogs and the traffic statistics window are centered. Dialogs use a fixed maximum height with independently scrollable content so long logs and subscription records remain accessible.
-            - Traffic chart selection uses delegated click handling on the statistics panel to improve Android WebView touch reliability.
-            - Embedded browser WebViews explicitly use 80% text zoom and overview scaling for each tab.
-            - Hourly WorkManager collection now uses exponential retry after partial account failures instead of silently reporting success; retries start after 15 minutes and increase automatically. Android may still defer periodic work under Doze or vendor power management.
-            - Cloud build and APK signature verification are performed by this workflow. Real-device validation remains pending.
+            GL S1.4.7 adds a global black operation-status panel above the bottom capsule navigation. The collapsed panel shows the latest account, local time to seconds and current action; expanded mode shows a scrollable chronological operation log. It reports real persisted collection stages, subscription activation/copy outcomes and airport login entry. The panel is informational and does not block page interaction. Completed or failed operations remain visible for five seconds before auto-hide. Existing account data, credentials, subscription templates and theme settings are preserved. Cloud build and APK signature verification are performed by this workflow; real-device validation remains pending.
