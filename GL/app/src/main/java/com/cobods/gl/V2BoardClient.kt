@@ -197,6 +197,14 @@ class V2BoardClient(
     }
 
     private fun requestRaw(path: String, method: String, token: String?, body: JSONObject?): Pair<String, Int> {
+        // Clear the previous request's diagnostics so a timeout cannot be misreported
+        // with a stale HTTP status or response preview from an earlier call.
+        lastDiagnostic = JSONObject()
+            .put("httpStatus", "")
+            .put("endpoint", path)
+            .put("method", method)
+            .put("responsePreview", "")
+            .put("checkedAt", System.currentTimeMillis())
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
