@@ -37,6 +37,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         val failedMessages = linkedMapOf<String, String>()
 
         for (i in 0 until accounts.length()) {
+            if (isStopped || (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId)) return Result.success()
             val account = accounts.optJSONObject(i) ?: continue
             if (!account.optBoolean("enabled", true)) continue
             val id = account.optString("id", i.toString())
@@ -54,6 +55,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val baseUrl = V2BoardClient.normalizeApiBase(account.optString("baseUrl"))
                 val client = V2BoardClient(baseUrl, email, password)
                 apiClient = client
+                if (isStopped || (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId)) return Result.success()
                 val summary = client.parseSubscribe(client.getSubscribe())
                 if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 30)
                 val usedGb = summary.usedBytes / 1_073_741_824.0
@@ -176,6 +178,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 stats.put(id, record)
                 changed = true
                 if (taskId.isNotBlank()) {
+                    if (isStopped || prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                     if (!prefs.edit().putString("airport_stats", stats.toString()).commit()) {
                         throw IllegalStateException("本地统计保存失败")
                     }
@@ -204,8 +207,21 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         if (taskId.isNotBlank()) {
             failedMessages.forEach { (id, message) -> updateCollectionState(prefs, id, taskId, "failed", 0, message) }
         }
-        // Periodic collection retries partial failures; manual tasks report the failure to the UI
-        // so the account can be retried explicitly without a hidden background retry changing its state.
+        // The latest manual command owns the worker generation. Stale workers never publish
+        // results or reschedule automation. Resume hourly automation only after the latest command.
+        if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") == taskId) {
+            prefs.edit().remove("active_manual_collection_task").commit()
+            if (prefs.getBoolean("airport_monitor_enabled", true)) {
+                val periodic = androidx.work.PeriodicWorkRequestBuilder<AirportMonitorWorker>(1, java.util.concurrent.TimeUnit.HOURS)
+                    .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
+                    .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, java.util.concurrent.TimeUnit.MINUTES)
+                    .build()
+                androidx.work.WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+                    "gl_airport_hourly", androidx.work.ExistingPeriodicWorkPolicy.UPDATE, periodic
+                )
+            }
+        }
+        // Periodic collection retries partial failures; manual tasks report failures directly.
         return if (hadFailures && taskId.isBlank()) Result.retry() else Result.success()
     }
 
