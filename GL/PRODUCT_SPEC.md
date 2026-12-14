@@ -59,3 +59,12 @@ GL is a standalone Android application. It is not the V3.8.3 notes application a
 - The Statistics sheet has four horizontally scrollable columns on narrow phones: expiry/last collection; daily upload/download chart; hourly upload/download chart; and collection return-code plus subscription activation-time logs.
 - Daily charts use `getTrafficLog` rows. Hourly upload/download values are derived from changes in the authenticated `u` and `d` counters during GL sampling; older hourly values are not reconstructed.
 - Each subscription-button tap requests credential activation (or issues a credential if none exists) and copies the returned HTTPS URL. The same provider URL is not logged or stored in local web storage. A per-account 10-minute deadline is persisted locally, and a server-reported used marker is the only source for the “已使用” label.
+
+
+## S1.4.7 global operation feedback
+- Add a compact black global operation panel above the bottom capsule navigation. The collapsed state shows the latest account, local time to seconds, and current action; expanded state shows a scrollable chronological log.
+- The panel is informational only and must not intercept page interactions or cover bottom navigation controls. It reserves space around the floating action orb.
+- Collection stages are derived from persisted WorkManager state and real worker progress; queued, collection, traffic-history, order, save, refresh, completion, and failure messages must not be fabricated.
+- Subscription activation/copy and airport login actions are reported in the same panel. Independent tasks can append events without blocking one another.
+- After all tracked work completes, retain the final message for five seconds, then collapse and hide. A new event cancels the hide timer.
+- Keep all existing local account data, credentials, subscription templates, theme settings, and application signing identity intact.

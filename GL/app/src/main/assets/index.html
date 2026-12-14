@@ -84,6 +84,11 @@ body.dark .airport-more-menu button.danger{color:#ff8585!important}
 .setting-row small,.setting-link small{font-size:12px}
 @media(max-width:390px){.airport-card{padding:15px 12px!important}.airport-account .name{font-size:16px!important}.airport-updated{font-size:10px!important}.airport-traffic-row .traffic-cell,.airport-traffic-row .traffic-cell b{font-size:10.5px!important}.airport-quota-meta{font-size:10px!important}.airport-quota-meta b,.airport-quota-meta strong{font-size:10.5px!important}.airport-actions-four .airport-pill{font-size:11px!important;min-height:41px!important}.airport-more-menu button{font-size:13px!important}}
 @media(prefers-reduced-motion:reduce){.airport-progress-used,.airport-progress-used:after{animation:none!important}}
+
+/* GL global operation panel */
+.gl-op-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(91px + env(safe-area-inset-bottom));width:min(720px,calc(100% - 24px));z-index:6;background:rgba(13,16,20,.96);color:#d8f6df;border:1px solid rgba(143,229,160,.14);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.28);padding:0 78px 0 15px;overflow:hidden;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:max-height .22s ease,opacity .18s ease;max-height:54px}
+.gl-op-panel[hidden]{display:none!important}.gl-op-head{height:54px;display:flex;align-items:center;gap:9px;min-width:0}.gl-op-latest{font-size:12px;line-height:1.45;color:#9be9aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;font-weight:600}.gl-op-toggle{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.09);color:#c8f3d0;font-size:15px;padding:0}.gl-op-panel.expanded{max-height:min(34dvh,330px);padding-bottom:10px}.gl-op-panel.expanded .gl-op-toggle{transform:rotate(180deg)}.gl-op-list{display:none;max-height:calc(min(34dvh,330px) - 72px);overflow:auto;overscroll-behavior:contain;padding:0 3px 0 0}.gl-op-panel.expanded .gl-op-list{display:block}.gl-op-row{font-size:11px;line-height:1.65;color:#9be9aa;padding:5px 0;border-top:1px solid rgba(255,255,255,.08);overflow-wrap:anywhere}.gl-op-row.failed{color:#ff9c9c}.gl-op-row.done{color:#a9d9ff}.gl-op-empty{color:#9aa5a0;font-size:11px;padding:7px 0}
+@media(max-width:420px){.gl-op-panel{width:calc(100% - 20px);padding-right:72px;border-radius:16px}.gl-op-latest{font-size:11px}.gl-op-panel.expanded{max-height:36dvh}}
 </style><style id="gl-baseline-refinements">
 *{-webkit-tap-highlight-color:transparent!important}
 button,a,[role="button"],svg,svg *{-webkit-tap-highlight-color:transparent!important}
@@ -113,7 +118,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .market-chart [data-index]{cursor:pointer;pointer-events:all;touch-action:manipulation}
 .stats-panel{touch-action:pan-y}
 @media(max-width:420px){.sub-target-list{grid-template-columns:1fr}.stats-sheet{width:100%;max-height:86vh;max-height:86dvh}.airport-actions-four .airport-pill{font-size:13px!important}}
-.airport-collect-track{height:4px;width:100%;overflow:hidden;border-radius:999px;background:#e9edf2;margin:-1px 0 8px;position:relative}.airport-collect-track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f2a23a 0%,#ef4444 52%,#8b5cf6 100%);transition:width .28s ease,background .28s ease}.airport-collect-track.complete i{background:#aeb7c4}.airport-collect-track.failed i{background:#d94b4b}</style></head><body><div class="app"><header class="top"><div class="toprow"><div><div class="brand">GL <span style="font-size:12px;color:#6287bd">综合管理</span></div><div class="greet">让设备、流量与账号管理更简单</div></div><div class="version">ANDROID · S1.4.4</div></div><div class="summary" hidden></div></header><main class="content">
+.airport-collect-track{height:4px;width:100%;overflow:hidden;border-radius:999px;background:#e9edf2;margin:-1px 0 8px;position:relative}.airport-collect-track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f2a23a 0%,#ef4444 52%,#8b5cf6 100%);transition:width .28s ease,background .28s ease}.airport-collect-track.complete i{background:#aeb7c4}.airport-collect-track.failed i{background:#d94b4b}</style></head><body><div class="app"><header class="top"><div class="toprow"><div><div class="brand">GL <span style="font-size:12px;color:#6287bd">综合管理</span></div><div class="greet">让设备、流量与账号管理更简单</div></div><div class="version">ANDROID · S1.4.7</div></div><div class="summary" hidden></div></header><main class="content">
 <section class="page active" id="airport"><div id="airportList"></div></section>
 <section class="page" id="accounts"><div class="head"><div><h2>账户中心</h2><div class="sub">流媒体账号与奈飞车位统一管理</div></div></div><div class="account-channels"><button class="channel-btn active" id="channelAccounts" onclick="switchAccountChannel('accounts')">账号</button><button class="channel-btn" id="channelNetflix" onclick="switchAccountChannel('netflix')">奈飞</button></div><div id="accountChannel"><div class="head"><div><h3>服务账号</h3><div class="sub">Netflix / YouTube / HBO / Disney+ / Amazon</div></div><button class="btn" onclick="openStreamAccount()">＋ 添加账号</button></div><div class="rule">账号和密码使用 Android Keystore + AES-GCM 加密保存在本机；登录时打开共享内置浏览器，点击“填入账号”后请核对并自行提交。浏览器销毁只清理网页会话，不删除账号资料。</div><div id="accountList"></div></div><div id="netflixChannel" style="display:none"><div class="head"><div><h3>奈飞车位</h3><div class="sub">按最近使用频率分类，支持手动调整</div></div><button class="btn" onclick="openSeat()">＋ 添加车位</button></div><div id="seatList"></div><div class="rule">绿色＝从未使用或很久未使用（价值最高）；橙色＝每天使用；蓝色＝隔几天使用。</div></div></section>
 <section class="page" id="messages"><div class="head"><h2>消息中心</h2><button class="btn ghost" onclick="refreshMessages()">刷新</button></div><div class="message-cards"><button class="message-card" onclick="showMessageCategory('operation')"><span class="message-icon">↗</span><b>操作日志</b><strong id="operationCount">0 条</strong></button><button class="message-card" onclick="showMessageCategory('system')"><span class="message-icon">!</span><b>系统提示</b><strong id="systemCount">0 条</strong></button><button class="message-card" onclick="showMessageCategory('scrape')"><span class="message-icon">⌁</span><b>抓取日志</b><strong id="scrapeCount">0 条</strong></button></div><div id="messageDetail" style="display:none"><div class="cardtop"><h3 id="messageTitle">日志</h3><div class="tags"><button class="btn ghost" onclick="copyMessageLogs()">复制日志</button><button class="btn ghost" onclick="hideMessageDetail()">返回</button></div></div><div id="messageList"></div></div></section><section class="page" id="scanpage"><div class="head"><div><h2>扫码登录</h2><div class="sub">电视、Apple TV 等设备登录</div></div></div><div class="scanbox"><div class="scanicon">▦</div><h3>扫描设备上的二维码</h3><p>在电视或 Apple TV 上打开流媒体应用，进入登录页面显示二维码，然后使用 GL 扫描。</p><button class="btn" onclick="scan()">打开相机扫码</button></div><h3 style="font-size:14px;margin:20px 2px 12px">支持的服务</h3><div class="platforms" id="platforms"></div><div class="rule" style="margin-top:14px">扫码后识别二维码内容。若包含网页登录地址，可在浏览器打开；应用专用动态码需按平台官方流程授权。</div><div id="scanResult"></div></section>
@@ -135,7 +140,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="settings-section-title">关于 GL</div><div class="settings-card"><div class="setting-row"><div><b>GL 综合管理</b><small>独立 Android 应用 · S1.4.4</small></div><span class="about-mark">GL</span></div><p class="hint">主题灵感参考 FlClash 的动态色彩与明暗主题体系，GL 独立实现。</p></div>
 </section></main>
 <nav class="nav"><button class="active" data-page="airport" onclick="go('airport')"><strong>◉</strong>机场</button><button data-page="accounts" onclick="go('accounts')"><strong>▣</strong>ID</button><button data-page="messages" onclick="go('messages')"><strong>▤</strong>消息</button><button data-page="settings" onclick="go('settings')"><strong>☰</strong>我的</button></nav></div>
-<div class="modal" id="statsModal"><div class="sheet stats-sheet"><div class="cardtop"><div><h3 id="statsTitle" style="margin:0">账户统计</h3><div class="meta" id="statsMeta">账户流量行情</div></div><button class="btn ghost" onclick="closeStats()">关闭</button></div><div class="stats-tabs" id="statsTabs"><button class="stats-tab active" data-tab="overview" onclick="switchStatsTab(this.dataset.tab)">总览</button><button class="stats-tab" data-tab="daily" onclick="switchStatsTab(this.dataset.tab)">日统计</button><button class="stats-tab" data-tab="hourly" onclick="switchStatsTab(this.dataset.tab)">小时统计</button><button class="stats-tab" data-tab="logs" onclick="switchStatsTab(this.dataset.tab)">采集日志</button><button class="stats-tab" data-tab="subs" onclick="switchStatsTab(this.dataset.tab)">订阅记录</button></div><div class="stats-panel" id="statsPanel"></div><div class="traffic-focus" id="trafficFocus">选择图表项目查看详情</div></div></div><div class="modal" id="modal"><div class="sheet"><h3 id="modalTitle">添加</h3><div id="modalFields"></div><div class="actions"><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" id="modalSave">保存</button></div></div></div><div class="float-wrap"><div class="float-menu" id="floatMenu"><button onclick="runAirportCheck()">全部采集</button><button onclick="openAirport()">添加账号</button><button class="float-toggle" onclick="toggleMonitor()">监控：<span id="floatMonitorText">开启</span></button></div><button class="float-orb" id="floatOrb" onclick="toggleFloatMenu()">✦</button></div>
+<div class="gl-op-panel" id="glOperationPanel" hidden aria-live="polite"><div class="gl-op-head"><div class="gl-op-latest" id="glOperationLatest">等待操作</div><button class="gl-op-toggle" id="glOperationToggle" type="button" aria-label="展开操作记录" onclick="toggleGlOperationPanel()">⌃</button></div><div class="gl-op-list" id="glOperationList"></div></div><div class="modal" id="statsModal"><div class="sheet stats-sheet"><div class="cardtop"><div><h3 id="statsTitle" style="margin:0">账户统计</h3><div class="meta" id="statsMeta">账户流量行情</div></div><button class="btn ghost" onclick="closeStats()">关闭</button></div><div class="stats-tabs" id="statsTabs"><button class="stats-tab active" data-tab="overview" onclick="switchStatsTab(this.dataset.tab)">总览</button><button class="stats-tab" data-tab="daily" onclick="switchStatsTab(this.dataset.tab)">日统计</button><button class="stats-tab" data-tab="hourly" onclick="switchStatsTab(this.dataset.tab)">小时统计</button><button class="stats-tab" data-tab="logs" onclick="switchStatsTab(this.dataset.tab)">采集日志</button><button class="stats-tab" data-tab="subs" onclick="switchStatsTab(this.dataset.tab)">订阅记录</button></div><div class="stats-panel" id="statsPanel"></div><div class="traffic-focus" id="trafficFocus">选择图表项目查看详情</div></div></div><div class="modal" id="modal"><div class="sheet"><h3 id="modalTitle">添加</h3><div id="modalFields"></div><div class="actions"><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" id="modalSave">保存</button></div></div></div><div class="float-wrap"><div class="float-menu" id="floatMenu"><button onclick="runAirportCheck()">全部采集</button><button onclick="openAirport()">添加账号</button><button class="float-toggle" onclick="toggleMonitor()">监控：<span id="floatMonitorText">开启</span></button></div><button class="float-orb" id="floatOrb" onclick="toggleFloatMenu()">✦</button></div>
 <script>
 window.alert=function(){}; // 禁用所有浏览器原生 alert 弹窗
 // GL S1.4.6 native alert suppression
@@ -217,10 +222,10 @@ function switchSubscriptionTemplateEditor(id){
  }
  subTemplate.activeId=id;var host=el('subTemplateEditorFields');if(host)host.innerHTML=subscriptionTemplateEditorFields(id);
 }
-function loginAirport(i){var a=airports.find(function(x){return x.id===i});if(!a)return;if(!a.loginUrl){alert('请先编辑机场账号，填写登录网址和账号密码');return}if(window.GLNative&&GLNative.openAirportLogin)GLNative.openAirportLogin(a.id);else alert('请在 GL Android 应用中使用机场登录功能')}
+function loginAirport(i){glOperationAdd(glAccountName(i),'正在打开机场登录页面……','',Date.now());var a=airports.find(function(x){return x.id===i});if(!a)return;if(!a.loginUrl){alert('请先编辑机场账号，填写登录网址和账号密码');return}if(window.GLNative&&GLNative.openAirportLogin)GLNative.openAirportLogin(a.id);else alert('请在 GL Android 应用中使用机场登录功能')}
 function toggleMonitor(){monitorEnabled=!monitorEnabled;if(window.GLNative)GLNative.setAirportMonitoring(monitorEnabled);renderMonitorSwitch()}
 function renderMonitorSwitch(){syncFloatOrb()}
-function runAirportCheck(){startAirportCollection(null)}
+function runAirportCheck(){glOperationAdd('全部机场','正在准备全部账户采集任务……','',Date.now());startAirportCollection(null)}
 function startAirportCollection(accountId){
  if(!monitorEnabled){alert('请先开启后台监控');return}
  if(!window.GLNative){alert('请在 GL Android 应用中使用后台采集');return}
@@ -229,7 +234,7 @@ function startAirportCollection(accountId){
  if(accountId){var selected=airports.find(function(a){return String(a.id)===String(accountId)});if(!selected)return;if(selected.enabled===false){alert('该机场账号已暂停监控，请先在编辑机场中启用');return}}
  var taskId=accountId?GLNative.runAirportCheckForAccount(String(accountId)):GLNative.runAirportCheck();
  if(!taskId){alert('采集任务未能提交，请检查监控开关和网络');return}
- activeCollectionTask={id:String(taskId),targets:targets,started:Date.now()};
+ activeCollectionTask={id:String(taskId),targets:targets,started:Date.now()};glCollectionSeen={};targets.forEach(function(id){glOperationAdd(glAccountName(id),'采集任务已提交，正在等待执行……','',Date.now(),'queued:'+taskId+':'+id)});
  targets.forEach(function(id){collectionStates[id]={taskId:String(taskId),stage:'queued',progress:3,error:''}});
  el('monitorHint').textContent=accountId?'正在采集该机场账号…':'正在采集全部启用机场账号…';
  renderAirports();pollAirportCollection();
@@ -238,6 +243,7 @@ function pollAirportCollection(){
  var task=activeCollectionTask;if(!task)return;
  try{
   collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
+  glCollectionProgress(task);
   var ready=task.targets.filter(function(id){var x=collectionStates[id]||{};return x.taskId===task.id&&x.stage==='collected'});
   if(ready.length){
    airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');
@@ -251,7 +257,7 @@ function pollAirportCollection(){
   if(terminal){
    var failures=matched.filter(function(x){return x.stage==='failed'}).length;
    el('monitorHint').textContent=failures?'采集完成，但有 '+failures+' 个账号失败；失败账号未标记成功。':'采集与统计刷新全部完成。';
-   activeCollectionTask=null;return;
+   activeCollectionTask=null;glOperationRows.length&&glOperationRender();if(!glOperationHasActive()&&glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=setTimeout(function(){var p=el('glOperationPanel');if(p){p.classList.remove('expanded');p.hidden=true}},5000)}return;
   }
   if(Date.now()-task.started>600000){el('monitorHint').textContent='采集仍在后台等待或执行，可稍后查看各账号状态。';activeCollectionTask=null;return}
  }catch(e){el('monitorHint').textContent='正在等待后台采集结果…'}
@@ -288,10 +294,10 @@ function renderAirports(){
  }).join(''):'<div class="empty">还没有机场账号。点击右下角悬浮球添加。</div>';
 }function formatCountdown(ms){var sec=Math.ceil(ms/1000),m=Math.floor(sec/60),ss=sec%60;return String(m)+'.'+String(ss).padStart(2,'0')}
 function refreshAirports(){if(window.GLNative){try{airportStats=JSON.parse(GLNative.loadAirportStats()||'{}')}catch(e){}}renderAirports()}
-function copyAirportSubscription(i){if(!window.GLNative||!GLNative.copyAirportSubscription){alert('请在 GL Android 应用中使用复制订阅功能');return}var b=el('sub_'+i);if(b){b.disabled=true;b.textContent='正在启用…'}GLNative.copyAirportSubscription(i);setTimeout(function(){var current=el('sub_'+i);if(current&&current.disabled){current.disabled=false;refreshAirports()}},45000)}
-window.onSubscriptionResult=function(i,success){var b=el('sub_'+i);if(b)b.disabled=false;refreshAirports();if(!success&&b)b.textContent='重试 JS'};
-function copyAirportSubscription2(i){if(!window.GLNative||!GLNative.copyAirportSubscription2){alert('订阅2网页操作不可用');return}var b=el('sub2_'+i);if(b){b.disabled=true;b.textContent='正在网页复制…'}GLNative.copyAirportSubscription2(i)}
-window.onSubscription2Result=function(i,success,message,url){var b=el('sub2_'+i),ok=false,detail=message||'';if(success&&url){try{var cfg=subTemplate||{},selected=Array.isArray(cfg.selectedIds)?cfg.selectedIds:[],apply=selected.length===0||selected.indexOf(i)>=0,body=apply?String(cfg.body||''):'';var text;if(!apply||!body.trim())text=url;else if(cfg.urlPosition==='bottom')text=body+'\n\n订阅链接：\n'+url;else text='订阅链接：\n'+url+'\n\n'+body;if(!window.GLNative||!GLNative.copyText)throw new Error('Android 剪贴板接口不可用');ok=!!GLNative.copyText(text);if(!ok)throw new Error('系统剪贴板写入失败');detail='Notes网页流程已确认订阅凭证，订阅内容已写入系统剪贴板'}catch(e){detail=(e&&e.message)||'复制失败'}}else detail=detail||'网页流程未能确认订阅链接';try{if(window.GLNative&&GLNative.completeAirportSubscription2)GLNative.completeAirportSubscription2(i,ok,detail)}catch(e){}if(b){b.disabled=false;b.textContent=ok?'已复制':'重试 DJ';if(ok)setTimeout(function(){if(b&&!b.disabled)b.textContent='DJ订阅'},3500)}if(!ok)alert('订阅2：'+detail);refreshAirports()};
+function copyAirportSubscription(i){glOperationBegin(i,'正在获取并确认订阅凭证……');if(!window.GLNative||!GLNative.copyAirportSubscription){alert('请在 GL Android 应用中使用复制订阅功能');return}var b=el('sub_'+i);if(b){b.disabled=true;b.textContent='正在启用…'}GLNative.copyAirportSubscription(i);setTimeout(function(){var current=el('sub_'+i);if(current&&current.disabled){current.disabled=false;refreshAirports()}},45000)}
+window.onSubscriptionResult=function(i,success){glOperationFinish(i,success?'订阅内容已复制到剪贴板。':'订阅链接获取或复制失败，请重试。',!!success);var b=el('sub_'+i);if(b)b.disabled=false;refreshAirports();if(!success&&b)b.textContent='重试 JS'};
+function copyAirportSubscription2(i){glOperationBegin(i,'正在打开机场网页并获取订阅链接……');if(!window.GLNative||!GLNative.copyAirportSubscription2){alert('订阅2网页操作不可用');return}var b=el('sub2_'+i);if(b){b.disabled=true;b.textContent='正在网页复制…'}GLNative.copyAirportSubscription2(i)}
+window.onSubscription2Result=function(i,success,message,url){glOperationFinish(i,success?'订阅内容已复制到剪贴板。':'订阅操作未完成：'+(message||'请检查登录状态后重试。'),!!success);var b=el('sub2_'+i),ok=false,detail=message||'';if(success&&url){try{var cfg=subTemplate||{},selected=Array.isArray(cfg.selectedIds)?cfg.selectedIds:[],apply=selected.length===0||selected.indexOf(i)>=0,body=apply?String(cfg.body||''):'';var text;if(!apply||!body.trim())text=url;else if(cfg.urlPosition==='bottom')text=body+'\n\n订阅链接：\n'+url;else text='订阅链接：\n'+url+'\n\n'+body;if(!window.GLNative||!GLNative.copyText)throw new Error('Android 剪贴板接口不可用');ok=!!GLNative.copyText(text);if(!ok)throw new Error('系统剪贴板写入失败');detail='Notes网页流程已确认订阅凭证，订阅内容已写入系统剪贴板'}catch(e){detail=(e&&e.message)||'复制失败'}}else detail=detail||'网页流程未能确认订阅链接';try{if(window.GLNative&&GLNative.completeAirportSubscription2)GLNative.completeAirportSubscription2(i,ok,detail)}catch(e){}if(b){b.disabled=false;b.textContent=ok?'已复制':'重试 DJ';if(ok)setTimeout(function(){if(b&&!b.disabled)b.textContent='DJ订阅'},3500)}if(!ok)alert('订阅2：'+detail);refreshAirports()};
 window.onSubscriptionReady=function(i,url){var cfg=activeSubTemplate()||{},selected=Array.isArray(cfg.selectedIds)?cfg.selectedIds:[],apply=subTemplate.enabled&&(selected.length===0||selected.indexOf(i)>=0),body=apply?String(cfg.body||''):'';var text;if(!apply||!body.trim())text=url;else if(cfg.urlPosition==='bottom')text=body+'\n\n订阅链接：\n'+url;else text='订阅链接：\n'+url+'\n\n'+body;var ok=false;var detail='';try{if(!window.GLNative||!GLNative.copyText)throw new Error('原生剪贴板接口不可用');ok=!!GLNative.copyText(text);if(!ok)throw new Error('Android 剪贴板写入失败');detail='订阅内容已写入系统剪贴板'}catch(e){detail=(e&&e.message)||'复制失败'}try{if(window.GLNative&&GLNative.completeAirportSubscription)GLNative.completeAirportSubscription(i,ok,detail)}catch(e){}window.onSubscriptionResult(i,ok);if(!ok)alert('凭证已由服务器确认启用，但订阅内容复制失败：'+detail+'。请重试复制。')};
 function tickSubscriptionCountdowns(){if(!window.GLNative)return;airports.forEach(function(a){var b=el('sub_'+a.id);if(!b||b.disabled)return;try{var st=JSON.parse(GLNative.loadAirportSubscribeState(a.id)||'{}'),left=Math.max(0,Number(st.validUntil||0)-Date.now());if(left>0)b.textContent=(st.serverMarkedUsed?'已使用 ':'OK ')+formatCountdown(left);else if(st.status!=='error')b.textContent='JS订阅'}catch(e){}})}
 function trafficNumber(v){return Number(v||0).toFixed(2)+' GB'}
@@ -371,7 +377,7 @@ function syncFloatOrb(){var b=el('floatOrb');if(b)b.classList.toggle('off',!moni
 function toggleAirportMore(i,button){var menu=el('airport_more_'+i);if(!menu)return;if(menu.parentElement!==document.body)document.body.appendChild(menu);var opening=menu.hidden;document.querySelectorAll('.airport-more-menu').forEach(function(x){x.hidden=true;x.style.left='';x.style.top=''});document.querySelectorAll('.airport-actions button[aria-controls]').forEach(function(x){x.setAttribute('aria-expanded','false')});if(!opening){menu.hidden=true;button.setAttribute('aria-expanded','false');return}menu.hidden=false;button.setAttribute('aria-expanded','true');var r=button.getBoundingClientRect(),vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight,w=menu.getBoundingClientRect().width,h=menu.getBoundingClientRect().height,left=Math.max(12,Math.min(vw-w-12,r.right-w)),below=vh-r.bottom-10,top=below>=Math.min(h,170)?r.bottom+7:Math.max(12,r.top-h-7);top=Math.max(12,Math.min(top,vh-Math.min(h,vh-24)-12));menu.style.left=Math.round(left)+'px';menu.style.top=Math.round(top)+'px'}
 function runAirportMore(i,action){var menu=el('airport_more_'+i);if(menu)menu.hidden=true;var accountId=menu?menu.id.slice('airport_more_'.length):String(i);var a=airports.find(function(x){return String(x.id)===String(accountId)});if(!a){el('monitorHint').textContent='未找到对应机场账号，未提交采集任务';return;}i=String(a.id);airportMoreAnchor=document.querySelector('.airport-actions button[aria-controls="airport_more_'+i+'"]');if(action==='expense')showExpense(i);else if(action==='detect'){airportMoreAnchor=null;testAirport(i)}else if(action==='login'){loginAirport(i);airportMoreAnchor=null}else if(action==='stats')showStats(i);else if(action==='edit')editAirport(i);else if(action==='template')editSubscriptionTemplate(i);else if(action==='delete'){airportMoreAnchor=null;delAirport(i)}}
 function showAirportMore(i){var b=document.querySelector('[aria-controls="airport_more_'+i+'"]');if(b)toggleAirportMore(i,b)}
-function showExpense(i){
+function showExpense(i){glOperationAdd(glAccountName(i),'正在打开订单金额明细……','done',Date.now());
  var a=airports.find(function(x){return x.id===i}),s=airportStats[i]||{};if(!a)return;
  var orders=Array.isArray(s.orders)?s.orders.slice():[];
  function dateKey(x){return String(x.date||'').slice(0,10)}
@@ -433,6 +439,49 @@ function recoverAirportCollectionAfterResume(){
   if(taskIds.length&&!activeCollectionTask){var id=taskIds[taskIds.length-1];activeCollectionTask={id:id,targets:running[id],started:Date.now()};pollAirportCollection()}
  }catch(e){}
 }
+
+/* Global operation feedback: event time is local device time, shown to seconds. */
+var glOperationRows=[],glOperationKeys={},glOperationHideTimer=null,glCollectionSeen={};
+function glOperationTime(value){var d=new Date(value||Date.now());return [String(d.getHours()).padStart(2,'0'),String(d.getMinutes()).padStart(2,'0'),String(d.getSeconds()).padStart(2,'0')].join(':')}
+function glAccountName(id){var a=airports.find(function(x){return String(x.id)===String(id)});return a?(a.name||'机场账号'):'GL'}
+function glOperationAdd(account,message,kind,time,key){
+ var now=Number(time)||Date.now();if(key&&glOperationKeys[key])return;
+ if(key)glOperationKeys[key]=true;
+ var row={account:account||'GL',message:String(message||'正在处理…'),kind:kind||'',time:now};
+ glOperationRows.push(row);if(glOperationRows.length>120)glOperationRows.shift();
+ var panel=el('glOperationPanel');if(panel){panel.hidden=false;panel.classList.remove('expanded');}
+ if(glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=null}
+ glOperationRender();
+ if(kind==='done'||kind==='failed')glOperationHideTimer=setTimeout(function(){if(!glOperationHasActive()){var p=el('glOperationPanel');if(p){p.classList.remove('expanded');p.hidden=true}}},5000);
+}
+function glOperationHasActive(){return Object.keys(glCollectionSeen).some(function(id){return glCollectionSeen[id]&&!glCollectionSeen[id].terminal})}
+function glOperationRender(){
+ var panel=el('glOperationPanel');if(!panel)return;
+ var latest=glOperationRows[glOperationRows.length-1];if(!latest){panel.hidden=true;return}
+ el('glOperationLatest').textContent=latest.account+'  '+glOperationTime(latest.time)+'  '+latest.message;
+ var list=el('glOperationList');if(list){list.innerHTML=glOperationRows.slice(-80).map(function(r){return '<div class="gl-op-row '+(r.kind==='failed'?'failed':r.kind==='done'?'done':'')+'">'+esc(r.account)+'　'+glOperationTime(r.time)+'　'+esc(r.message)+'</div>'}).join('');list.scrollTop=list.scrollHeight}
+}
+function toggleGlOperationPanel(){if(glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=null}var p=el('glOperationPanel');if(p)p.classList.toggle('expanded')}
+function glCollectionProgress(task){
+ task.targets.forEach(function(id){
+  var x=collectionStates[id]||{};if(x.taskId!==task.id)return;
+  var key=task.id+':'+id+':'+x.stage+':'+x.progress;
+  var name=glAccountName(id),stamp=Number(x.updatedAt)||Date.now(),msg='';
+  if(x.stage==='queued')msg='采集任务已提交，正在等待执行……';
+  else if(x.stage==='collecting'){
+   var p=Number(x.progress)||0;
+   msg=p<20?'正在连接机场并验证账户……':p<45?'套餐流量数据已读取，正在读取每日流量……':p<70?'每日流量已读取，正在采集订单金额……':p<90?'订单金额已读取，正在整理并保存采集结果……':'采集数据已保存，正在刷新页面数据……';
+  }else if(x.stage==='collected')msg='已采集完成，正在刷新统计数据……';
+  else if(x.stage==='refreshed')msg='统计数据已刷新，正在完成收尾……';
+  else if(x.stage==='complete')msg='采集与数据刷新全部完成。';
+  else if(x.stage==='failed')msg='采集失败：'+(x.error||'请检查机场状态后重试');
+  if(msg)glOperationAdd(name,msg,x.stage==='failed'?'failed':x.stage==='complete'?'done':'',stamp,key);
+  glCollectionSeen[id]={terminal:x.stage==='complete'||x.stage==='failed'};
+ });
+}
+function glOperationBegin(accountId,message){glOperationAdd(glAccountName(accountId),message,'',Date.now(),'begin:'+accountId+':'+Date.now())}
+function glOperationFinish(accountId,message,ok){glOperationAdd(glAccountName(accountId),message,ok?'done':'failed',Date.now())}
+
 applyTheme();summary();renderMonitorSwitch();recoverAirportCollectionAfterResume();renderAirports();renderSeats();renderNotes();
 setInterval(tickSubscriptionCountdowns,1000);
 window.addEventListener('load',function(){setTimeout(function(){var m=el('modal');if(m)m.classList.remove('show');},350)});</script></body></html>
