@@ -339,11 +339,22 @@ class MainActivity : Activity() {
                 val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
                 val state = all.optJSONObject(accountId) ?: return false
                 if (state.optString("taskId") != taskId || state.optString("stage") != "collected") return false
-                state.put("stage", "complete").put("progress", 100).put("refreshedAt", System.currentTimeMillis())
+                state.put("stage", "refreshed").put("progress", 100).put("refreshedAt", System.currentTimeMillis())
                 all.put(accountId, state)
                 prefs.edit().putString("airport_collection_state", all.toString()).commit()
             } catch (_: Exception) { false }
         }
+        @JavascriptInterface fun finishAirportStatsRefresh(accountId: String, taskId: String): Boolean {
+            return try {
+                val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+                val state = all.optJSONObject(accountId) ?: return false
+                if (state.optString("taskId") != taskId || state.optString("stage") != "refreshed") return false
+                state.put("stage", "complete").put("progress", 100)
+                all.put(accountId, state)
+                prefs.edit().putString("airport_collection_state", all.toString()).commit()
+            } catch (_: Exception) { false }
+        }
+
         @JavascriptInterface fun loadAirportSubscribeState(accountId: String): String =
             prefs.getString("subscribe_state_" + accountId, "{}") ?: "{}"
 
