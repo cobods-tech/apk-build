@@ -162,6 +162,7 @@ class MainActivity : Activity() {
     }
 
     private fun scheduleMonitor() {
+        if (!prefs.getString("active_manual_collection_task", "").isNullOrBlank()) return
         val request = PeriodicWorkRequestBuilder<AirportMonitorWorker>(1, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
