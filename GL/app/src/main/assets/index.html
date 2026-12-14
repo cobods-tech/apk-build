@@ -238,7 +238,7 @@ function pollAirportCollection(){
   var ready=task.targets.filter(function(id){var x=collectionStates[id]||{};return x.taskId===task.id&&x.stage==='collected'});
   if(ready.length){
    airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');
-   ready.forEach(function(id){GLNative.markAirportStatsRefreshed(id,task.id)});
+   ready.forEach(function(id){if(GLNative.markAirportStatsRefreshed(id,task.id))setTimeout(function(){GLNative.finishAirportStatsRefresh(id,task.id);collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||"{}");renderAirports()},3000)});
    collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
   }
   renderAirports();
