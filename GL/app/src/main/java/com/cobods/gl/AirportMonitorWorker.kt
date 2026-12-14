@@ -56,6 +56,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val client = V2BoardClient(baseUrl, email, password)
                 apiClient = client
                 val summary = client.parseSubscribe(client.getSubscribe())
+                if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 30)
                 val usedGb = summary.usedBytes / 1_073_741_824.0
                 val totalGb = summary.totalBytes / 1_073_741_824.0
                 val remainingGb = summary.remainingBytes / 1_073_741_824.0
@@ -114,6 +115,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 }
 
                 val daily = client.parseDailyTraffic(client.getTrafficLog())
+                if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 55)
                 // Prefer the provider's authoritative per-day totals for today/yesterday.
                 // The local sampler is only a fallback when the API has no row for that date.
                 val yesterdayDate = previousDay(day)
@@ -148,6 +150,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 } catch (orderError: Exception) {
                     ordersError = (orderError.message ?: "订单接口读取失败").take(180)
                 }
+                if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 82)
                 daily.take(30).forEach { row ->
                     dailyJson.put(JSONObject().put("date", row.date).put("uploadBytes", row.uploadBytes)
                         .put("downloadBytes", row.downloadBytes).put("chargedBytes", row.chargedBytes)
