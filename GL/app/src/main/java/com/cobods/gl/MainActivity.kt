@@ -143,7 +143,6 @@ class MainActivity : Activity() {
         val wm = WorkManager.getInstance(this)
         // User commands supersede older user commands and temporarily yield the hourly job.
         wm.cancelUniqueWork("gl_airport_hourly")
-        wm.enqueueUniqueWork("gl_airport_manual", ExistingWorkPolicy.REPLACE, request)
         synchronized(collectionStateLock) {
             val all = try { JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
             val targets = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
@@ -158,6 +157,7 @@ class MainActivity : Activity() {
             prefs.edit().putString("active_manual_collection_task", taskId)
                 .putString("airport_collection_state", all.toString()).commit()
         }
+        wm.enqueueUniqueWork("gl_airport_manual", ExistingWorkPolicy.REPLACE, request)
         return taskId
     }
 
