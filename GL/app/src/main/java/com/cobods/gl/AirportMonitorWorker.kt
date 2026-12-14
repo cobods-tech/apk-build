@@ -32,11 +32,17 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         val hour = SimpleDateFormat("yyyy-MM-dd-HH", Locale.US).apply { timeZone = beijingZone }.format(Date(now))
         var changed = false
         var hadFailures = false
+        val taskId = inputData.getString("taskId").orEmpty()
+        val targetAccountId = inputData.getString("accountId").orEmpty()
+        val collectedIds = mutableListOf<String>()
+        val failedMessages = linkedMapOf<String, String>()
 
         for (i in 0 until accounts.length()) {
             val account = accounts.optJSONObject(i) ?: continue
             if (!account.optBoolean("enabled", true)) continue
             val id = account.optString("id", i.toString())
+            if (targetAccountId.isNotBlank() && id != targetAccountId) continue
+            if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 8)
             val record = stats.optJSONObject(id) ?: JSONObject()
             var apiClient: V2BoardClient? = null
             try {
@@ -167,6 +173,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     okDiag.optString("httpStatus"), okDiag.optString("responsePreview"))
                 stats.put(id, record)
                 changed = true
+                if (taskId.isNotBlank()) collectedIds.add(id)
             } catch (e: Exception) {
                 hadFailures = true
                 val message = e.message ?: "未知错误"
@@ -183,12 +190,44 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     diagnostic.optString("httpStatus"), diagnostic.optString("responsePreview"))
                 stats.put(id, record)
                 changed = true
+                if (taskId.isNotBlank()) failedMessages[id] = message
             }
         }
-        if (changed) prefs.edit().putString("airport_stats", stats.toString()).apply()
+        if (changed) prefs.edit().putString("airport_stats", stats.toString()).commit()
+        if (taskId.isNotBlank()) {
+            collectedIds.forEach { updateCollectionState(prefs, it, taskId, "collected", 90) }
+            failedMessages.forEach { (id, message) -> updateCollectionState(prefs, id, taskId, "failed", 0, message) }
+        }
         // Do not mark a partially failed collection as successful: WorkManager will retry
         // with backoff, while successful accounts are safe because lastUsedGb is persisted.
         return if (hadFailures) Result.retry() else Result.success()
+    }
+
+    private fun updateCollectionState(
+        prefs: android.content.SharedPreferences,
+        accountId: String,
+        taskId: String,
+        stage: String,
+        progress: Int,
+        error: String = ""
+    ) {
+        synchronized(collectionStateLock) {
+            try {
+                val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+                val state = JSONObject()
+                    .put("taskId", taskId)
+                    .put("stage", stage)
+                    .put("progress", progress)
+                    .put("updatedAt", System.currentTimeMillis())
+                    .put("error", error.take(300))
+                all.put(accountId, state)
+                prefs.edit().putString("airport_collection_state", all.toString()).commit()
+            } catch (_: Exception) { }
+        }
+    }
+
+    companion object {
+        private val collectionStateLock = Any()
     }
 
     private fun decryptAirportCredentials(prefs: android.content.SharedPreferences): String {
