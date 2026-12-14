@@ -88,7 +88,7 @@ class MainActivity : Activity() {
             override fun onShowFileChooser(
                 webView: WebView?,
                 filePathCallback: ValueCallback<Array<Uri>>?,
-                fileChooserParams: FileChooserParams?
+                fileChooserParams: WebChromeClient.FileChooserParams?
             ): Boolean {
                 backupFileChooserCallback?.onReceiveValue(null)
                 backupFileChooserCallback = filePathCallback
