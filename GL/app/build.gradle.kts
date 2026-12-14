@@ -5,6 +5,9 @@ plugins {
 android {
     namespace = "com.cobods.gl"
     compileSdk = 35
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
         applicationId = "com.cobods.gl"
         minSdk = 23
