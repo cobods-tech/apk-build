@@ -44,20 +44,20 @@ jobs:
       - name: Build GL S1.4.7
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.6.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.7.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.4.6.apk
-          ls -lh GL-S1.4.6.apk
-          sha256sum GL-S1.4.6.apk
+          test -s GL-S1.4.7.apk
+          ls -lh GL-S1.4.7.apk
+          sha256sum GL-S1.4.7.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.4.6.apk
+          "$APKSIGNER" verify --print-certs GL-S1.4.7.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.4.6
-          path: GL-S1.4.6.apk
+          name: GL-S1.4.7
+          path: GL-S1.4.7.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
@@ -67,6 +67,6 @@ jobs:
           name: GL S1.4.7
           target_commitish: gl-s1.4.7
           make_latest: false
-          files: GL-S1.4.6.apk
+          files: GL-S1.4.7.apk
           body: |
             GL S1.4.7 adds a global black operation-status panel above the bottom capsule navigation. The collapsed panel shows the latest account, local time to seconds and current action; expanded mode shows a scrollable chronological operation log. It reports real persisted collection stages, subscription activation/copy outcomes and airport login entry. The panel is informational and does not block page interaction. Completed or failed operations remain visible for five seconds before auto-hide. Existing account data, credentials, subscription templates and theme settings are preserved. Cloud build and APK signature verification are performed by this workflow; real-device validation remains pending.
