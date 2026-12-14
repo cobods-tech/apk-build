@@ -170,6 +170,13 @@ class MainActivity : Activity() {
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("gl_airport_hourly", ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
+    private fun sanitizeDiagnosticPreview(raw: String): String {
+        if (!BuildConfig.DEBUG) return ""
+        val secretPattern = Regex("""(?i)(["']?(?:password|passwd|email|username|loginUser|loginPassword|auth_data|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\s*[:=]\s*["'])(.*?)(["'])""")
+        val safe = secretPattern.replace(raw) { it.groupValues[1] + "[已隐藏]" + it.groupValues[3] }
+        return safe.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]").take(1200)
+    }
+
     @Synchronized
     private fun appendMessageLog(type: String, title: String, detail: String, httpStatus: String = "", preview: String = "") {
         try {
@@ -473,6 +480,7 @@ class MainActivity : Activity() {
                 }
             }
             Thread {
+                var diagnosticClient: V2BoardClient? = null
                 try {
                     val accounts = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
                     var account: JSONObject? = null
@@ -490,7 +498,8 @@ class MainActivity : Activity() {
                     }
                     val baseUrl = V2BoardClient.normalizeApiBase(item.optString("baseUrl"))
                     appendMessageLog("operation", "点击机场订阅", item.optString("name"))
-                    val activation = V2BoardClient(baseUrl, email, password).activateSubscribeCredential()
+                    diagnosticClient = V2BoardClient(baseUrl, email, password)
+                    val activation = diagnosticClient!!.activateSubscribeCredential()
                     val subscribeUrl = activation.subscribeUrl
                     if (!subscribeUrl.startsWith("https://")) {
                         throw IllegalStateException("服务器返回的订阅地址不是 HTTPS")
@@ -524,14 +533,22 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                     val now = System.currentTimeMillis()
                     val message = (e.message ?: "未知错误").replace(Regex("https?://\\S+"), "[链接已隐藏]").take(180)
+                    val diagnostic = diagnosticClient?.getLastDiagnostic() ?: JSONObject()
+                    val httpStatus = diagnostic.optString("httpStatus", "")
+                    val endpoint = diagnostic.optString("endpoint", "").take(160)
+                    val responsePreview = sanitizeDiagnosticPreview(diagnostic.optString("responsePreview", ""))
                     val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
-                    appendMessageLog("system", "机场订阅获取失败", message)
                     val logsKey = "subscribe_logs_" + accountId
                     val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message))
+                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message)
+                        .put("httpStatus", httpStatus).put("endpoint", endpoint)
+                        .put("responsePreview", responsePreview))
                     while (logs.length() > 100) logs.remove(0)
                     prefs.edit().putString("subscribe_state_" + accountId, state.toString())
                         .putString(logsKey, logs.toString()).apply()
+                    appendMessageLog("scrape", "机场订阅接口诊断",
+                        "失败：" + message + if (endpoint.isNotBlank()) "；接口：" + endpoint else "",
+                        httpStatus, responsePreview)
                     runOnUiThread {
                         showNotice("获取订阅链接失败", message)
                         val callback = "window.onSubscriptionResult && window.onSubscriptionResult(" +
