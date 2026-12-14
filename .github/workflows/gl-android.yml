@@ -32,7 +32,21 @@ jobs:
       - name: Validate airport login diagnostics JavaScript
         run: node --check GL/app/src/main/assets/airport-login.js
       - name: Build diagnostic debug APK
-        run: gradle -p GL :app:assembleDebug --no-daemon
+        shell: bash
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt ${attempt}/3"
+            gradle -p GL :app:assembleDebug --no-daemon --max-workers=2
+            result=$?
+            if [ "$result" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          exit "$result"
       - name: Rename and verify APK
         run: |
           cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.9-diagnostic-debug.apk
