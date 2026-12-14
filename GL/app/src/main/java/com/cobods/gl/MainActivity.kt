@@ -172,10 +172,10 @@ class MainActivity : Activity() {
 
     private fun sanitizeDiagnosticPreview(raw: String): String {
         if (!BuildConfig.DEBUG) return ""
-        val secretPattern = Regex("""(?i)(["']?(?:auth_data|password|passwd|email|username|loginUser|loginPassword|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\\s*[:=]\\s*)(?:"[^"]*"|'[^']*'|[^,\\s}&]+)""")
+        val secretPattern = Regex("""(?i)(["']?(?:auth_data|password|passwd|email|username|loginUser|loginPassword|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,\s}&]+)""")
         val safe = secretPattern.replace(raw) { it.groupValues[1] + "\"[已隐藏]\"" }
-        val noBearer = safe.replace(Regex("""(?i)\\bBearer\\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
-        return noBearer.replace(Regex("""https?://[^\\s"'<>]+"""), "[链接已隐藏]").take(800)
+        val noBearer = safe.replace(Regex("""(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
+        return noBearer.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]").take(800)
     }
 
     private fun persistSubscribeDiagnostic(
