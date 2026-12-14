@@ -19,6 +19,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.ValueCallback
+import android.net.Uri
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.app.ActivityCompat
@@ -37,6 +39,8 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var backupFileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingBackupJson: String? = null
     private val prefs by lazy { getSharedPreferences("gl_data", Context.MODE_PRIVATE) }
     private val accountKeyAlias = "gl_streaming_accounts_key"
     private val activationInProgress = mutableSetOf<String>()
@@ -80,7 +84,29 @@ class MainActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = true
-        web.webChromeClient = WebChromeClient()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                backupFileChooserCallback?.onReceiveValue(null)
+                backupFileChooserCallback = filePathCallback
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
+                }
+                return try {
+                    startActivityForResult(intent, 8302)
+                    true
+                } catch (_: Exception) {
+                    backupFileChooserCallback?.onReceiveValue(null)
+                    backupFileChooserCallback = null
+                    false
+                }
+            }
+        }
         web.webViewClient = WebViewClient()
         web.addJavascriptInterface(Bridge(), "GLNative")
         setContentView(web)
@@ -157,6 +183,26 @@ class MainActivity : Activity() {
         @JavascriptInterface fun saveMessageLogs(json: String) {
             try { prefs.edit().putString("message_logs", JSONArray(json).toString()).apply() } catch (_: Exception) { }
         }
+        @JavascriptInterface fun saveBackupFile(json: String): Boolean {
+            if (json.isBlank() || json.length > 15 * 1024 * 1024) return false
+            runOnUiThread {
+                pendingBackupJson = json
+                val fileName = "GL-backup-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) + ".json"
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, fileName)
+                }
+                try {
+                    startActivityForResult(intent, 8301)
+                } catch (_: Exception) {
+                    pendingBackupJson = null
+                    android.widget.Toast.makeText(this@MainActivity, "无法打开系统文件保存窗口", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            return true
+        }
+
         @JavascriptInterface fun exportBackupData(): String {
             return try {
                 val ids = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
@@ -200,7 +246,7 @@ class MainActivity : Activity() {
                     val id = logKeys.next()
                     editor.putString("subscribe_logs_" + id, logs.optJSONArray(id)?.toString() ?: "[]")
                 }
-                editor.apply()
+                if (!editor.commit()) return false
                 if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
                 else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
                 true
@@ -461,6 +507,28 @@ class MainActivity : Activity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (requestCode == 8301) {
+            val json = pendingBackupJson
+            pendingBackupJson = null
+            val uri = data?.data
+            if (resultCode == Activity.RESULT_OK && uri != null && json != null) {
+                try {
+                    contentResolver.openOutputStream(uri, "w")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                        ?: throw IllegalStateException("无法写入所选文件")
+                    android.widget.Toast.makeText(this, "备份已保存", android.widget.Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(this, "备份保存失败：" + (e.message ?: "未知错误"), android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            return
+        }
+        if (requestCode == 8302) {
+            val callback = backupFileChooserCallback
+            backupFileChooserCallback = null
+            val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+            callback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+            return
+        }
         if (requestCode == 8203) {
             val accountId = data?.getStringExtra("account_id").orEmpty()
             val success = resultCode == Activity.RESULT_OK
