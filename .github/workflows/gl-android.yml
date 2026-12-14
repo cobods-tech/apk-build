@@ -1,4 +1,4 @@
-name: GL S1.4.5 Android APK
+name: GL S1.4.6 Android APK
 on:
   push:
     branches: [gl-s1.4.5]
@@ -39,37 +39,37 @@ jobs:
           Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
           PY
           node --check /tmp/gl-inline.js
-      - name: Build GL S1.4.5
+      - name: Build GL S1.4.6
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.5.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.6.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.4.5.apk
-          ls -lh GL-S1.4.5.apk
-          sha256sum GL-S1.4.5.apk
+          test -s GL-S1.4.6.apk
+          ls -lh GL-S1.4.6.apk
+          sha256sum GL-S1.4.6.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.4.5.apk
+          "$APKSIGNER" verify --print-certs GL-S1.4.6.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.4.5
-          path: GL-S1.4.5.apk
+          name: GL-S1.4.6
+          path: GL-S1.4.6.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.4.5
-          name: GL S1.4.5
+          tag_name: gl-s1.4.6
+          name: GL S1.4.6
           target_commitish: gl-s1.4.5
           make_latest: false
-          files: GL-S1.4.5.apk
+          files: GL-S1.4.6.apk
           body: |
-            GL S1.4.5 fixes the airport-card collection action: the menu is portaled to the document body, so the old parent-based account ID lookup returned an empty ID and silently skipped the task. The action now resolves the account ID from the menu element itself.
-            GL S1.4.5 fixes the HTML/CSS style leakage and horizontal overflow, adds visible press feedback to floating-menu controls, and replaces manual refresh with account-scoped collection plus verified local-stat refresh progress (90% collection, 100% refresh, then grey success state).
-            GL S1.4.5 establishes the GL baseline with persistent multi-template subscription notes and a unified FlClash-inspired theme system.
+            GL S1.4.6 fixes the airport-card collection action: the menu is portaled to the document body, so the old parent-based account ID lookup returned an empty ID and silently skipped the task. The action now resolves the account ID from the menu element itself.
+            GL S1.4.6 fixes the HTML/CSS style leakage and horizontal overflow, adds visible press feedback to floating-menu controls, and replaces manual refresh with account-scoped collection plus verified local-stat refresh progress (90% collection, 100% refresh, then grey success state).
+            GL S1.4.6 establishes the GL baseline with persistent multi-template subscription notes and a unified FlClash-inspired theme system.
             - Airport cards show account name and remark, update time, a usage-proportional progress bar, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
             - Increased airport card typography, menu hit areas, form labels and primary control sizes for readability.
             - More menu is detached from the transformed card layer; each menu action has a direct button handler to avoid event-delegation and click-interception failures.
