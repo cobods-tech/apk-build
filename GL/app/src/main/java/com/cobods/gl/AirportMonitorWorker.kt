@@ -185,6 +185,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     updateCollectionState(prefs, id, taskId, "collected", 90)
                 }
             } catch (e: Exception) {
+                if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                 hadFailures = true
                 val message = e.message ?: "未知错误"
                 val diagnostic = apiClient?.getLastDiagnostic() ?: JSONObject()
@@ -235,6 +236,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
     ) {
         synchronized(collectionStateLock) {
             try {
+                if (prefs.getString("active_manual_collection_task", "") != taskId) return
                 val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
                 val state = JSONObject()
                     .put("taskId", taskId)
