@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: gl-s1.4.7
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
