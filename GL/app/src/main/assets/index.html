@@ -415,6 +415,21 @@ function exportData(){try{var data=collectBackupData(),json=JSON.stringify(data,
 function importDataFile(input){var file=input.files&&input.files[0];if(!file)return;if(file.size>15*1024*1024){alert('备份文件超过 15MB，无法导入');input.value='';return}var reader=new FileReader();reader.onload=function(){try{var obj=JSON.parse(String(reader.result||'')),d=obj&&obj.data;if(!obj||obj.format!=='GL_BACKUP'||![1,2].includes(obj.schemaVersion)||!d)throw new Error('不是 GL 支持的备份文件');['airports','seats','notes','streamAccounts'].forEach(function(k){if(!Array.isArray(d[k]))throw new Error('备份缺少有效的 '+k+' 数据')});if(!d.airportStats||typeof d.airportStats!=='object')throw new Error('机场统计数据格式错误');if(!confirm('确认从备份恢复？当前本机数据将被备份文件替换。建议先导出一份当前备份。'))return;if(window.GLNative&&GLNative.importBackupData){var ok=GLNative.importBackupData(JSON.stringify(d.native||{}));if(!ok)throw new Error('系统数据恢复失败，当前页面数据未替换')}airports=d.airports;seats=d.seats;notes=d.notes;streamAccounts=d.streamAccounts;airportStats=d.airportStats;persist();saveStreamAccounts();localStorage.setItem('gl_airport_stats',JSON.stringify(airportStats));if(window.GLNative&&GLNative.saveAirportStats)GLNative.saveAirportStats(JSON.stringify(airportStats));if(window.GLNative&&GLNative.saveMessageLogs)GLNative.saveMessageLogs(JSON.stringify(d.messageLogs||[]));else localStorage.setItem('gl_message_logs',JSON.stringify(d.messageLogs||[]));if(d.subscriptionTemplate){subTemplate=normalizeSubscriptionTemplates(d.subscriptionTemplate);persistSubscriptionTemplates()}else if(d.native&&d.native.subscribeTemplate){try{subTemplate=normalizeSubscriptionTemplates(JSON.parse(d.native.subscribeTemplate));persistSubscriptionTemplates()}catch(e){throw new Error('订阅说明模板备份格式错误，未覆盖现有模板')}}if(d.theme){if(d.theme.mode)localStorage.setItem('gl_theme_mode',d.theme.mode);if(d.theme.accent&&/^#[0-9a-fA-F]{6}$/.test(d.theme.accent))localStorage.setItem('gl_theme_accent',d.theme.accent)}applyTheme();renderAirports();renderStreamAccounts();renderSeats();renderNotes();refreshMessages();alert('导入完成。建议重新打开 GL 检查各频道数据。')}catch(e){alert('导入失败：'+e.message)}finally{input.value=''}};reader.onerror=function(){alert('读取文件失败');input.value=''};reader.readAsText(file,'utf-8')}
 
 function exportData_legacy(){var blob=new Blob([JSON.stringify({airports:airports,seats:seats,notes:notes},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='GL-backup.json';a.click();URL.revokeObjectURL(a.href)}
-applyTheme();summary();renderMonitorSwitch();renderAirports();renderSeats();renderNotes();
+function recoverAirportCollectionAfterResume(){
+ if(!window.GLNative||!GLNative.loadAirportCollectionStates)return;
+ try{
+  collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
+  var ready=Object.keys(collectionStates).filter(function(id){return collectionStates[id]&&collectionStates[id].stage==='collected'});
+  if(ready.length)airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');
+  ready.forEach(function(id){var taskId=collectionStates[id].taskId;if(taskId&&GLNative.markAirportStatsRefreshed(id,taskId))setTimeout(function(){GLNative.finishAirportStatsRefresh(id,taskId);collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');renderAirports()},3000)});
+  Object.keys(collectionStates).forEach(function(id){var x=collectionStates[id]||{};if(x.stage==='refreshed'&&x.taskId)GLNative.finishAirportStatsRefresh(id,x.taskId)});
+  collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
+  var running={};
+  Object.keys(collectionStates).forEach(function(id){var x=collectionStates[id]||{};if(x.taskId&&['queued','collecting','collected','refreshed'].indexOf(x.stage)>=0)(running[x.taskId]||(running[x.taskId]=[])).push(id)});
+  var taskIds=Object.keys(running);
+  if(taskIds.length&&!activeCollectionTask){var id=taskIds[taskIds.length-1];activeCollectionTask={id:id,targets:running[id],started:Date.now()};pollAirportCollection()}
+ }catch(e){}
+}
+applyTheme();summary();renderMonitorSwitch();recoverAirportCollectionAfterResume();renderAirports();renderSeats();renderNotes();
 setInterval(tickSubscriptionCountdowns,1000);
 window.addEventListener('load',function(){setTimeout(function(){var m=el('modal');if(m)m.classList.remove('show');},350)});</script></body></html>
