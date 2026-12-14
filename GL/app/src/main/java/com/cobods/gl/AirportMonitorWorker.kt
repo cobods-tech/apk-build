@@ -160,6 +160,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                         .put("rate3UploadBytes", row.rate3UploadBytes).put("rate3DownloadBytes", row.rate3DownloadBytes)
                         .put("displayUsage", row.displayUsage).put("unit", row.unit))
                 }
+                if (isStopped || (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId)) return Result.success()
                 record.put("lastUsedGb", usedGb).put("totalGb", totalGb).put("remainingGb", remainingGb)
                     .put("usedPercent", percent).put("expiresText", summary.expiresText)
                     .put("todayGb", todayGb).put("yesterdayGb", yesterdayGb).put("todayBuckets", buckets)
@@ -185,6 +186,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     updateCollectionState(prefs, id, taskId, "collected", 90)
                 }
             } catch (e: Exception) {
+                if (isStopped) return Result.success()
                 if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                 hadFailures = true
                 val message = e.message ?: "未知错误"
