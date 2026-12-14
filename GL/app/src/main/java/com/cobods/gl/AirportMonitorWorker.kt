@@ -34,7 +34,6 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         var hadFailures = false
         val taskId = inputData.getString("taskId").orEmpty()
         val targetAccountId = inputData.getString("accountId").orEmpty()
-        val collectedIds = mutableListOf<String>()
         val failedMessages = linkedMapOf<String, String>()
 
         for (i in 0 until accounts.length()) {
@@ -176,7 +175,12 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     okDiag.optString("httpStatus"), okDiag.optString("responsePreview"))
                 stats.put(id, record)
                 changed = true
-                if (taskId.isNotBlank()) collectedIds.add(id)
+                if (taskId.isNotBlank()) {
+                    if (!prefs.edit().putString("airport_stats", stats.toString()).commit()) {
+                        throw IllegalStateException("本地统计保存失败")
+                    }
+                    updateCollectionState(prefs, id, taskId, "collected", 90)
+                }
             } catch (e: Exception) {
                 hadFailures = true
                 val message = e.message ?: "未知错误"
@@ -198,12 +202,11 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         }
         if (changed) prefs.edit().putString("airport_stats", stats.toString()).commit()
         if (taskId.isNotBlank()) {
-            collectedIds.forEach { updateCollectionState(prefs, it, taskId, "collected", 90) }
             failedMessages.forEach { (id, message) -> updateCollectionState(prefs, id, taskId, "failed", 0, message) }
         }
-        // Do not mark a partially failed collection as successful: WorkManager will retry
-        // with backoff, while successful accounts are safe because lastUsedGb is persisted.
-        return if (hadFailures) Result.retry() else Result.success()
+        // Periodic collection retries partial failures; manual tasks report the failure to the UI
+        // so the account can be retried explicitly without a hidden background retry changing its state.
+        return if (hadFailures && taskId.isBlank()) Result.retry() else Result.success()
     }
 
     private fun updateCollectionState(
