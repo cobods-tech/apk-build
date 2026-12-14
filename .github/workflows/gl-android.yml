@@ -63,7 +63,7 @@ jobs:
         with:
           tag_name: gl-s1.4.3
           name: GL S1.4.3
-          target_commitish: gl-s1.4.3-baseline
+          target_commitish: gl-s1.4.3
           make_latest: false
           files: GL-S1.4.3.apk
           body: |
