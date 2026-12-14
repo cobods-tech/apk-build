@@ -222,7 +222,7 @@ function switchSubscriptionTemplateEditor(id){
  }
  subTemplate.activeId=id;var host=el('subTemplateEditorFields');if(host)host.innerHTML=subscriptionTemplateEditorFields(id);
 }
-function loginAirport(i){glOperationAdd(glAccountName(i),'正在打开机场登录页面……','',Date.now());var a=airports.find(function(x){return x.id===i});if(!a)return;if(!a.loginUrl){alert('请先编辑机场账号，填写登录网址和账号密码');return}if(window.GLNative&&GLNative.openAirportLogin)GLNative.openAirportLogin(a.id);else alert('请在 GL Android 应用中使用机场登录功能')}
+function loginAirport(i){glOperationAdd(glAccountName(i),'已请求打开机场登录页面。','done',Date.now());var a=airports.find(function(x){return x.id===i});if(!a)return;if(!a.loginUrl){alert('请先编辑机场账号，填写登录网址和账号密码');return}if(window.GLNative&&GLNative.openAirportLogin)GLNative.openAirportLogin(a.id);else alert('请在 GL Android 应用中使用机场登录功能')}
 function toggleMonitor(){monitorEnabled=!monitorEnabled;if(window.GLNative)GLNative.setAirportMonitoring(monitorEnabled);renderMonitorSwitch()}
 function renderMonitorSwitch(){syncFloatOrb()}
 function runAirportCheck(){glOperationAdd('全部机场','正在准备全部账户采集任务……','',Date.now());startAirportCollection(null)}
@@ -482,6 +482,7 @@ function glCollectionProgress(task){
 function glOperationBegin(accountId,message){glOperationAdd(glAccountName(accountId),message,'',Date.now(),'begin:'+accountId+':'+Date.now())}
 function glOperationFinish(accountId,message,ok){glOperationAdd(glAccountName(accountId),message,ok?'done':'failed',Date.now())}
 
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b||b.closest('#glOperationPanel'))return;var label=(b.innerText||b.getAttribute('aria-label')||'操作').replace(/\\s+/g,' ').trim();if(!label)return;var card=b.closest('.card'),name=card&&card.querySelector('.name');glOperationAdd(name?name.textContent.trim():'GL','已触发操作：'+label,'done',Date.now())},true);
 applyTheme();summary();renderMonitorSwitch();recoverAirportCollectionAfterResume();renderAirports();renderSeats();renderNotes();
 setInterval(tickSubscriptionCountdowns,1000);
 window.addEventListener('load',function(){setTimeout(function(){var m=el('modal');if(m)m.classList.remove('show');},350)});</script></body></html>
