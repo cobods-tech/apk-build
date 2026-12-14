@@ -29,18 +29,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Validate embedded JavaScript
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path('GL/app/src/main/assets/index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script[^>]*>([\\s\\S]*?)</script>', html)
-          if not scripts:
-              raise SystemExit('No inline JavaScript found')
-          Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
-          PY
-          node --check /tmp/gl-inline.js
+      - name: Validate airport login diagnostics JavaScript
+        run: node --check GL/app/src/main/assets/airport-login.js
       - name: Build diagnostic debug APK
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename and verify APK
