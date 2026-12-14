@@ -67,6 +67,7 @@ jobs:
           make_latest: false
           files: GL-S1.4.4.apk
           body: |
+            GL S1.4.4 fixes the HTML/CSS style leakage and horizontal overflow, adds visible press feedback to floating-menu controls, and replaces manual refresh with account-scoped collection plus verified local-stat refresh progress (90% collection, 100% refresh, then grey success state).
             GL S1.4.4 establishes the GL baseline with persistent multi-template subscription notes and a unified FlClash-inspired theme system.
             - Airport cards show account name and remark, update time, a usage-proportional progress bar, four inline traffic values, expiry/quota usage, and Login / More / DJ subscription / JS subscription actions.
             - Increased airport card typography, menu hit areas, form labels and primary control sizes for readability.
