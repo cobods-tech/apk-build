@@ -48,6 +48,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("gl_data", Context.MODE_PRIVATE) }
     private val accountKeyAlias = "gl_streaming_accounts_key"
     private val activationInProgress = mutableSetOf<String>()
+    private val collectionStateLock = Any()
 
     private fun accountSecretKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
