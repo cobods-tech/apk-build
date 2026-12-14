@@ -172,10 +172,10 @@ class MainActivity : Activity() {
 
     private fun sanitizeDiagnosticPreview(raw: String): String {
         if (!BuildConfig.DEBUG) return ""
-            val secretPattern = Regex("""(?i)(["']?(?:password|passwd|email|username|loginUser|loginPassword|auth_data|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\\s*[:=]\\s*)(?:"[^"]*"|'[^']*'|[^,\\s}&]+)""")
-        val safe = secretPattern.replace(raw) { it.groupValues[1] + "[已隐藏]" + it.groupValues[3] }
-        return safe.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]").take(1200)
-    }
+            val secretPattern = Regex("""(?i)(["']?(?:password|passwd|email|username|loginUser|loginPassword|auth_data|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,\s}&]+)""")
+        val safe = secretPattern.replace(raw) { it.groupValues[1] + "\"[已隐藏]\"" }
+        val noBearer = safe.replace(Regex("""(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
+        return noBearer.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]").take(1200)
 
     @Synchronized
     private fun appendMessageLog(type: String, title: String, detail: String, httpStatus: String = "", preview: String = "") {
