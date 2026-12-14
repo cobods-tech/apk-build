@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         wm.enqueueUniqueWork("gl_airport_manual", ExistingWorkPolicy.REPLACE, request)
         synchronized(collectionStateLock) {
             val all = try { JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
-            val targets = JSONArray(loadAirports())
+            val targets = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
             for (i in 0 until targets.length()) {
                 val account = targets.optJSONObject(i) ?: continue
                 val id = account.optString("id", i.toString())
