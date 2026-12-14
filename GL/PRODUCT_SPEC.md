@@ -68,3 +68,5 @@ GL is a standalone Android application. It is not the V3.8.3 notes application a
 - Subscription activation/copy and airport login actions are reported in the same panel. Independent tasks can append events without blocking one another.
 - After all tracked work completes, retain the final message for five seconds, then collapse and hide. A new event cancels the hide timer.
 - Keep all existing local account data, credentials, subscription templates, theme settings, and application signing identity intact.
+
+- Release packaging uses the exact `GL-S1.4.7.apk` filename for both verification and published release asset.
