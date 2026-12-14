@@ -440,32 +440,39 @@ function recoverAirportCollectionAfterResume(){
  }catch(e){}
 }
 
-/* Global operation feedback: event time is local device time, shown to seconds. */
-var glOperationRows=[],glOperationKeys={},glOperationHideTimer=null,glCollectionSeen={};
+/* Global operation feedback: each operation row owns one elapsed-seconds counter. */
+var glOperationRows=[],glOperationKeys={},glOperationHideTimer=null,glCollectionSeen={},glOperationActiveByAccount={};
 function glOperationTime(value){var d=new Date(value||Date.now());return [String(d.getHours()).padStart(2,'0'),String(d.getMinutes()).padStart(2,'0'),String(d.getSeconds()).padStart(2,'0')].join(':')}
+function glOperationElapsed(row,now){return Math.max(1,Math.floor(((row.endedAt||now)-row.startedAt)/1000)+1)}
 function glAccountName(id){var a=airports.find(function(x){return String(x.id)===String(id)});return a?(a.name||'机场账号'):'GL'}
 function glOperationAdd(account,message,kind,time,key){
- var now=Number(time)||Date.now();if(key&&glOperationKeys[key])return;
+ var now=Number(time)||Date.now(),name=account||'GL';
+ if(key&&glOperationKeys[key])return;
  if(key)glOperationKeys[key]=true;
- var row={account:account||'GL',message:String(message||'正在处理…'),kind:kind||'',time:now};
+ var previousIndex=glOperationActiveByAccount[name],previous=previousIndex==null?null:glOperationRows[previousIndex];
+ if(previous&&!previous.endedAt){previous.endedAt=now;previous.kind=previous.kind||'done'}
+ var row={account:name,message:String(message||'正在处理…'),kind:kind||'',time:now,startedAt:now,endedAt:(kind==='done'||kind==='failed')?now:0};
  glOperationRows.push(row);if(glOperationRows.length>120)glOperationRows.shift();
+ if(row.endedAt)delete glOperationActiveByAccount[name];else glOperationActiveByAccount[name]=glOperationRows.length-1;
  var panel=el('glOperationPanel');if(panel){panel.hidden=false;panel.classList.remove('expanded');}
  if(glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=null}
  glOperationRender();
- if(kind==='done'||kind==='failed')glOperationHideTimer=setTimeout(function(){if(!glOperationHasActive()){var p=el('glOperationPanel');if(p){p.classList.remove('expanded');p.hidden=true}}},5000);
+ if(kind==='done'||kind==='failed')glOperationScheduleHide();
 }
-function glOperationHasActive(){return Object.keys(glCollectionSeen).some(function(id){return glCollectionSeen[id]&&!glCollectionSeen[id].terminal})}
+function glOperationScheduleHide(){if(glOperationHideTimer)clearTimeout(glOperationHideTimer);glOperationHideTimer=setTimeout(function(){if(!glOperationHasActive()){var p=el('glOperationPanel');if(p){p.classList.remove('expanded');p.hidden=true}}},5000)}
+function glOperationHasActive(){return Object.keys(glOperationActiveByAccount).length>0||Object.keys(glCollectionSeen).some(function(id){return glCollectionSeen[id]&&!glCollectionSeen[id].terminal})}
+function glOperationLine(r,now){var elapsed=glOperationElapsed(r,now);return esc(r.account)+'　'+glOperationTime(r.time)+'　'+esc(r.message)+'　'+elapsed+'s'}
 function glOperationRender(){
  var panel=el('glOperationPanel');if(!panel)return;
- var latest=glOperationRows[glOperationRows.length-1];if(!latest){panel.hidden=true;return}
- el('glOperationLatest').textContent=latest.account+'  '+glOperationTime(latest.time)+'  '+latest.message;
- var list=el('glOperationList');if(list){list.innerHTML=glOperationRows.slice(-80).map(function(r){return '<div class="gl-op-row '+(r.kind==='failed'?'failed':r.kind==='done'?'done':'')+'">'+esc(r.account)+'　'+glOperationTime(r.time)+'　'+esc(r.message)+'</div>'}).join('');list.scrollTop=list.scrollHeight}
+ var now=Date.now(),latest=glOperationRows[glOperationRows.length-1];if(!latest){panel.hidden=true;return}
+ el('glOperationLatest').textContent=glOperationLine(latest,now);
+ var list=el('glOperationList');if(list){list.innerHTML=glOperationRows.slice(-80).map(function(r){return '<div class="gl-op-row '+(r.kind==='failed'?'failed':r.kind==='done'?'done':'')+'">'+glOperationLine(r,now)+'</div>'}).join('');list.scrollTop=list.scrollHeight}
 }
 function toggleGlOperationPanel(){if(glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=null}var p=el('glOperationPanel');if(p)p.classList.toggle('expanded')}
 function glCollectionProgress(task){
  task.targets.forEach(function(id){
   var x=collectionStates[id]||{};if(x.taskId!==task.id)return;
-  var key=task.id+':'+id+':'+x.stage+':'+x.progress;
+  var key=task.id+':'+id+':'+x.stage;
   var name=glAccountName(id),stamp=Number(x.updatedAt)||Date.now(),msg='';
   if(x.stage==='queued')msg='采集任务已提交，正在等待执行……';
   else if(x.stage==='collecting'){
@@ -485,4 +492,5 @@ function glOperationFinish(accountId,message,ok){glOperationAdd(glAccountName(ac
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b||b.closest('#glOperationPanel'))return;var label=(b.innerText||b.getAttribute('aria-label')||'操作').replace(/\\s+/g,' ').trim();if(!label)return;var card=b.closest('.card'),name=card&&card.querySelector('.name');glOperationAdd(name?name.textContent.trim():'GL','已触发操作：'+label,'done',Date.now())},true);
 applyTheme();summary();renderMonitorSwitch();recoverAirportCollectionAfterResume();renderAirports();renderSeats();renderNotes();
 setInterval(tickSubscriptionCountdowns,1000);
+setInterval(glOperationRender,1000);
 window.addEventListener('load',function(){setTimeout(function(){var m=el('modal');if(m)m.classList.remove('show');},350)});</script></body></html>
