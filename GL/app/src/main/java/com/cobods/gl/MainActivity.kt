@@ -29,6 +29,9 @@ import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.Data
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -36,6 +39,7 @@ import com.google.zxing.integration.android.IntentIntegrator
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.util.UUID
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -122,6 +126,23 @@ class MainActivity : Activity() {
             val channel = NotificationChannel("gl_airport", "机场流量提醒", NotificationManager.IMPORTANCE_HIGH)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
+    }
+
+    private fun enqueueAirportCollection(accountId: String? = null): String {
+        if (!prefs.getBoolean("airport_monitor_enabled", true)) return ""
+        val taskId = UUID.randomUUID().toString()
+        val data = Data.Builder().putString("taskId", taskId).apply {
+            if (!accountId.isNullOrBlank()) putString("accountId", accountId)
+        }.build()
+        val request = OneTimeWorkRequestBuilder<AirportMonitorWorker>()
+            .setInputData(data)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .addTag("gl_airport_manual")
+            .build()
+        WorkManager.getInstance(this).enqueueUniqueWork(
+            "gl_airport_manual", ExistingWorkPolicy.APPEND_OR_REPLACE, request
+        )
+        return taskId
     }
 
     private fun scheduleMonitor() {
@@ -305,12 +326,23 @@ class MainActivity : Activity() {
             prefs.edit().putBoolean("airport_monitor_enabled", enabled).apply()
             if (enabled) scheduleMonitor() else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
         }
-        @JavascriptInterface fun runAirportCheck() {
-            if (prefs.getBoolean("airport_monitor_enabled", true)) {
-                val request = androidx.work.OneTimeWorkRequestBuilder<AirportMonitorWorker>()
-                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
-                WorkManager.getInstance(this@MainActivity).enqueue(request)
-            }
+        @JavascriptInterface fun runAirportCheck(): String = enqueueAirportCollection()
+
+        @JavascriptInterface fun runAirportCheckForAccount(accountId: String): String =
+            enqueueAirportCollection(accountId)
+
+        @JavascriptInterface fun loadAirportCollectionStates(): String =
+            prefs.getString("airport_collection_state", "{}") ?: "{}"
+
+        @JavascriptInterface fun markAirportStatsRefreshed(accountId: String, taskId: String): Boolean {
+            return try {
+                val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+                val state = all.optJSONObject(accountId) ?: return false
+                if (state.optString("taskId") != taskId || state.optString("stage") != "collected") return false
+                state.put("stage", "complete").put("progress", 100).put("refreshedAt", System.currentTimeMillis())
+                all.put(accountId, state)
+                prefs.edit().putString("airport_collection_state", all.toString()).commit()
+            } catch (_: Exception) { false }
         }
         @JavascriptInterface fun loadAirportSubscribeState(accountId: String): String =
             prefs.getString("subscribe_state_" + accountId, "{}") ?: "{}"
