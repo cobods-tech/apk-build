@@ -172,10 +172,45 @@ class MainActivity : Activity() {
 
     private fun sanitizeDiagnosticPreview(raw: String): String {
         if (!BuildConfig.DEBUG) return ""
-            val secretPattern = Regex("""(?i)(["']?(?:password|passwd|email|username|loginUser|loginPassword|auth_data|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,\s}&]+)""")
+        val secretPattern = Regex("""(?i)(["']?(?:auth_data|password|passwd|email|username|loginUser|loginPassword|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\\s*[:=]\\s*)(?:"[^"]*"|'[^']*'|[^,\\s}&]+)""")
         val safe = secretPattern.replace(raw) { it.groupValues[1] + "\"[已隐藏]\"" }
-        val noBearer = safe.replace(Regex("""(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
-        return noBearer.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]").take(1200)
+        val noBearer = safe.replace(Regex("""(?i)\\bBearer\\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
+        return noBearer.replace(Regex("""https?://[^\\s"'<>]+"""), "[链接已隐藏]").take(800)
+    }
+
+    private fun persistSubscribeDiagnostic(
+        accountId: String,
+        client: V2BoardClient?,
+        outcome: String,
+        errorMessage: String = ""
+    ) {
+        if (!BuildConfig.DEBUG) return
+        try {
+            val diagnostic = client?.getLastDiagnostic() ?: JSONObject()
+            val httpStatus = diagnostic.optString("httpStatus", "")
+            val endpoint = diagnostic.optString("endpoint", "").substringBefore("?").take(160)
+            val responsePreview = sanitizeDiagnosticPreview(diagnostic.optString("responsePreview", ""))
+            val now = System.currentTimeMillis()
+            val row = JSONObject()
+                .put("time", now)
+                .put("result", outcome)
+                .put("httpStatus", httpStatus)
+                .put("endpoint", endpoint)
+                .put("responsePreview", responsePreview)
+            if (errorMessage.isNotBlank()) row.put("message", errorMessage.take(180))
+            val logsKey = "subscribe_logs_" + accountId
+            val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+            logs.put(row)
+            while (logs.length() > 100) logs.remove(0)
+            prefs.edit().putString(logsKey, logs.toString()).apply()
+            val detail = buildString {
+                append("结果：").append(outcome)
+                if (errorMessage.isNotBlank()) append("；错误：").append(errorMessage.take(180))
+                if (endpoint.isNotBlank()) append("；接口：").append(endpoint)
+            }
+            appendMessageLog("scrape", "机场订阅接口诊断", detail, httpStatus, responsePreview)
+        } catch (_: Exception) { }
+    }
 
     @Synchronized
     private fun appendMessageLog(type: String, title: String, detail: String, httpStatus: String = "", preview: String = "") {
@@ -504,6 +539,7 @@ class MainActivity : Activity() {
                     if (!subscribeUrl.startsWith("https://")) {
                         throw IllegalStateException("服务器返回的订阅地址不是 HTTPS")
                     }
+                    persistSubscribeDiagnostic(accountId, diagnosticClient, "success")
                     val now = System.currentTimeMillis()
                     val tenMinuteDeadline = now + 10L * 60L * 1000L
                     val deadline = if (activation.expiresAtMillis > now)
@@ -533,22 +569,9 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                     val now = System.currentTimeMillis()
                     val message = (e.message ?: "未知错误").replace(Regex("https?://\\S+"), "[链接已隐藏]").take(180)
-                    val diagnostic = diagnosticClient?.getLastDiagnostic() ?: JSONObject()
-                    val httpStatus = diagnostic.optString("httpStatus", "")
-                    val endpoint = diagnostic.optString("endpoint", "").take(160)
-                    val responsePreview = sanitizeDiagnosticPreview(diagnostic.optString("responsePreview", ""))
+                    persistSubscribeDiagnostic(accountId, diagnosticClient, "failed", message)
                     val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
-                    val logsKey = "subscribe_logs_" + accountId
-                    val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message)
-                        .put("httpStatus", httpStatus).put("endpoint", endpoint)
-                        .put("responsePreview", responsePreview))
-                    while (logs.length() > 100) logs.remove(0)
-                    prefs.edit().putString("subscribe_state_" + accountId, state.toString())
-                        .putString(logsKey, logs.toString()).apply()
-                    appendMessageLog("scrape", "机场订阅接口诊断",
-                        "失败：" + message + if (endpoint.isNotBlank()) "；接口：" + endpoint else "",
-                        httpStatus, responsePreview)
+                    prefs.edit().putString("subscribe_state_" + accountId, state.toString()).apply()
                     runOnUiThread {
                         showNotice("获取订阅链接失败", message)
                         val callback = "window.onSubscriptionResult && window.onSubscriptionResult(" +
