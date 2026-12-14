@@ -98,8 +98,9 @@ class AirportCopyActivity : Activity() {
         if (!BuildConfig.DEBUG) return
         try {
             var safe = raw
-            val secretPattern = Regex("""(?i)(["']?(?:password|passwd|email|username|loginUser|loginPassword|auth_data|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\s*[:=]\s*["'])(.*?)(["'])""")
-            safe = secretPattern.replace(safe) { it.groupValues[1] + "[已隐藏]" + it.groupValues[3] }
+            val secretPattern = Regex("""(?i)(["']?(?:password|passwd|email|username|loginUser|loginPassword|auth_data|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\\s*[:=]\\s*)(?:"[^"]*"|'[^']*'|[^,\\s}&]+)""")
+            safe = secretPattern.replace(safe) { it.groupValues[1] + "\"[已隐藏]\"" }
+            safe = safe.replace(Regex("""(?i)\\bBearer\\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
             safe = safe.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]").take(1200)
             val prefs = getSharedPreferences("gl_data", Context.MODE_PRIVATE)
             val rows = org.json.JSONArray(prefs.getString("message_logs", "[]") ?: "[]")
