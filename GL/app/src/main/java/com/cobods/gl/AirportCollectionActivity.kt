@@ -54,7 +54,7 @@ class AirportCollectionActivity : Activity() {
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
         statusView = TextView(this).apply {
             text = "机场采集准备中…"; textSize = 13f; setTextColor(Color.WHITE)
-            setPadding(14, 12, 14, 12); setBackgroundColor(Color.BLACK)
+            setPadding(14, 12, 14, 12); setBackgroundColor(Color.BLACK); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
         }
         root.addView(statusView, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
@@ -76,7 +76,7 @@ class AirportCollectionActivity : Activity() {
         setStatus("第 " + (index + 1) + "/" + accounts.size + " 个：" + account.name + " · 正在打开机场网页")
         val web = WebView(this)
         page = web
-        root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(web, 0, LinearLayout.LayoutParams(1, 1))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.databaseEnabled = true
@@ -118,7 +118,7 @@ class AirportCollectionActivity : Activity() {
                         val account = accounts.getOrNull(index) ?: return@runOnUiThread
                         setStatus("第 " + (index + 1) + "/" + accounts.size + " 个：" + account.name + " · " + value)
                         updateState(account.id, "collecting", 55, if (state.optBoolean("error")) value else "")
-                        if (state.optBoolean("error")) handler.postDelayed({ finishAccount(false, value) }, 900L)
+                        if (value.startsWith("失败：") || value.startsWith("失败:")) handler.postDelayed({ finishAccount(false, value) }, 900L)
                         else if (value == "套餐同步结束" || value == "套餐信息已读取") handler.postDelayed({ finishAccount(true, "") }, 700L)
                     }
                     message.startsWith("__REMAINING__") -> remaining = try { JSONObject(message.removePrefix("__REMAINING__")) } catch (_: Exception) { null }
