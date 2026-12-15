@@ -59,7 +59,11 @@ class AirportCollectionActivity : Activity() {
         root.addView(statusView, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
         if (taskId.isBlank() || accounts.isEmpty()) { finish(); return }
-        startNext()
+        // Begin with a clean browser profile so no previous app session can leak into account #1.
+        WebStorage.getInstance().deleteAllData()
+        CookieManager.getInstance().removeAllCookies {
+            runOnUiThread { CookieManager.getInstance().flush(); startNext() }
+        }
     }
 
     private fun startNext() {
@@ -72,6 +76,13 @@ class AirportCollectionActivity : Activity() {
         }
         val account = accounts[index]
         injected = false; accountDone = false; remaining = null; quotaText = ""; traffic = null; orders = null
+        val safeUrl = BrowserCore.normalizeHttpUrl(account.url)
+        if (account.email.isBlank() || account.password.isBlank() || safeUrl == null || !safeUrl.startsWith("https://")) {
+            updateState(account.id, "failed", 0, "机场登录网址或账号密码缺失/无效")
+            index++
+            handler.post { startNext() }
+            return
+        }
         updateState(account.id, "collecting", 12, "")
         setStatus("第 " + (index + 1) + "/" + accounts.size + " 个：" + account.name + " · 正在打开机场网页")
         val web = WebView(this)
@@ -92,7 +103,7 @@ class AirportCollectionActivity : Activity() {
         CookieManager.getInstance().setAcceptCookie(true)
         handler.removeCallbacks(accountTimeout)
         handler.postDelayed(accountTimeout, 90_000L)
-        web.loadUrl(account.url)
+        web.loadUrl(safeUrl)
     }
 
     private fun injectAutomation(view: WebView, account: Account) {
@@ -173,16 +184,11 @@ class AirportCollectionActivity : Activity() {
                     callbackReceived = true
                     handler.removeCallbacks(cleanupTimeout)
                     CookieManager.getInstance().flush()
-                    if (!removed) {
-                        taskFinished = true
-                        updateState(accounts[index].id, "failed", 0, "Cookie 清理未确认，已停止后续账号")
-                        setStatus("Cookie 清理未确认，批量任务已安全停止")
-                        finish()
-                    } else {
-                        accounts[index].password = ""
-                        index++
-                        handler.postDelayed({ startNext() }, 180L)
-                    }
+                    // The callback itself confirms the deletion operation completed; false means
+                    // there were no cookies to remove, not that the cleanup failed.
+                    accounts[index].password = ""
+                    index++
+                    handler.postDelayed({ startNext() }, 180L)
                 }
             }
         } catch (_: Exception) {
@@ -199,6 +205,7 @@ class AirportCollectionActivity : Activity() {
         var totalGb = record.optDouble("totalGb", 0.0)
         var remainingGb = record.optDouble("remainingGb", 0.0)
         var usedGb = record.optDouble("lastUsedGb", 0.0)
+        var freshQuota = false
         var expires = record.optString("expiresText", "—")
         remaining?.let {
             if (it.has("remaining")) remainingGb = it.optDouble("remaining") / 1_073_741_824.0
@@ -210,9 +217,12 @@ class AirportCollectionActivity : Activity() {
             remainingGb = quota.groupValues[2].toDoubleOrNull() ?: remainingGb
             usedGb = quota.groupValues[3].toDoubleOrNull() ?: usedGb
             totalGb = quota.groupValues[4].toDoubleOrNull() ?: totalGb
+            freshQuota = true
         }
         if (totalGb > 0.0) {
-            if (usedGb <= 0.0) usedGb = (totalGb - remainingGb).coerceAtLeast(0.0)
+            if (freshQuota) remainingGb = (totalGb - usedGb).coerceAtLeast(0.0)
+            else if (remaining != null && remaining!!.has("remaining")) usedGb = (totalGb - remainingGb).coerceAtLeast(0.0)
+            else if (usedGb <= 0.0) usedGb = (totalGb - remainingGb).coerceAtLeast(0.0)
             else remainingGb = (totalGb - usedGb).coerceAtLeast(0.0)
         }
         traffic?.let { rows ->
