@@ -1,13 +1,13 @@
-name: GL S1.4.4 Collection Fix Collection Fix Android APK
+name: GL S1.4.4 Collection Fix Android APK
 on:
   push:
-    branches: [gl-s1.4.4-collection-fix-collection-fix]
+    branches: [gl-s1.4.4-collection-fix]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.4.4-collection-fix-collection-fix-${{ github.ref }}
+  group: gl-s1.4.4-collection-fix-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -39,23 +39,23 @@ jobs:
           Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
           PY
           node --check /tmp/gl-inline.js
-      - name: Build GL S1.4.4 Collection Fix Collection Fix
+      - name: Build GL S1.4.4 Collection Fix
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.4-collection-fix-collection-fix.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.4-collection-fix.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.4.4-collection-fix-collection-fix.apk
-          ls -lh GL-S1.4.4-collection-fix-collection-fix.apk
-          sha256sum GL-S1.4.4-collection-fix-collection-fix.apk
+          test -s GL-S1.4.4-collection-fix.apk
+          ls -lh GL-S1.4.4-collection-fix.apk
+          sha256sum GL-S1.4.4-collection-fix.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.4.4-collection-fix-collection-fix.apk
+          "$APKSIGNER" verify --print-certs GL-S1.4.4-collection-fix.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: GL-S1.4.4-collection-fix
-          path: GL-S1.4.4-collection-fix-collection-fix.apk
+          path: GL-S1.4.4-collection-fix.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
@@ -65,7 +65,7 @@ jobs:
           name: GL S1.4.4 Collection Fix
           target_commitish: gl-s1.4.4-collection-fix
           make_latest: false
-          files: GL-S1.4.4-collection-fix-collection-fix.apk
+          files: GL-S1.4.4-collection-fix.apk
           body: |
             GL S1.4.4 Collection Fix tests a manual collection queue scheduling fix based on S1.4.4. It changes the unique-work policy to REPLACE; all other S1.4.4 features are retained. Real-device validation remains pending.
 
