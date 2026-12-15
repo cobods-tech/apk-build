@@ -195,6 +195,8 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                         throw IllegalStateException("本地统计保存失败")
                     }
                     updateCollectionState(prefs, id, taskId, "collected", 90)
+                    waitForPanelRefresh(prefs, id, taskId)
+                    try { Thread.sleep(1_000L) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
                 }
             } catch (e: Exception) {
                 hadFailures = true
@@ -224,6 +226,28 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         return if (hadFailures && taskId.isBlank()) Result.retry() else Result.success()
     }
 
+    private fun waitForPanelRefresh(
+        prefs: android.content.SharedPreferences,
+        accountId: String,
+        taskId: String
+    ) {
+        // Wait briefly for the WebView to acknowledge this account's panel refresh.
+        // If Android suspends the UI, the worker must not remain blocked indefinitely.
+        val deadline = System.currentTimeMillis() + 8_000L
+        while (System.currentTimeMillis() < deadline && !isStopped) {
+            val stage = try {
+                JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+                    .optJSONObject(accountId)?.takeIf { it.optString("taskId") == taskId }
+                    ?.optString("stage").orEmpty()
+            } catch (_: Exception) { "" }
+            if (stage == "complete" || stage == "failed") return
+            try { Thread.sleep(120L) } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return
+            }
+        }
+    }
+
     private fun updateCollectionState(
         prefs: android.content.SharedPreferences,
         accountId: String,
@@ -235,12 +259,20 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         synchronized(collectionStateLock) {
             try {
                 val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+                val now = System.currentTimeMillis()
+                val previous = all.optJSONObject(accountId)?.takeIf { it.optString("taskId") == taskId } ?: JSONObject()
                 val state = JSONObject()
                     .put("taskId", taskId)
                     .put("stage", stage)
                     .put("progress", progress)
-                    .put("updatedAt", System.currentTimeMillis())
+                    .put("updatedAt", now)
                     .put("error", error.take(300))
+                listOf("collectStartedAt", "collectedAt", "refreshedAt", "completedAt", "failedAt").forEach { key ->
+                    if (previous.has(key)) state.put(key, previous.opt(key))
+                }
+                if (stage == "collecting" && !state.has("collectStartedAt")) state.put("collectStartedAt", now)
+                if (stage == "collected") state.put("collectedAt", now)
+                if (stage == "failed") state.put("failedAt", now)
                 all.put(accountId, state)
                 prefs.edit().putString("airport_collection_state", all.toString()).commit()
             } catch (_: Exception) { }
