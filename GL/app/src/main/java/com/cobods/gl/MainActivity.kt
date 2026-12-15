@@ -142,7 +142,6 @@ class MainActivity : Activity() {
             .build()
         val wm = WorkManager.getInstance(this)
         // User commands supersede older user commands and temporarily yield the hourly job.
-        wm.cancelUniqueWork("gl_airport_hourly")
         synchronized(collectionStateLock) {
             val all = try { JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
             // A new manual command replaces the previous unique worker. Mark every unfinished
@@ -170,9 +169,10 @@ class MainActivity : Activity() {
                     .put("progress", 3).put("updatedAt", System.currentTimeMillis()).put("error", ""))
             }
             if (!targetFound) return ""
-            prefs.edit().putString("active_manual_collection_task", taskId)
-                .putString("airport_collection_state", all.toString()).commit()
+            if (!prefs.edit().putString("active_manual_collection_task", taskId)
+                    .putString("airport_collection_state", all.toString()).commit()) return ""
         }
+        wm.cancelUniqueWork("gl_airport_hourly")
         wm.enqueueUniqueWork("gl_airport_manual", ExistingWorkPolicy.REPLACE, request)
         return taskId
     }
