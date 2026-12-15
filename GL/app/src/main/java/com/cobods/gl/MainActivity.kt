@@ -146,7 +146,19 @@ class MainActivity : Activity() {
     }
 
     private fun scheduleMonitor() {
+        // Align the first recurring snapshot to Beijing local :05. WorkManager may defer it for battery/network policy.
+        val now = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
+        val next = (now.clone() as java.util.Calendar).apply {
+            set(java.util.Calendar.MINUTE, 5)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            if (timeInMillis <= now.timeInMillis) add(java.util.Calendar.HOUR_OF_DAY, 1)
+        }
+        val initialDelay = (next.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+        val sampleData = Data.Builder().putBoolean("hourlySample", true).build()
         val request = PeriodicWorkRequestBuilder<AirportMonitorWorker>(1, TimeUnit.HOURS)
+            .setInputData(sampleData)
+            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
             .build()
