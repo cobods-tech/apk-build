@@ -118,8 +118,31 @@ class MainActivity : Activity() {
         WorkManager.getInstance(this).cancelUniqueWork("gl_airport_hourly")
         WorkManager.getInstance(this).cancelUniqueWork("gl_airport_manual")
         prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
+        recoverInterruptedLegacyCollection()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 301)
+        }
+    }
+
+    private fun recoverInterruptedLegacyCollection() {
+        val taskId = prefs.getString("active_legacy_collection_task", "").orEmpty()
+        if (taskId.isBlank()) return
+        try {
+            val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+            val keys = all.keys()
+            while (keys.hasNext()) {
+                val id = keys.next()
+                val state = all.optJSONObject(id) ?: continue
+                if (state.optString("taskId") == taskId && state.optString("stage") in setOf("queued", "collecting")) {
+                    state.put("stage", "failed").put("progress", 0)
+                        .put("error", "应用重启，网页采集任务中断")
+                        .put("updatedAt", System.currentTimeMillis())
+                }
+            }
+            prefs.edit().putString("airport_collection_state", all.toString())
+                .remove("active_legacy_collection_task").commit()
+        } catch (_: Exception) {
+            prefs.edit().remove("active_legacy_collection_task").apply()
         }
     }
 
