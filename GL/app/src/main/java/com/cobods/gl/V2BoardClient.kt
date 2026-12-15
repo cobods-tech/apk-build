@@ -48,7 +48,9 @@ class V2BoardClient(
 
     private val baseUrl = baseUrl.trim().trimEnd('/')
     @Volatile private var authData: String = ""
-    private val requestDiagnostic = ThreadLocal.withInitial { JSONObject() }
+    private val requestDiagnostic = object : ThreadLocal<JSONObject>() {
+        override fun initialValue(): JSONObject = JSONObject()
+    }
 
     fun getLastDiagnostic(): JSONObject = JSONObject(requestDiagnostic.get().toString())
 
