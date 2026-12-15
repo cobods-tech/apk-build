@@ -251,6 +251,7 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface fun openBrowser() { runOnUiThread { startActivity(Intent(this@MainActivity, BrowserActivity::class.java)) } }
         @JavascriptInterface fun saveAirports(json: String) {
             try {
                 val incoming = JSONArray(json); val publicRows = JSONArray(); val secrets = JSONObject()
