@@ -36,11 +36,11 @@ jobs:
           import re
           from pathlib import Path
           html = Path("GL/app/src/main/assets/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S)
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
           scripts = [script for script in scripts if script.strip()]
           if not scripts:
               raise SystemExit("No inline GL UI script found")
-          Path("/tmp/gl-index.js").write_text("\\n".join(scripts), encoding="utf-8")
+          Path("/tmp/gl-index.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/gl-index.js
       - name: Build GL debug APK
