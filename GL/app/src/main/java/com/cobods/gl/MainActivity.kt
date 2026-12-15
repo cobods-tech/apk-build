@@ -378,12 +378,11 @@ class MainActivity : Activity() {
             if (selected.length() == 0) return ""
             if (!prefs.edit().putString("airport_collection_state", states.toString()).commit()) return ""
             appendMessageLog("operation", "启动机场网页采集", "按账号顺序逐个登录、读取套餐/流量/订单并清理会话")
-            if (!prefs.edit().putString("active_legacy_collection_task", taskId).commit()) return ""
+            synchronized(collectionStateLock) {
+                if (!prefs.getString("active_legacy_collection_task", "").isNullOrBlank() || collectionCoordinator != null) return ""
+                if (!prefs.edit().putString("active_legacy_collection_task", taskId).commit()) return ""
+            }
             runOnUiThread {
-                if (collectionCoordinator != null) {
-                    prefs.edit().remove("active_legacy_collection_task").apply()
-                    return@runOnUiThread
-                }
                 collectionCoordinator = AirportCollectionCoordinator(
                     this@MainActivity, root, selected.toString(), taskId
                 ) {
