@@ -232,7 +232,7 @@ function startAirportCollection(accountId){
  if(accountId){var selected=airports.find(function(a){return String(a.id)===String(accountId)});if(!selected)return;if(selected.enabled===false){alert('该机场账号已暂停监控，请先在编辑机场中启用');return}}
  var taskId=accountId?GLNative.runAirportCheckForAccount(String(accountId)):GLNative.runAirportCheck();
  if(!taskId){alert('采集任务未能提交，请检查账号资料和网络');return}
- activeCollectionTask={id:String(taskId),targets:targets,started:Date.now()};glCollectionSeen={};targets.forEach(function(id){glOperationAdd(glAccountName(id),'采集任务已提交，正在等待执行……','',Date.now(),'queued:'+taskId+':'+id)});
+ activeCollectionTask={id:String(taskId),targets:targets,started:Date.now()};glCollectionSeen={};
  targets.forEach(function(id){collectionStates[id]={taskId:String(taskId),stage:'queued',progress:3,error:''}});
  el('monitorHint').textContent=accountId?'正在采集该机场账号…':'正在采集全部启用机场账号…';
  renderAirports();pollAirportCollection();
@@ -472,16 +472,29 @@ function glCollectionProgress(task){
  task.targets.forEach(function(id){
   var x=collectionStates[id]||{};if(x.taskId!==task.id)return;
   var key=task.id+':'+id+':'+x.stage;
-  var name=glAccountName(id),stamp=Number(x.updatedAt)||Date.now(),msg='';
-  if(x.stage==='queued')msg='采集任务已提交，正在等待执行……';
-  else if(x.stage==='collecting'){
+  var name=glAccountName(id),stamp=Number(x.updatedAt)||Date.now(),msg='',kind='';
+  if(x.stage==='queued'){
+   glCollectionSeen[id]={terminal:false};
+   return;
+  }else if(x.stage==='collecting'){
    var p=Number(x.progress)||0;
    msg=p<20?'正在连接机场并验证账户……':p<45?'套餐流量数据已读取，正在读取每日流量……':p<70?'每日流量已读取，正在采集订单金额……':p<90?'订单金额已读取，正在整理并保存采集结果……':'采集数据已保存，正在刷新页面数据……';
-  }else if(x.stage==='collected')msg='已采集完成，正在刷新统计数据……';
+  }else if(x.stage==='collected')msg='已采集完成，正在清理网页会话并刷新统计数据……';
   else if(x.stage==='refreshed')msg='统计数据已刷新，正在完成收尾……';
-  else if(x.stage==='complete')msg='采集与数据刷新全部完成。';
-  else if(x.stage==='failed')msg='采集失败：'+(x.error||'请检查机场状态后重试');
-  if(x.statusText&&x.stage!=='complete')msg=String(x.statusText);\n  if(msg)glOperationAdd(name,msg,x.stage==='failed'?'failed':x.stage==='complete'?'done':'',stamp,key);
+  else if(x.stage==='complete'){msg='采集与数据刷新全部完成。';kind='done'}
+  else if(x.stage==='failed'){msg='采集失败：'+(x.error||'请检查机场状态后重试');kind='failed'}
+  if(x.statusText&&x.stage!=='complete')msg=String(x.statusText);
+  var active=glOperationActiveByAccount[name];
+  if(kind){
+   if(active&&!active.endedAt){
+    active.message=msg;active.kind=kind;active.endedAt=stamp;
+    delete glOperationActiveByAccount[name];
+    glOperationRender();glOperationScheduleHide();
+   }else glOperationAdd(name,msg,kind,stamp,key);
+  }else if(msg){
+   if(active&&!active.endedAt){active.message=msg;glOperationRender()}
+   else glOperationAdd(name,msg,'',stamp,key);
+  }
   glCollectionSeen[id]={terminal:x.stage==='complete'||x.stage==='failed'};
  });
 }
