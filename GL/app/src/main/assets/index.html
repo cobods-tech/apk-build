@@ -259,9 +259,9 @@ function pollAirportCollection(){
    el('monitorHint').textContent=failures?'采集完成，但有 '+failures+' 个账号失败；失败账号未标记成功。':'采集与统计刷新全部完成。';
    activeCollectionTask=null;glOperationRows.length&&glOperationRender();if(!glOperationHasActive()&&glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=setTimeout(function(){var p=el('glOperationPanel');if(p){p.classList.remove('expanded');p.hidden=true}},5000)}return;
   }
-  if(Date.now()-task.started>600000){el('monitorHint').textContent='采集仍在后台等待或执行，可稍后查看各账号状态。';activeCollectionTask=null;return}
+  if(Date.now()-task.started>600000&&!task.slowNotice){task.slowNotice=true;el('monitorHint').textContent='采集时间较长，后台仍在执行或等待；GL 会继续跟踪各账号状态。'}
  }catch(e){el('monitorHint').textContent='正在等待后台采集结果…'}
- setTimeout(pollAirportCollection,650);
+ setTimeout(pollAirportCollection,task.slowNotice?2000:650);
 }
 function refreshAirportStats(){if(window.GLNative){try{airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}')}catch(e){airportStats={};collectionStates={}}}renderAirports()}
 function fmtTime(v){return v?new Date(v).toLocaleString():'尚未采集'}
@@ -449,11 +449,12 @@ function glOperationAdd(account,message,kind,time,key){
  var now=Number(time)||Date.now(),name=account||'GL';
  if(key&&glOperationKeys[key])return;
  if(key)glOperationKeys[key]=true;
- var previousIndex=glOperationActiveByAccount[name],previous=previousIndex==null?null:glOperationRows[previousIndex];
+ var previous=glOperationActiveByAccount[name]||null;
  if(previous&&!previous.endedAt){previous.endedAt=now;previous.kind=previous.kind||'done'}
  var row={account:name,message:String(message||'正在处理…'),kind:kind||'',time:now,startedAt:now,endedAt:(kind==='done'||kind==='failed')?now:0};
- glOperationRows.push(row);if(glOperationRows.length>120)glOperationRows.shift();
- if(row.endedAt)delete glOperationActiveByAccount[name];else glOperationActiveByAccount[name]=glOperationRows.length-1;
+ glOperationRows.push(row);
+ if(glOperationRows.length>120){var dropIndex=glOperationRows.findIndex(function(x){return !!x.endedAt});if(dropIndex>=0)glOperationRows.splice(dropIndex,1)}
+ if(row.endedAt)delete glOperationActiveByAccount[name];else glOperationActiveByAccount[name]=row;
  var panel=el('glOperationPanel');if(panel){panel.hidden=false;panel.classList.remove('expanded');}
  if(glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=null}
  glOperationRender();
