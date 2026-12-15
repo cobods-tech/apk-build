@@ -140,7 +140,7 @@ class MainActivity : Activity() {
             .addTag("gl_airport_manual")
             .build()
         WorkManager.getInstance(this).enqueueUniqueWork(
-            "gl_airport_manual", ExistingWorkPolicy.APPEND_OR_REPLACE, request
+            "gl_airport_manual", ExistingWorkPolicy.REPLACE, request
         )
         return taskId
     }
