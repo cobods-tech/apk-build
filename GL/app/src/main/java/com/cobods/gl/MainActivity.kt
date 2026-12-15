@@ -202,7 +202,6 @@ class MainActivity : Activity() {
                 for (i in 0 until incoming.length()) {
                     val item = incoming.optJSONObject(i) ?: continue
                     val copy = JSONObject(item.toString()); val id = copy.optString("id", i.toString())
-                    copy.put("baseUrl", V2BoardClient.normalizeApiBase(copy.optString("baseUrl")))
                     val login = JSONObject().put("loginUrl", copy.optString("loginUrl")).put("loginUser", copy.optString("loginUser")).put("loginPassword", copy.optString("loginPassword"))
                     if (login.optString("loginUser").isNotBlank() || login.optString("loginPassword").isNotBlank()) secrets.put(id, login)
                     copy.remove("loginUser"); copy.remove("loginPassword"); publicRows.put(copy)
