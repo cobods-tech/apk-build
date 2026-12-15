@@ -23,6 +23,7 @@ import android.webkit.ValueCallback
 import android.net.Uri
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -34,6 +35,8 @@ import java.util.UUID
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var root: FrameLayout
+    private var collectionCoordinator: AirportCollectionCoordinator? = null
     private var backupFileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingBackupJson: String? = null
     private val prefs by lazy { getSharedPreferences("gl_data", Context.MODE_PRIVATE) }
@@ -105,7 +108,11 @@ class MainActivity : Activity() {
         }
         web.webViewClient = WebViewClient()
         web.addJavascriptInterface(Bridge(), "GLNative")
-        setContentView(web)
+        root = FrameLayout(this)
+        root.addView(web, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
         web.loadUrl("file:///android_asset/index.html")
         // Cancel the retired API collector and hourly scheduler left by older GL builds.
         WorkManager.getInstance(this).cancelUniqueWork("gl_airport_hourly")
@@ -371,9 +378,19 @@ class MainActivity : Activity() {
             if (selected.length() == 0) return ""
             if (!prefs.edit().putString("airport_collection_state", states.toString()).commit()) return ""
             appendMessageLog("operation", "启动机场网页采集", "按账号顺序逐个登录、读取套餐/流量/订单并清理会话")
-            val intent = Intent(this@MainActivity, AirportCollectionActivity::class.java)
-                .putExtra("task_id", taskId).putExtra("items", selected.toString())
-            runOnUiThread { startActivity(intent) }
+            if (!prefs.edit().putString("active_legacy_collection_task", taskId).commit()) return ""
+            runOnUiThread {
+                if (collectionCoordinator != null) {
+                    prefs.edit().remove("active_legacy_collection_task").apply()
+                    return@runOnUiThread
+                }
+                collectionCoordinator = AirportCollectionCoordinator(
+                    this@MainActivity, root, selected.toString(), taskId
+                ) {
+                    collectionCoordinator = null
+                    prefs.edit().remove("active_legacy_collection_task").apply()
+                }.start()
+            }
             return taskId
         }
 
@@ -591,6 +608,12 @@ class MainActivity : Activity() {
                 .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
             getSystemService(NotificationManager::class.java).notify((System.currentTimeMillis() % 100000).toInt(), n)
         }
+    }
+
+    override fun onDestroy() {
+        collectionCoordinator?.cancel()
+        collectionCoordinator = null
+        super.onDestroy()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
