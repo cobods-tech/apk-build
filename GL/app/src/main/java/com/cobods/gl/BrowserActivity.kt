@@ -56,7 +56,6 @@ class BrowserActivity : Activity() {
         buildUi()
         val initialUrl = intent.getStringExtra("url").orEmpty()
         if (initialUrl.isBlank()) addBlankTab() else addTab(initialUrl)
-        scheduleInitialAutoClose()
     }
 
     private fun buildUi() {
@@ -234,15 +233,7 @@ class BrowserActivity : Activity() {
         showCurrent()
     }
 
-    private fun normalizeUrl(raw: String): String? {
-        var value = raw.trim()
-        if (value.isEmpty()) return null
-        if (!value.contains("://")) value = "https://$value"
-        val uri = android.net.Uri.parse(value)
-        if (uri.scheme != "https" && uri.scheme != "http") return null
-        if (uri.host.isNullOrBlank()) return null
-        return value
-    }
+    private fun normalizeUrl(raw: String): String? = BrowserCore.normalizeHttpUrl(raw)
 
     private fun navigate(raw: String) {
         val url = normalizeUrl(raw) ?: run { toast("网址格式不正确"); return }
@@ -350,10 +341,8 @@ class BrowserActivity : Activity() {
         autoClose?.let { handler.removeCallbacks(it) }
         endClose?.let { handler.removeCallbacks(it) }
         tabs.forEach { it.web.stopLoading() }
-        CookieManager.getInstance().removeAllCookies(null)
-        CookieManager.getInstance().flush()
-        WebStorage.getInstance().deleteAllData()
-        tabs.forEach { destroyWebView(it.web) }
+        BrowserCore.clearSession()
+        tabs.forEach { BrowserCore.destroy(it.web) }
         tabs.clear()
         password = ""
         email = ""
@@ -361,16 +350,7 @@ class BrowserActivity : Activity() {
         finish()
     }
 
-    private fun destroyWebView(web: WebView) {
-        try {
-            web.loadUrl("about:blank")
-            web.clearHistory()
-            web.clearCache(true)
-            web.clearFormData()
-            (web.parent as? ViewGroup)?.removeView(web)
-            web.destroy()
-        } catch (_: Exception) {}
-    }
+    private fun destroyWebView(web: WebView) = BrowserCore.destroy(web)
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
