@@ -398,12 +398,12 @@ class MainActivity : Activity() {
                     .put("progress", 3).put("updatedAt", System.currentTimeMillis()).put("error", ""))
             }
             if (selected.length() == 0) return ""
-            if (!prefs.edit().putString("airport_collection_state", states.toString()).commit()) return ""
-            appendMessageLog("operation", "启动机场网页采集", "按账号顺序逐个登录、读取套餐/流量/订单并清理会话")
             synchronized(collectionStateLock) {
                 if (!prefs.getString("active_legacy_collection_task", "").isNullOrBlank() || collectionCoordinator != null) return ""
-                if (!prefs.edit().putString("active_legacy_collection_task", taskId).commit()) return ""
+                if (!prefs.edit().putString("airport_collection_state", states.toString())
+                        .putString("active_legacy_collection_task", taskId).commit()) return ""
             }
+            appendMessageLog("operation", "启动机场网页采集", "按账号顺序逐个登录、读取套餐/流量/订单并清理会话")
             runOnUiThread {
                 collectionCoordinator = AirportCollectionCoordinator(
                     this@MainActivity, root, selected.toString(), taskId
