@@ -613,3 +613,5 @@ class MainActivity : Activity() {
         }
     }
 }
+
+// Collection-fix build trigger; no runtime behavior change.
