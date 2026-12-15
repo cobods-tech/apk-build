@@ -9,8 +9,8 @@ android {
         applicationId = "com.cobods.gl"
         minSdk = 23
         targetSdk = 35
-        versionCode = 10404
-        versionName = "S1.4.4"
+        versionCode = 10405
+        versionName = "S1.4.5"
     }
     signingConfigs {
         create("glStable") {
