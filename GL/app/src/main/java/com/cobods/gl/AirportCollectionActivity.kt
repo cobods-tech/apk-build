@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
-import android.view.Gravity
 import android.widget.FrameLayout
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -119,7 +118,8 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
             view.webChromeClient = WebChromeClient()
         }
         page = web
-        container.addView(web, FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM or Gravity.END))
+        // Insert behind the visible GL page at full viewport size so responsive DOM scraping remains accurate.
+        container.addView(web, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         web.addJavascriptInterface(ResultBridge(), "AirportResult")
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
