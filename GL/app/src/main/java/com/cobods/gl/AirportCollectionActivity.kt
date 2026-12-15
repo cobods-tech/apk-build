@@ -98,15 +98,16 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         }
         updateState(account.id, "collecting", 12, "")
         setStatus("第 " + (index + 1) + "/" + accounts.size + " 个：" + account.name + " · 正在打开机场网页")
-        val web = WebView(activity)
+        val web = BrowserCore.createWebView(activity) { view ->
+            view.settings.javaScriptEnabled = true
+            view.settings.domStorageEnabled = true
+            view.settings.databaseEnabled = true
+            view.settings.loadsImagesAutomatically = true
+            view.settings.javaScriptCanOpenWindowsAutomatically = false
+            view.webChromeClient = WebChromeClient()
+        }
         page = web
         container.addView(web, FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM or Gravity.END))
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.settings.databaseEnabled = true
-        web.settings.loadsImagesAutomatically = true
-        web.settings.javaScriptCanOpenWindowsAutomatically = false
-        web.webChromeClient = WebChromeClient()
         web.addJavascriptInterface(ResultBridge(), "AirportResult")
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
