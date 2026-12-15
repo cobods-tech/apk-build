@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
+import android.view.Gravity
+import android.widget.FrameLayout
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -22,14 +24,13 @@ import java.util.Locale
 import java.util.TimeZone
 
 /** Legacy Notes-style sequential real-page collector with strict per-account session teardown. */
-class AirportCollectionActivity : Activity() {
+class AirportCollectionCoordinator(private val activity: Activity, private val container: FrameLayout, itemsJson: String, private val taskId: String) {
     private data class Account(val id: String, val name: String, val url: String, val email: String, var password: String)
     private val handler = Handler(Looper.getMainLooper())
-    private val prefs by lazy { getSharedPreferences("gl_data", MODE_PRIVATE) }
+    private val prefs by lazy { activity.getSharedPreferences("gl_data", Activity.MODE_PRIVATE) }
     private val accounts = mutableListOf<Account>()
-    private lateinit var root: LinearLayout
-    private lateinit var statusView: TextView
-    private var taskId = ""
+    private var active = true
+    private var currentStatus = ""
     private var index = 0
     private var page: WebView? = null
     private var injected = false
@@ -41,37 +42,32 @@ class AirportCollectionActivity : Activity() {
     private var orders: JSONArray? = null
     private val accountTimeout = Runnable { finishAccount(false, "网页等待超时") }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        taskId = intent.getStringExtra("task_id").orEmpty()
-        val rows = try { JSONArray(intent.getStringExtra("items").orEmpty()) } catch (_: Exception) { JSONArray() }
+    fun start(): AirportCollectionCoordinator {
+        val rows = try { JSONArray(itemsJson) } catch (_: Exception) { JSONArray() }
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
             accounts += Account(row.optString("id"), row.optString("name", "机场账号"),
                 row.optString("loginUrl").ifBlank { "https://rancho.mcwy.net/#/login" },
                 row.optString("loginUser"), row.optString("loginPassword"))
         }
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
-        statusView = TextView(this).apply {
-            text = "机场采集准备中…"; textSize = 13f; setTextColor(Color.WHITE)
-            setPadding(14, 12, 14, 12); setBackgroundColor(Color.BLACK); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        if (taskId.isBlank() || accounts.isEmpty()) {
+            active = false
+            return this
         }
-        root.addView(statusView, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
-        setContentView(root)
-        if (taskId.isBlank() || accounts.isEmpty()) { finish(); return }
-        // Begin with a clean browser profile so no previous app session can leak into account #1.
+        // Clear any browser state left by an earlier app session before account #1.
         WebStorage.getInstance().deleteAllData()
         CookieManager.getInstance().removeAllCookies {
-            runOnUiThread { CookieManager.getInstance().flush(); startNext() }
+            activity.runOnUiThread { if (active) { CookieManager.getInstance().flush(); startNext() } }
         }
+        return this
     }
 
     private fun startNext() {
-        if (taskFinished) return
+        if (taskFinished || !active) return
         if (index >= accounts.size) {
             taskFinished = true
             setStatus("采集完成：" + accounts.size + " 个账号")
-            handler.postDelayed({ finish() }, 650)
+            handler.postDelayed({ stopAndRelease() }, 650)
             return
         }
         val account = accounts[index]
@@ -85,9 +81,9 @@ class AirportCollectionActivity : Activity() {
         }
         updateState(account.id, "collecting", 12, "")
         setStatus("第 " + (index + 1) + "/" + accounts.size + " 个：" + account.name + " · 正在打开机场网页")
-        val web = WebView(this)
+        val web = WebView(activity)
         page = web
-        root.addView(web, 0, LinearLayout.LayoutParams(1, 1))
+        container.addView(web, FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM or Gravity.END))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.databaseEnabled = true
@@ -108,7 +104,7 @@ class AirportCollectionActivity : Activity() {
 
     private fun injectAutomation(view: WebView, account: Account) {
         injected = true
-        val automation = try { assets.open("airport-login.js").bufferedReader().use { it.readText() } }
+        val automation = try { activity.assets.open("airport-login.js").bufferedReader().use { it.readText() } }
         catch (_: Exception) { finishAccount(false, "自动化脚本加载失败"); return }
         val bootstrap = "(function(){window.__airportCredentials={a:" +
             JSONObject.quote(account.email) + ",p:" + JSONObject.quote(account.password) +
@@ -120,7 +116,7 @@ class AirportCollectionActivity : Activity() {
 
     inner class ResultBridge {
         @JavascriptInterface fun deliver(message: String) {
-            runOnUiThread {
+            activity.runOnUiThread {
                 if (accountDone || taskFinished) return@runOnUiThread
                 when {
                     message.startsWith("__STATUS__") -> {
@@ -173,14 +169,14 @@ class AirportCollectionActivity : Activity() {
                 taskFinished = true
                 updateState(accounts[index].id, "failed", 0, "浏览器会话清理未确认，已停止后续账号")
                 setStatus("会话清理未确认，批量任务已安全停止")
-                finish()
+                stopAndRelease()
             }
         }
         handler.postDelayed(cleanupTimeout, 3500L)
         try {
             WebStorage.getInstance().deleteAllData()
             CookieManager.getInstance().removeAllCookies { removed ->
-                runOnUiThread {
+                activity.runOnUiThread {
                     callbackReceived = true
                     handler.removeCallbacks(cleanupTimeout)
                     CookieManager.getInstance().flush()
@@ -195,7 +191,7 @@ class AirportCollectionActivity : Activity() {
             taskFinished = true
             updateState(accounts[index].id, "failed", 0, "浏览器会话清理失败")
             setStatus("浏览器会话清理失败，批量任务已停止")
-            finish()
+            stopAndRelease()
         }
     }
 
@@ -279,22 +275,35 @@ class AirportCollectionActivity : Activity() {
         } catch (_: Exception) { }
     }
 
-    private fun setStatus(value: String) { statusView.text = value }
+    private fun setStatus(value: String) { currentStatus = value; accounts.getOrNull(index)?.let { updateStatusText(it.id, value) } }
 
-    override fun onBackPressed() {
-        taskFinished = true
-        handler.removeCallbacks(accountTimeout)
-        page?.let { BrowserCore.destroy(it) }
-        page = null
-        accounts.getOrNull(index)?.let { updateState(it.id, "failed", 0, "用户主动停止批量采集") }
-        BrowserCore.clearSession()
-        finish()
+    private fun updateStatusText(id: String, value: String) {
+        try {
+            val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+            val state = all.optJSONObject(id) ?: return
+            if (state.optString("taskId") != taskId) return
+            state.put("statusText", value).put("updatedAt", System.currentTimeMillis())
+            all.put(id, state)
+            prefs.edit().putString("airport_collection_state", all.toString()).apply()
+        } catch (_: Exception) { }
     }
 
-    override fun onDestroy() {
+    fun cancel() {
+        if (!active || taskFinished) return
+        taskFinished = true
+        handler.removeCallbacks(accountTimeout)
+        accounts.getOrNull(index)?.let { updateState(it.id, "failed", 0, "主界面关闭，采集任务已停止") }
+        stopAndRelease()
+    }
+
+    private fun stopAndRelease() {
+        if (!active) return
+        active = false
         handler.removeCallbacks(accountTimeout)
         page?.let { BrowserCore.destroy(it) }
         page = null
-        super.onDestroy()
+        try { WebStorage.getInstance().deleteAllData() } catch (_: Exception) { }
+        try { CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush() } catch (_: Exception) { }
+        page = null
     }
 }
