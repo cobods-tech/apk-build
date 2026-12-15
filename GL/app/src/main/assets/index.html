@@ -331,7 +331,7 @@ function showStats(id){
 }
 function renderStatsTab(){
  var a=airports.find(function(x){return x.id===currentStatsId}),s=airportStats[currentStatsId]||{};if(!a)return;
- var daily=(s.dailyTraffic||[]).slice(-30),hours=(s.hourTraffic||[]).slice(-24),panel=el('statsPanel'),html='';
+ var daily=(s.dailyTraffic||[]).slice(-30),hours=(s.hourTraffic||[]).filter(function(d){return d.sampleStatus==='complete'||d.sampleStatus==='quota_changed'}).slice(-24),panel=el('statsPanel'),html='';
  if(currentStatsTab==='overview'){
   html='<div class="stats-subtitle">账户行情总览</div><div class="stats-kpis">'+
   '<div class="stats-kpi"><span>套餐到期</span><b>'+esc(s.expiresText||'等待采集')+'</b></div><div class="stats-kpi"><span>最近采集</span><b style="font-size:13px">'+esc(fmtTime(s.lastCheck))+'</b></div>'+
