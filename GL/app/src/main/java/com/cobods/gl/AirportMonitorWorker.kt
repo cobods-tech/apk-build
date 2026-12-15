@@ -111,20 +111,10 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 todayGb += delta
                 todayUploadGb += uploadDelta
                 todayDownloadGb += downloadDelta
-                val hourFormatter = SimpleDateFormat("yyyy-MM-dd-HH", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai") }
-                val hourOfDayFormatter = SimpleDateFormat("HH", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai") }
+                val hourOfDayFormatter = SimpleDateFormat("HH", Locale.US).apply { timeZone = beijingZone }
                 val hourOfDay = hourOfDayFormatter.format(Date(now)).toInt()
                 val bucket = when (hourOfDay) { in 0..7 -> "night"; in 8..15 -> "day"; else -> "evening" }
                 buckets.put(bucket, buckets.optDouble(bucket, 0.0) + delta)
-                val existingHourIndex = (0 until hourTraffic.length()).firstOrNull {
-                    hourTraffic.optJSONObject(it)?.optString("hour") == hour
-                }
-                val hourRow = if (existingHourIndex != null) hourTraffic.optJSONObject(existingHourIndex)!!
-                    else JSONObject().put("hour", hour).also { hourTraffic.put(it) }
-                hourRow.put("uploadGb", hourRow.optDouble("uploadGb", 0.0) + uploadDelta)
-                    .put("downloadGb", hourRow.optDouble("downloadGb", 0.0) + downloadDelta)
-                    .put("totalGb", hourRow.optDouble("totalGb", 0.0) + uploadDelta + downloadDelta)
-                while (hourTraffic.length() > 48) hourTraffic.remove(0)
                 val hourUsage = (if (record.optString("hourKey") == hour) record.optDouble("hourUsageGb", 0.0) else 0.0) + delta
                 val limit = account.optDouble("hourlyLimit", 100.0).coerceAtLeast(0.1)
                 if (hourUsage >= limit && record.optString("alertedHour") != hour) {
