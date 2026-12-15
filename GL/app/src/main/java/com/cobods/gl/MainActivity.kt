@@ -209,9 +209,14 @@ class MainActivity : Activity() {
             val now = System.currentTimeMillis()
             val row = JSONObject()
                 .put("time", now)
-                .put("result", outcome)
+                .put("result", diagnostic.optString("result", outcome))
                 .put("httpStatus", httpStatus)
                 .put("endpoint", endpoint)
+                .put("method", diagnostic.optString("method"))
+                .put("elapsedMs", diagnostic.optLong("elapsedMs", -1L))
+                .put("phase", diagnostic.optString("phase"))
+                .put("failureStage", diagnostic.optString("failureStage"))
+                .put("exceptionClass", diagnostic.optString("exceptionClass"))
                 .put("responsePreview", responsePreview)
             if (errorMessage.isNotBlank()) row.put("message", errorMessage.take(180))
             val logsKey = "subscribe_logs_" + accountId
@@ -220,9 +225,13 @@ class MainActivity : Activity() {
             while (logs.length() > 100) logs.remove(0)
             prefs.edit().putString(logsKey, logs.toString()).apply()
             val detail = buildString {
-                append("结果：").append(outcome)
+                append("结果：").append(diagnostic.optString("result", outcome))
+                if (endpoint.isNotBlank()) append("；接口：").append(diagnostic.optString("method")).append(" ").append(endpoint)
+                val elapsed = diagnostic.optLong("elapsedMs", -1L)
+                if (elapsed >= 0L) append("；耗时：").append(elapsed).append("ms")
+                val stage = diagnostic.optString("failureStage").ifBlank { diagnostic.optString("phase") }
+                if (stage.isNotBlank()) append("；阶段：").append(stage)
                 if (errorMessage.isNotBlank()) append("；错误：").append(errorMessage.take(180))
-                if (endpoint.isNotBlank()) append("；接口：").append(endpoint)
             }
             appendMessageLog("scrape", "机场订阅接口诊断", detail, httpStatus, responsePreview)
         } catch (_: Exception) { }
