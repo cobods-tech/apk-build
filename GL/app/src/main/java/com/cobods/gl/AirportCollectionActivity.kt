@@ -36,6 +36,15 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
     private var injected = false
     private var accountDone = false
     private var taskFinished = false
+    private var initialCleanupDone = false
+    private val initialCleanupTimeout = Runnable {
+        if (active && !initialCleanupDone) {
+            initialCleanupDone = true
+            taskFinished = true
+            accounts.forEach { updateState(it.id, "failed", 0, "浏览器初始会话清理超时，批量任务已停止") }
+            stopAndRelease()
+        }
+    }
     private var remaining: JSONObject? = null
     private var quotaText = ""
     private var traffic: JSONObject? = null
@@ -56,8 +65,16 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         }
         // Clear any browser state left by an earlier app session before account #1.
         WebStorage.getInstance().deleteAllData()
+        handler.postDelayed(initialCleanupTimeout, 8000L)
         CookieManager.getInstance().removeAllCookies {
-            activity.runOnUiThread { if (active) { CookieManager.getInstance().flush(); startNext() } }
+            activity.runOnUiThread {
+                if (active && !initialCleanupDone) {
+                    initialCleanupDone = true
+                    handler.removeCallbacks(initialCleanupTimeout)
+                    CookieManager.getInstance().flush()
+                    startNext()
+                }
+            }
         }
         return this
     }
@@ -300,6 +317,7 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         if (!active) return
         active = false
         handler.removeCallbacks(accountTimeout)
+        handler.removeCallbacks(initialCleanupTimeout)
         page?.let { BrowserCore.destroy(it) }
         page = null
         try { WebStorage.getInstance().deleteAllData() } catch (_: Exception) { }
