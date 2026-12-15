@@ -328,6 +328,7 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         try { WebStorage.getInstance().deleteAllData() } catch (_: Exception) { }
         try { CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush() } catch (_: Exception) { }
         page = null
+        accounts.forEach { it.password = "" }
         prefs.edit().remove("active_airport_browser_url").apply()
         onFinished()
     }
