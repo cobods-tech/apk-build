@@ -61,6 +61,32 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val remainingGb = summary.remainingBytes / 1_073_741_824.0
                 val percent = if (summary.totalBytes <= 0L) 0.0 else summary.usedBytes.toDouble() / summary.totalBytes.toDouble() * 100.0
 
+                // Scheduled quota snapshots: previous 01:05 -> current 02:05 is displayed as 01:00.
+                var hourTraffic = record.optJSONArray("hourTraffic") ?: JSONArray()
+                if (inputData.getBoolean("hourlySample", false)) {
+                    val previousRemaining = record.optDouble("hourlyRemainingGb", -1.0)
+                    val previousSampleAt = record.optLong("hourlySampleAt", 0L)
+                    if (previousRemaining >= 0.0 && previousSampleAt > 0L) {
+                        val consumed = previousRemaining - remainingGb
+                        val label = SimpleDateFormat("yyyy-MM-dd-HH", Locale.US)
+                            .apply { timeZone = beijingZone }.format(Date(previousSampleAt))
+                        val row = JSONObject()
+                            .put("hour", label)
+                            .put("totalGb", if (consumed >= 0.0) consumed else 0.0)
+                            .put("startRemainingGb", previousRemaining)
+                            .put("endRemainingGb", remainingGb)
+                            .put("sampleStatus", if (consumed >= 0.0) "complete" else "quota_changed")
+                            .put("sampleStartAt", previousSampleAt)
+                            .put("sampleEndAt", now)
+                        val oldIndex = (0 until hourTraffic.length()).firstOrNull {
+                            hourTraffic.optJSONObject(it)?.optString("hour") == label
+                        }
+                        if (oldIndex != null) hourTraffic.put(oldIndex, row) else hourTraffic.put(row)
+                        while (hourTraffic.length() > 48) hourTraffic.remove(0)
+                    }
+                    record.put("hourlyRemainingGb", remainingGb).put("hourlySampleAt", now)
+                }
+
                 val previous = record.optDouble("lastUsedGb", -1.0)
                 val delta = if (previous < 0.0) 0.0 else if (usedGb >= previous) usedGb - previous else usedGb
                 val uploadGb = summary.uploadBytes / 1_073_741_824.0
@@ -69,7 +95,6 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val previousDownload = record.optDouble("lastDownloadGb", -1.0)
                 val uploadDelta = if (previousUpload < 0.0) 0.0 else if (uploadGb >= previousUpload) uploadGb - previousUpload else uploadGb
                 val downloadDelta = if (previousDownload < 0.0) 0.0 else if (downloadGb >= previousDownload) downloadGb - previousDownload else downloadGb
-                var hourTraffic = record.optJSONArray("hourTraffic") ?: JSONArray()
                 var todayGb = record.optDouble("todayGb", 0.0)
                 var todayUploadGb = record.optDouble("todayUploadGb", 0.0)
                 var todayDownloadGb = record.optDouble("todayDownloadGb", 0.0)
