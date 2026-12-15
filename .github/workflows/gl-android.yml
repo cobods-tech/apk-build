@@ -1,13 +1,13 @@
-name: GL S1.4.6 Operation Panel Android APK
+name: GL S1.4.7 Operation Panel Android APK
 on:
   push:
-    branches: [gl-s1.4.6-operation-panel]
+    branches: [gl-s1.4.7-operation-panel]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.4.6-operation-panel-${{ github.ref }}
+  group: gl-s1.4.7-operation-panel-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -19,7 +19,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: gl-s1.4.6-operation-panel
+          ref: gl-s1.4.7-operation-panel
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -41,32 +41,32 @@ jobs:
           Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
           PY
           node --check /tmp/gl-inline.js
-      - name: Build GL S1.4.6 Operation Panel
+      - name: Build GL S1.4.7 Operation Panel
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.6-operation-panel.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.7-operation-panel.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.4.6-operation-panel.apk
-          ls -lh GL-S1.4.6-operation-panel.apk
-          sha256sum GL-S1.4.6-operation-panel.apk
+          test -s GL-S1.4.7-operation-panel.apk
+          ls -lh GL-S1.4.7-operation-panel.apk
+          sha256sum GL-S1.4.7-operation-panel.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.4.6-operation-panel.apk
+          "$APKSIGNER" verify --print-certs GL-S1.4.7-operation-panel.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.4.6-operation-panel
-          path: GL-S1.4.6-operation-panel.apk
+          name: GL-S1.4.7-operation-panel
+          path: GL-S1.4.7-operation-panel.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.4.6-operation-panel
-          name: GL S1.4.6 Operation Panel
-          target_commitish: gl-s1.4.6-operation-panel
+          tag_name: gl-s1.4.7-operation-panel
+          name: GL S1.4.7 Operation Panel
+          target_commitish: gl-s1.4.7-operation-panel
           make_latest: false
-          files: GL-S1.4.6-operation-panel.apk
+          files: GL-S1.4.7-operation-panel.apk
           body: |
-            GL S1.4.6 Operation Panel adds live elapsed seconds to each operation record. Each row updates in place from 1s upward, freezes when that operation ends, and does not append duplicate second-by-second log rows. The latest manual collection command replaces older manual commands, cancels the queued hourly job while it runs, prevents superseded workers from publishing stale results, and re-enqueues hourly automation after the latest manual command finishes. The global black operation-status panel remains above the bottom capsule navigation. The collapsed panel shows the latest account, local time to seconds and current action; expanded mode shows a scrollable chronological operation log. It reports real persisted collection stages, subscription activation/copy outcomes and airport login entry. The panel is informational and does not block page interaction. Completed or failed operations remain visible for five seconds before auto-hide. Existing account data, credentials, subscription templates and theme settings are preserved. Cloud build and APK signature verification are performed by this workflow; real-device validation remains pending.
+            GL S1.4.7 Operation Panel adds live elapsed seconds to each operation record. Each row updates in place from 1s upward, freezes when that operation ends, and does not append duplicate second-by-second log rows. The latest manual collection command replaces older manual commands, cancels the queued hourly job while it runs, prevents superseded workers from publishing stale results, and re-enqueues hourly automation after the latest manual command finishes. The Android phone bottom navigation is explicitly kept visible above the device safe area; the black operation-status panel stays above it without covering it. The global black operation-status panel remains above the bottom capsule navigation. The collapsed panel shows the latest account, local time to seconds and current action; expanded mode shows a scrollable chronological operation log. It reports real persisted collection stages, subscription activation/copy outcomes and airport login entry. The panel is informational and does not block page interaction. Completed or failed operations remain visible for five seconds before auto-hide. Existing account data, credentials, subscription templates and theme settings are preserved. Cloud build and APK signature verification are performed by this workflow; real-device validation remains pending.
