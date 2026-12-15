@@ -327,12 +327,10 @@ function finishAirportPanelRefresh(id,taskId,state){
  var refreshStarted=Number(state.refreshedAt||Date.now()),elapsed=Math.max(0,Date.now()-refreshStarted),delay=Math.max(0,3000-elapsed);
  collectionRefreshTimers[key]=setTimeout(function(){
   delete collectionRefreshTimers[key];
-  refreshAirportStats();
   var ok=false;try{ok=!!GLNative.finishAirportStatsRefresh(id,taskId)}catch(e){}
   collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
   var done=collectionStates[id]||{};
   if(ok||done.stage==='complete')logCollectionStatePhases(id,done);
-  renderAirports();
  },delay);
 }
 function processAirportCollectionState(id,state){
@@ -340,6 +338,7 @@ function processAirportCollectionState(id,state){
  if(state.stage==='collected'){
   var started=Number(state.collectStartedAt||state.updatedAt||Date.now()),ended=Number(state.collectedAt||state.updatedAt||Date.now());
   collectionPhaseLog(id,state.taskId,'collect',started,ended,'正在采集数据');
+  // Read and render the changed statistics once, when this account actually finishes.
   refreshAirportStats();
   try{
    if(GLNative.markAirportStatsRefreshed(id,state.taskId)){
@@ -348,11 +347,8 @@ function processAirportCollectionState(id,state){
    }
   }catch(e){}
  }else if(state.stage==='refreshed'){
-  collectionPhaseLog(id,state.taskId,'collect',Number(state.collectStartedAt||state.updatedAt),Number(state.collectedAt||state.updatedAt),'正在采集数据');
-  refreshAirportStats();
   finishAirportPanelRefresh(id,state.taskId,state);
  }else if(state.stage==='complete'){
-  refreshAirportStats();
   logCollectionStatePhases(id,state);
  }else if(state.stage==='failed'){
   logCollectionStatePhases(id,state);
@@ -361,15 +357,19 @@ function processAirportCollectionState(id,state){
 function pollAirportCollection(){
  var task=activeCollectionTask;if(!task)return;
  try{
+  // Poll only the small collection-state record. Do not reload statistics or rebuild
+  // every airport card on each timer tick.
   collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
-  airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');
+  task._observed=task._observed||{};
   task.targets.forEach(function(id){
    var state=collectionStates[id]||{};
-   if(state.taskId===task.id)processAirportCollectionState(id,state);
+   if(state.taskId!==task.id)return;
+   var signature=[state.taskId,state.stage,state.collectedAt||'',state.completedAt||'',state.failedAt||''].join('|');
+   if(task._observed[id]!==signature){
+    task._observed[id]=signature;
+    processAirportCollectionState(id,state);
+   }
   });
-  collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
-  airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');
-  renderAirports();
   var rows=task.targets.map(function(id){return collectionStates[id]||{}});
   var live=rows.filter(function(x){return x.taskId===task.id});
   var busy=live.find(function(x){return ['collecting','queued','collected','refreshed'].indexOf(x.stage)>=0});
@@ -389,7 +389,7 @@ function pollAirportCollection(){
   }
   if(Date.now()-task.started>600000){el('monitorHint').textContent='采集仍在后台等待或执行，可稍后查看各账号状态。';finishOperationStatus('后台采集等待超时，请查看机场卡片状态',true);activeCollectionTask=null;return}
  }catch(e){el('monitorHint').textContent='正在等待后台采集结果…'}
- setTimeout(pollAirportCollection,650);
+ setTimeout(pollAirportCollection,1000);
 }
 function fmtTime(v){return v?new Date(v).toLocaleString():'尚未采集'}
 function renderAirports(){
@@ -583,3 +583,5 @@ setInterval(tickSubscriptionCountdowns,1000);setInterval(function(){if(operation
 window.addEventListener('load',function(){setTimeout(function(){var m=el('modal');if(m)m.classList.remove('show');},350)});</script></body></html>
 <!-- GL S1.4.8 timed per-account refresh and static grey expiry separator --><!-- GL S1.4.8 build trigger after workflow label correction -->
 <!-- GL S1.4.8 build trigger after correcting workflow branch -->
+
+<!-- GL S1.4.9 reduce collection polling and avoid repeated full airport-list rendering -->
