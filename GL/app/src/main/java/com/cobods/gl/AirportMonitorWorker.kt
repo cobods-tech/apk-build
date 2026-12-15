@@ -22,7 +22,11 @@ import java.util.Locale
 class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("gl_data", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("airport_monitor_enabled", true)) return Result.success()
+        val taskId = inputData.getString("taskId").orEmpty()
+        if (!prefs.getBoolean("airport_monitor_enabled", true)) {
+            finishManualTask(prefs, taskId, "机场监控已关闭，采集任务终止")
+            return Result.success()
+        }
         val accounts = try { JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         val secrets = try { JSONObject(decryptAirportCredentials(prefs)) } catch (_: Exception) { JSONObject() }
         val stats = try { JSONObject(prefs.getString("airport_stats", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
@@ -32,12 +36,15 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         val hour = SimpleDateFormat("yyyy-MM-dd-HH", Locale.US).apply { timeZone = beijingZone }.format(Date(now))
         var changed = false
         var hadFailures = false
-        val taskId = inputData.getString("taskId").orEmpty()
         val targetAccountId = inputData.getString("accountId").orEmpty()
         val failedMessages = linkedMapOf<String, String>()
 
         for (i in 0 until accounts.length()) {
-            if (isStopped || (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId)) return Result.success()
+            if (isStopped) {
+                finishManualTask(prefs, taskId, "采集任务被系统停止")
+                return Result.success()
+            }
+            if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
             val account = accounts.optJSONObject(i) ?: continue
             if (!account.optBoolean("enabled", true)) continue
             val id = account.optString("id", i.toString())
@@ -55,7 +62,11 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val baseUrl = V2BoardClient.normalizeApiBase(account.optString("baseUrl"))
                 val client = V2BoardClient(baseUrl, email, password)
                 apiClient = client
-                if (isStopped || (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId)) return Result.success()
+                if (isStopped) {
+                finishManualTask(prefs, taskId, "采集任务被系统停止")
+                return Result.success()
+            }
+            if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                 val summary = client.parseSubscribe(client.getSubscribe())
                 if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 30)
                 val usedGb = summary.usedBytes / 1_073_741_824.0
@@ -160,7 +171,11 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                         .put("rate3UploadBytes", row.rate3UploadBytes).put("rate3DownloadBytes", row.rate3DownloadBytes)
                         .put("displayUsage", row.displayUsage).put("unit", row.unit))
                 }
-                if (isStopped || (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId)) return Result.success()
+                if (isStopped) {
+                finishManualTask(prefs, taskId, "采集任务被系统停止")
+                return Result.success()
+            }
+            if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                 record.put("lastUsedGb", usedGb).put("totalGb", totalGb).put("remainingGb", remainingGb)
                     .put("usedPercent", percent).put("expiresText", summary.expiresText)
                     .put("todayGb", todayGb).put("yesterdayGb", yesterdayGb).put("todayBuckets", buckets)
@@ -179,14 +194,21 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 stats.put(id, record)
                 changed = true
                 if (taskId.isNotBlank()) {
-                    if (isStopped || prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
+                    if (isStopped) {
+                        finishManualTask(prefs, taskId, "采集任务被系统停止")
+                        return Result.success()
+                    }
+                    if (prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                     if (!prefs.edit().putString("airport_stats", stats.toString()).commit()) {
                         throw IllegalStateException("本地统计保存失败")
                     }
                     updateCollectionState(prefs, id, taskId, "collected", 90)
                 }
             } catch (e: Exception) {
-                if (isStopped) return Result.success()
+                if (isStopped) {
+                    finishManualTask(prefs, taskId, "采集任务被系统停止")
+                    return Result.success()
+                }
                 if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                 hadFailures = true
                 val message = e.message ?: "未知错误"
@@ -209,23 +231,48 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         if (changed) prefs.edit().putString("airport_stats", stats.toString()).commit()
         if (taskId.isNotBlank()) {
             failedMessages.forEach { (id, message) -> updateCollectionState(prefs, id, taskId, "failed", 0, message) }
-        }
-        // The latest manual command owns the worker generation. Stale workers never publish
-        // results or reschedule automation. Resume hourly automation only after the latest command.
-        if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") == taskId) {
-            prefs.edit().remove("active_manual_collection_task").commit()
-            if (prefs.getBoolean("airport_monitor_enabled", true)) {
-                val periodic = androidx.work.PeriodicWorkRequestBuilder<AirportMonitorWorker>(1, java.util.concurrent.TimeUnit.HOURS)
-                    .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
-                    .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, java.util.concurrent.TimeUnit.MINUTES)
-                    .build()
-                androidx.work.WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
-                    "gl_airport_hourly", androidx.work.ExistingPeriodicWorkPolicy.UPDATE, periodic
-                )
-            }
+            finishManualTask(prefs, taskId, "采集任务已结束，但该账号没有返回最终结果")
         }
         // Periodic collection retries partial failures; manual tasks report failures directly.
         return if (hadFailures && taskId.isBlank()) Result.retry() else Result.success()
+    }
+
+    private fun finishManualTask(
+        prefs: android.content.SharedPreferences,
+        taskId: String,
+        unfinishedMessage: String
+    ) {
+        if (taskId.isBlank()) return
+        var shouldResumeHourly = false
+        synchronized(collectionStateLock) {
+            try {
+                if (prefs.getString("active_manual_collection_task", "") != taskId) return
+                val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+                val keys = all.keys()
+                while (keys.hasNext()) {
+                    val id = keys.next()
+                    val state = all.optJSONObject(id) ?: continue
+                    if (state.optString("taskId") != taskId) continue
+                    if (state.optString("stage") in setOf("queued", "collecting")) {
+                        state.put("stage", "failed").put("progress", 0)
+                            .put("error", unfinishedMessage.take(300))
+                            .put("updatedAt", System.currentTimeMillis())
+                    }
+                }
+                shouldResumeHourly = prefs.getBoolean("airport_monitor_enabled", true)
+                prefs.edit().putString("airport_collection_state", all.toString())
+                    .remove("active_manual_collection_task").commit()
+            } catch (_: Exception) { }
+        }
+        if (shouldResumeHourly) {
+            val periodic = androidx.work.PeriodicWorkRequestBuilder<AirportMonitorWorker>(1, java.util.concurrent.TimeUnit.HOURS)
+                .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
+                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, java.util.concurrent.TimeUnit.MINUTES)
+                .build()
+            androidx.work.WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+                "gl_airport_hourly", androidx.work.ExistingPeriodicWorkPolicy.UPDATE, periodic
+            )
+        }
     }
 
     private fun updateCollectionState(
