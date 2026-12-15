@@ -110,6 +110,7 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         web.addJavascriptInterface(ResultBridge(), "AirportResult")
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
+                prefs.edit().putString("active_airport_browser_url", url).apply()
                 if (!injected && !accountDone) injectAutomation(view, account)
             }
         }
@@ -135,6 +136,9 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         @JavascriptInterface fun deliver(message: String) {
             activity.runOnUiThread {
                 if (accountDone || taskFinished) return@runOnUiThread
+                page?.url?.takeIf { it.startsWith("https://") }?.let {
+                    prefs.edit().putString("active_airport_browser_url", it).apply()
+                }
                 when {
                     message.startsWith("__STATUS__") -> {
                         val state = try { JSONObject(message.removePrefix("__STATUS__")) } catch (_: Exception) { JSONObject() }
@@ -323,6 +327,7 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         try { WebStorage.getInstance().deleteAllData() } catch (_: Exception) { }
         try { CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush() } catch (_: Exception) { }
         page = null
+        prefs.edit().remove("active_airport_browser_url").apply()
         onFinished()
     }
 }
