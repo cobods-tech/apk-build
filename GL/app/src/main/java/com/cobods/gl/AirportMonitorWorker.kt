@@ -67,7 +67,9 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 return Result.success()
             }
             if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
-                val summary = client.parseSubscribe(client.getSubscribe())
+                val subscribeResponse = client.getSubscribe()
+                appendApiDiagnostic(prefs, account.optString("name", "机场账号"), client.getLastDiagnostic())
+                val summary = client.parseSubscribe(subscribeResponse)
                 if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 30)
                 val usedGb = summary.usedBytes / 1_073_741_824.0
                 val totalGb = summary.totalBytes / 1_073_741_824.0
@@ -126,7 +128,9 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     record.put("alertedHour", hour)
                 }
 
-                val daily = client.parseDailyTraffic(client.getTrafficLog())
+                val trafficResponse = client.getTrafficLog()
+                appendApiDiagnostic(prefs, account.optString("name", "机场账号"), client.getLastDiagnostic())
+                val daily = client.parseDailyTraffic(trafficResponse)
                 if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 55)
                 // Prefer the provider's authoritative per-day totals for today/yesterday.
                 // The local sampler is only a fallback when the API has no row for that date.
@@ -144,7 +148,9 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 var ordersJson = record.optJSONArray("orders") ?: JSONArray()
                 var ordersError = ""
                 try {
-                    val paidOrders = client.parsePaidOrders(client.getOrders())
+                    val ordersResponse = client.getOrders()
+                    appendApiDiagnostic(prefs, account.optString("name", "机场账号"), client.getLastDiagnostic())
+                    val paidOrders = client.parsePaidOrders(ordersResponse)
                     ordersJson = JSONArray()
                     paidOrders.orders.forEach { order ->
                         val paidAt = if (order.raw.optLong("paid_at", 0L) > 0L) order.raw.optLong("paid_at")
@@ -161,6 +167,14 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     while (ordersJson.length() > 500) ordersJson.remove(0)
                 } catch (orderError: Exception) {
                     ordersError = (orderError.message ?: "订单接口读取失败").take(180)
+                    val orderDiagnostic = client.getLastDiagnostic()
+                    if (orderDiagnostic.optString("result") == "http_success") {
+                        orderDiagnostic.put("result", "failed")
+                            .put("failureStage", "orders_processing")
+                            .put("errorMessage", ordersError)
+                            .put("exceptionClass", orderError.javaClass.simpleName)
+                    }
+                    appendApiDiagnostic(prefs, account.optString("name", "机场账号"), orderDiagnostic)
                 }
                 if (taskId.isNotBlank()) updateCollectionState(prefs, id, taskId, "collecting", 82)
                 daily.take(30).forEach { row ->
@@ -217,6 +231,12 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                     .put("method", "—").put("contentType", "—").put("responseType", "CLIENT")
                     .put("responsePreview", message.take(1200)).put("checkedAt", now)
                 if (diagnostic.optString("responsePreview").isBlank()) diagnostic.put("responsePreview", message.take(1200))
+                if (diagnostic.optString("result") == "http_success") {
+                    diagnostic.put("result", "failed")
+                        .put("failureStage", "client_processing")
+                        .put("errorMessage", message.take(240))
+                        .put("exceptionClass", e.javaClass.simpleName)
+                }
                 record.put("status", "采集失败").put("error", message).put("returnCode", diagnostic).put("lastAttempt", now)
                 appendLog(record, now, "采集失败", message)
                 appendGlobalMessage(prefs, "system", "机场数据采集失败 · " + account.optString("name", "机场账号"), message)
@@ -319,6 +339,28 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
         val f = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai") }
         val d = f.parse(day) ?: Date()
         return f.format(Date(d.time - 24L * 60L * 60L * 1000L))
+    }
+
+    private fun appendApiDiagnostic(
+        prefs: android.content.SharedPreferences,
+        accountName: String,
+        diagnostic: JSONObject
+    ) {
+        val method = diagnostic.optString("method", "—")
+        val endpoint = diagnostic.optString("endpoint", "未知接口")
+        val result = diagnostic.optString("result", "unknown")
+        val elapsed = diagnostic.optLong("elapsedMs", -1L)
+        val stage = diagnostic.optString("failureStage").ifBlank { diagnostic.optString("phase") }
+        val detail = buildString {
+            append(method).append(" ").append(endpoint)
+            append(" · ").append(result)
+            if (elapsed >= 0L) append(" · ").append(elapsed).append("ms")
+            if (stage.isNotBlank()) append(" · 阶段：").append(stage)
+            val error = diagnostic.optString("errorMessage")
+            if (error.isNotBlank()) append(" · ").append(error.take(180))
+        }
+        appendGlobalMessage(prefs, "scrape", "机场接口请求 · " + accountName,
+            detail, diagnostic.optString("httpStatus"), diagnostic.optString("responsePreview"))
     }
 
     private fun appendGlobalMessage(prefs: android.content.SharedPreferences, type: String, title: String,
