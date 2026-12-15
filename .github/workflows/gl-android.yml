@@ -1,13 +1,13 @@
 name: GL S1.4.7 Operation Panel Android APK
 on:
   push:
-    branches: [gl-s1.4.7-operation-panel]
+    branches: [gl-s1.4.6-operation-panel]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
   workflow_dispatch:
 concurrency:
-  group: gl-s1.4.7-operation-panel-${{ github.ref }}
+  group: gl-s1.4.6-operation-panel-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -19,7 +19,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: gl-s1.4.7-operation-panel
+          ref: gl-s1.4.6-operation-panel
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -63,9 +63,9 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.4.7-operation-panel
+          tag_name: gl-s1.4.6-operation-panel
           name: GL S1.4.7 Operation Panel
-          target_commitish: gl-s1.4.7-operation-panel
+          target_commitish: gl-s1.4.6-operation-panel
           make_latest: false
           files: GL-S1.4.7-operation-panel.apk
           body: |
