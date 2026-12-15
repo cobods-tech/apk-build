@@ -113,7 +113,30 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .market-chart [data-index]{cursor:pointer;pointer-events:all;touch-action:manipulation}
 .stats-panel{touch-action:pan-y}
 @media(max-width:420px){.sub-target-list{grid-template-columns:1fr}.stats-sheet{width:100%;max-height:86vh;max-height:86dvh}.airport-actions-four .airport-pill{font-size:13px!important}}
-.airport-collect-track{height:4px;width:100%;overflow:hidden;border-radius:999px;background:#e9edf2;margin:-1px 0 8px;position:relative}.airport-collect-track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f2a23a 0%,#ef4444 52%,#8b5cf6 100%);transition:width .28s ease,background .28s ease}.airport-collect-track.complete i{background:#aeb7c4}.airport-collect-track.failed i{background:#d94b4b}</style></head><body><div class="app"><header class="top"><div class="toprow"><div><div class="brand">GL <span style="font-size:12px;color:#6287bd">综合管理</span></div><div class="greet">让设备、流量与账号管理更简单</div></div><div class="version">ANDROID · S1.4.4</div></div><div class="summary" hidden></div></header><main class="content">
+.airport-collect-track{height:4px;width:100%;overflow:hidden;border-radius:999px;background:#e9edf2;margin:-1px 0 8px;position:relative}.airport-collect-track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f2a23a 0%,#ef4444 52%,#8b5cf6 100%);transition:width .28s ease,background .28s ease}.airport-collect-track.complete i{background:#aeb7c4}.airport-collect-track.failed i{background:#d94b4b}</style><style id="gl-s146-nav-visibility-fix">
+/* Keep the four-button bottom navigation visible on Android phone WebViews. */
+@media(max-width:899px){
+  .nav{
+    display:grid!important;
+    position:fixed!important;
+    left:50%!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:calc(8px + env(safe-area-inset-bottom))!important;
+    transform:translateX(-50%)!important;
+    width:calc(100% - 20px)!important;
+    max-width:560px!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    flex-direction:initial!important;
+    z-index:100!important;
+    visibility:visible!important;
+    opacity:1!important;
+  }
+  .nav button{display:block!important;min-width:0!important}
+  .gl-operation-panel{z-index:90!important;bottom:calc(76px + env(safe-area-inset-bottom))!important}
+}
+</style>
+</head><body><div class="app"><header class="top"><div class="toprow"><div><div class="brand">GL <span style="font-size:12px;color:#6287bd">综合管理</span></div><div class="greet">让设备、流量与账号管理更简单</div></div><div class="version">ANDROID · S1.4.4</div></div><div class="summary" hidden></div></header><main class="content">
 <section class="page active" id="airport"><div id="airportList"></div></section>
 <section class="page" id="accounts"><div class="head"><div><h2>账户中心</h2><div class="sub">流媒体账号与奈飞车位统一管理</div></div></div><div class="account-channels"><button class="channel-btn active" id="channelAccounts" onclick="switchAccountChannel('accounts')">账号</button><button class="channel-btn" id="channelNetflix" onclick="switchAccountChannel('netflix')">奈飞</button></div><div id="accountChannel"><div class="head"><div><h3>服务账号</h3><div class="sub">Netflix / YouTube / HBO / Disney+ / Amazon</div></div><button class="btn" onclick="openStreamAccount()">＋ 添加账号</button></div><div class="rule">账号和密码使用 Android Keystore + AES-GCM 加密保存在本机；登录时打开共享内置浏览器，点击“填入账号”后请核对并自行提交。浏览器销毁只清理网页会话，不删除账号资料。</div><div id="accountList"></div></div><div id="netflixChannel" style="display:none"><div class="head"><div><h3>奈飞车位</h3><div class="sub">按最近使用频率分类，支持手动调整</div></div><button class="btn" onclick="openSeat()">＋ 添加车位</button></div><div id="seatList"></div><div class="rule">绿色＝从未使用或很久未使用（价值最高）；橙色＝每天使用；蓝色＝隔几天使用。</div></div></section>
 <section class="page" id="messages"><div class="head"><h2>消息中心</h2><button class="btn ghost" onclick="refreshMessages()">刷新</button></div><div class="message-cards"><button class="message-card" onclick="showMessageCategory('operation')"><span class="message-icon">↗</span><b>操作日志</b><strong id="operationCount">0 条</strong></button><button class="message-card" onclick="showMessageCategory('system')"><span class="message-icon">!</span><b>系统提示</b><strong id="systemCount">0 条</strong></button><button class="message-card" onclick="showMessageCategory('scrape')"><span class="message-icon">⌁</span><b>抓取日志</b><strong id="scrapeCount">0 条</strong></button></div><div id="messageDetail" style="display:none"><div class="cardtop"><h3 id="messageTitle">日志</h3><div class="tags"><button class="btn ghost" onclick="copyMessageLogs()">复制日志</button><button class="btn ghost" onclick="hideMessageDetail()">返回</button></div></div><div id="messageList"></div></div></section><section class="page" id="scanpage"><div class="head"><div><h2>扫码登录</h2><div class="sub">电视、Apple TV 等设备登录</div></div></div><div class="scanbox"><div class="scanicon">▦</div><h3>扫描设备上的二维码</h3><p>在电视或 Apple TV 上打开流媒体应用，进入登录页面显示二维码，然后使用 GL 扫描。</p><button class="btn" onclick="scan()">打开相机扫码</button></div><h3 style="font-size:14px;margin:20px 2px 12px">支持的服务</h3><div class="platforms" id="platforms"></div><div class="rule" style="margin-top:14px">扫码后识别二维码内容。若包含网页登录地址，可在浏览器打开；应用专用动态码需按平台官方流程授权。</div><div id="scanResult"></div></section>
