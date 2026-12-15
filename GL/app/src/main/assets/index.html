@@ -481,7 +481,7 @@ function glCollectionProgress(task){
   else if(x.stage==='refreshed')msg='统计数据已刷新，正在完成收尾……';
   else if(x.stage==='complete')msg='采集与数据刷新全部完成。';
   else if(x.stage==='failed')msg='采集失败：'+(x.error||'请检查机场状态后重试');
-  if(msg)glOperationAdd(name,msg,x.stage==='failed'?'failed':x.stage==='complete'?'done':'',stamp,key);
+  if(x.statusText)msg=String(x.statusText);\n  if(msg)glOperationAdd(name,msg,x.stage==='failed'?'failed':x.stage==='complete'?'done':'',stamp,key);
   glCollectionSeen[id]={terminal:x.stage==='complete'||x.stage==='failed'};
  });
 }
