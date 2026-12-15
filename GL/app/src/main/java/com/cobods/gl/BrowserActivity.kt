@@ -45,8 +45,6 @@ class BrowserActivity : Activity() {
     private var autoClose: Runnable? = null
     private var endClose: Runnable? = null
     private var manualInteraction = false
-    private val airportLogin by lazy { intent.getBooleanExtra("airport_login", false) }
-    private var captchaDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -121,12 +119,13 @@ class BrowserActivity : Activity() {
 
     private fun addBlankTab() {
         if (tabs.size >= 3) { toast("最多同时打开 3 个标签页"); return }
-        val view = WebView(this)
-        view.settings.javaScriptEnabled = false
-        view.settings.domStorageEnabled = false
-        view.settings.textZoom = 80
-        view.setBackgroundColor(Color.WHITE)
-        view.webViewClient = WebViewClient()
+        val view = BrowserCore.createWebView(this) { web ->
+            web.settings.javaScriptEnabled = false
+            web.settings.domStorageEnabled = false
+            web.settings.textZoom = 80
+            web.setBackgroundColor(Color.WHITE)
+            web.webViewClient = WebViewClient()
+        }
         val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;font-size:80%;color:#667085;padding:28px;background:#f7f9fc}h2{font-size:1.2em;color:#243b53}p{line-height:1.7}</style></head><body><h2>新标签页</h2><p>点击右下角悬浮球，选择地址栏打开网页。</p></body></html>"""
         tabs.add(Tab(view, "新标签页", ""))
         current = tabs.lastIndex
@@ -172,8 +171,32 @@ class BrowserActivity : Activity() {
         val url = normalizeUrl(rawUrl) ?: run { toast("仅支持有效的 HTTP/HTTPS 地址"); return }
         if (tabs.isEmpty()) homeUrl = url
         if (tabs.size >= 3) { toast("最多同时打开 3 个标签页"); return }
-        val view = WebView(this)
-        view.settings.javaScriptEnabled = true
+        val view = BrowserCore.createWebView(this) { web ->
+            web.settings.javaScriptEnabled = true
+            web.settings.domStorageEnabled = true
+            web.settings.loadsImagesAutomatically = true
+            web.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+            web.settings.databaseEnabled = true
+            web.settings.useWideViewPort = true
+            web.settings.textZoom = 80
+            web.settings.loadWithOverviewMode = true
+            web.setInitialScale(80)
+            web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            web.settings.javaScriptCanOpenWindowsAutomatically = false
+            web.webChromeClient = WebChromeClient()
+            web.webViewClient = object : WebViewClient() {
+                override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    if (::status.isInitialized) status.text = "正在加载页面…"
+                }
+                override fun onPageFinished(v: WebView, finishedUrl: String) {
+                    if (::status.isInitialized) { status.text = "加载完成"; handler.postDelayed({ if (::status.isInitialized) status.text = "" }, 1200) }
+                    val tab = tabs.firstOrNull { it.web === v } ?: return
+                    tab.url = finishedUrl
+                    tab.title = v.title?.take(18)?.ifBlank { finishedUrl } ?: finishedUrl
+                    if (tabs.indexOf(tab) == current) { address.setText(finishedUrl); refreshTabs() }
+                }
+            }
+        }
         view.settings.domStorageEnabled = true
         view.settings.loadsImagesAutomatically = true
         view.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
@@ -185,14 +208,12 @@ class BrowserActivity : Activity() {
         view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         view.settings.javaScriptCanOpenWindowsAutomatically = false
         view.webChromeClient = WebChromeClient()
-        view.addJavascriptInterface(AirportBridge(), "GLAirport")
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 if (::status.isInitialized) status.text = "正在加载页面…"
             }
             override fun onPageFinished(v: WebView, finishedUrl: String) {
                 if (::status.isInitialized) { status.text = "加载完成"; handler.postDelayed({ if (::status.isInitialized) status.text = "" }, 1200) }
-                if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) injectAirportLogin(v) }, 450)
                 val tab = tabs.firstOrNull { it.web === v } ?: return
                 tab.url = finishedUrl
                 tab.title = v.title?.take(18)?.ifBlank { finishedUrl } ?: finishedUrl
@@ -238,23 +259,6 @@ class BrowserActivity : Activity() {
     private fun navigate(raw: String) {
         val url = normalizeUrl(raw) ?: run { toast("网址格式不正确"); return }
         active()?.let { it.url = url; it.web.loadUrl(url); address.setText(url) }
-    }
-
-    inner class AirportBridge {
-        @android.webkit.JavascriptInterface fun onCaptcha() { runOnUiThread { showCaptchaDialog() } }
-        @android.webkit.JavascriptInterface fun onStatus(message: String) { runOnUiThread { if (::status.isInitialized) status.text = "机场登录：" + message } }
-    }
-    private fun showCaptchaDialog() {
-        if (isFinishing || captchaDialog?.isShowing == true) return
-        captchaDialog = AlertDialog.Builder(this).setTitle("需要人工验证")
-            .setMessage("机场网站要求完成人机验证。点击“验证”后，请在网页中手动完成；GL 不会绕过验证。")
-            .setNegativeButton("关闭") { _, _ -> destroyBrowser(true) }
-            .setPositiveButton("验证") { dialog, _ -> dialog.dismiss(); active()?.web?.evaluateJavascript("window.__glManualVerify=true", null); status.text = "请在机场网页中完成验证，完成后将继续登录流程" }
-            .setCancelable(false).create().also { it.show() }
-    }
-    private fun injectAirportLogin(view: WebView) {
-        val script = "(function(){\n if(window.__glAirportLoginStarted)return; window.__glAirportLoginStarted=true;\n const user=__USER__,pass=__PASS__;\n const visible=x=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0&&!x.disabled};\n const set=(x,v)=>{if(!x)return false;const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');if(d&&d.set)d.set.call(x,v);else x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}));return true};\n const challenge=()=>[...document.querySelectorAll('iframe,input,[class*=captcha],[id*=captcha],[class*=geetest],[class*=turnstile]')].some(x=>visible(x)&&/captcha|verify|verification|验证码|人机验证|geetest|turnstile|recaptcha/i.test([x.name,x.id,x.placeholder,x.className,x.src,x.title,x.getAttribute('aria-label')].join(' ')));\n const submit=()=>[...document.querySelectorAll('button,input[type=submit],[role=button]')].find(x=>visible(x)&&/登录|登入|sign in|log in|submit/i.test(x.innerText||x.value||''));\n let clicked=false,asked=false;\n const tick=()=>{const fields=[...document.querySelectorAll('input')].filter(visible),pw=fields.find(x=>x.type==='password'),em=fields.find(x=>/email|text|tel/.test(x.type)&&x!==pw);\n if(pw&&em){set(em,user);set(pw,pass);}\n if(challenge()){if(!asked){asked=true;GLAirport.onStatus('等待人工验证');GLAirport.onCaptcha();}return;}\n if(asked&&!window.__glManualVerify)return;\n if(pw&&em&&!clicked){const btn=submit();if(btn){clicked=true;GLAirport.onStatus('正在提交登录');btn.click();}}\n if(!pw&&asked)GLAirport.onStatus('验证完成，正在检查登录状态');\n };\n tick();window.__glAirportTimer=setInterval(tick,1200);\n})();".replace("__USER__", JSONObject.quote(email)).replace("__PASS__", JSONObject.quote(password))
-        view.evaluateJavascript(script, null)
     }
 
     private fun fillCredentials() {
