@@ -75,15 +75,20 @@ class V2BoardClient(
     fun login(): String {
         val payload = JSONObject().put("email", email).put("password", password)
         val result = requestRaw("/api/v1/passport/auth/login", "POST", null, payload)
-        val root = parseJson(result.first)
-        ensureBusinessSuccess(root, "登录失败")
-        val token = root.optJSONObject("data")?.optString("auth_data").orEmpty()
-        if (token.isBlank() || token == "null") {
-            throw V2BoardException("登录失败：接口未返回 data.auth_data")
+        return try {
+            val root = parseJson(result.first)
+            ensureBusinessSuccess(root, "登录失败")
+            val token = root.optJSONObject("data")?.optString("auth_data").orEmpty()
+            if (token.isBlank() || token == "null") {
+                throw V2BoardException("登录失败：接口未返回 data.auth_data")
+            }
+            authData = token
+            onAuthData(token)
+            token
+        } catch (error: Exception) {
+            markDiagnosticFailure("login_response", error)
+            throw error
         }
-        authData = token
-        onAuthData(token)
-        return token
     }
 
     fun getSubscribe(): JSONObject = authenticatedGet("/api/v1/user/getSubscribe")
@@ -146,6 +151,15 @@ class V2BoardClient(
 
     @Synchronized
     fun activateSubscribeCredential(): SubscribeCredentialResult {
+        return try {
+            activateSubscribeCredentialInternal()
+        } catch (error: Exception) {
+            markDiagnosticFailure("credential_activation", error)
+            throw error
+        }
+    }
+
+    private fun activateSubscribeCredentialInternal(): SubscribeCredentialResult {
         var credentials = getSubscribeCredentials()
         var first = credentials.optJSONObject(0)
 
