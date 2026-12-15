@@ -157,7 +157,7 @@ class MainActivity : Activity() {
             prefs.edit().putString("active_manual_collection_task", taskId)
                 .putString("airport_collection_state", all.toString()).commit()
         }
-        wm.enqueueUniqueWork("gl_airport_manual", ExistingWorkPolicy.REPLACE, request)
+        wm.enqueueUniqueWork("gl_airport_manual", ExistingWorkPolicy.KEEP, request)
         return taskId
     }
 
