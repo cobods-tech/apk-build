@@ -30,15 +30,6 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
     private val accounts = mutableListOf<Account>()
     private var active = true
     private var currentStatus = ""
-    private var accountStartedAt = 0L
-    private val statusTicker = object : Runnable {
-        override fun run() {
-            if (!active || accountDone || accountStartedAt <= 0L) return
-            val elapsed = ((System.currentTimeMillis() - accountStartedAt) / 1000L).coerceAtLeast(0L)
-            accounts.getOrNull(index)?.let { updateStatusText(it.id, currentStatus + " · " + elapsed + "s") }
-            handler.postDelayed(this, 1000L)
-        }
-    }
     private var index = 0
     private var page: WebView? = null
     private var injected = false
@@ -97,7 +88,6 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         }
         val account = accounts[index]
         injected = false; accountDone = false; remaining = null; quotaText = ""; traffic = null; orders = null
-        accountStartedAt = System.currentTimeMillis()
         val safeUrl = BrowserCore.normalizeHttpUrl(account.url)
         if (account.email.isBlank() || account.password.isBlank() || safeUrl == null || !safeUrl.startsWith("https://")) {
             updateState(account.id, "failed", 0, "机场登录网址或账号密码缺失/无效")
@@ -107,8 +97,6 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         }
         updateState(account.id, "collecting", 12, "")
         setStatus("第 " + (index + 1) + "/" + accounts.size + " 个：" + account.name + " · 正在打开机场网页")
-        handler.removeCallbacks(statusTicker)
-        handler.postDelayed(statusTicker, 1000L)
         val web = BrowserCore.createWebView(activity) { view ->
             view.settings.javaScriptEnabled = true
             view.settings.domStorageEnabled = true
@@ -176,21 +164,19 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         if (accountDone || taskFinished) return
         accountDone = true
         handler.removeCallbacks(accountTimeout)
-        handler.removeCallbacks(statusTicker)
         val account = accounts[index]
-        val elapsedSeconds = ((System.currentTimeMillis() - accountStartedAt) / 1000L).coerceAtLeast(0L)
         if (success) {
             try {
                 persistStats(account, System.currentTimeMillis())
                 updateState(account.id, "collected", 90, "")
-                setStatus(account.name + " · 数据已保存 · 本条耗时 " + elapsedSeconds + "s · 正在清理网页会话")
+                setStatus(account.name + " · 数据已保存，正在清理网页会话")
             } catch (e: Exception) {
                 updateState(account.id, "failed", 0, e.message ?: "保存采集数据失败")
-                setStatus(account.name + " · 数据保存失败 · 本条耗时 " + elapsedSeconds + "s")
+                setStatus(account.name + " · 数据保存失败")
             }
         } else {
             updateState(account.id, "failed", 0, message.take(240))
-            setStatus(account.name + " · 采集失败：" + message + " · 本条耗时 " + elapsedSeconds + "s")
+            setStatus(account.name + " · 采集失败：" + message)
         }
         cleanupThenContinue()
     }
@@ -337,7 +323,6 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         active = false
         handler.removeCallbacks(accountTimeout)
         handler.removeCallbacks(initialCleanupTimeout)
-        handler.removeCallbacks(statusTicker)
         page?.let { BrowserCore.destroy(it) }
         page = null
         try { WebStorage.getInstance().deleteAllData() } catch (_: Exception) { }
