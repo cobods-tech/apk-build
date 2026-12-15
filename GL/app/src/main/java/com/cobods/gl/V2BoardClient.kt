@@ -208,8 +208,10 @@ class V2BoardClient(
     }
 
     private fun authenticatedPost(path: String, body: JSONObject): JSONObject {
-        if (authData.isBlank()) login()
-        var tokenUsed = authData
+        var tokenUsed = synchronized(this) {
+            if (authData.isBlank()) login()
+            authData
+        }
         var response = requestRaw(path, "POST", tokenUsed, body)
         if (response.second == HttpURLConnection.HTTP_UNAUTHORIZED) {
             synchronized(this) {
@@ -230,8 +232,10 @@ class V2BoardClient(
     }
 
     private fun authenticatedGet(path: String): JSONObject {
-        if (authData.isBlank()) login()
-        var tokenUsed = authData
+        var tokenUsed = synchronized(this) {
+            if (authData.isBlank()) login()
+            authData
+        }
         var response = requestRaw(path, "GET", tokenUsed, null)
         if (response.second == HttpURLConnection.HTTP_UNAUTHORIZED) {
             synchronized(this) {
