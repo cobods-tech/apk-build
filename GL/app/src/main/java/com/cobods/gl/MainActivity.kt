@@ -218,7 +218,16 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
-        @JavascriptInterface fun openBrowserHome() { runOnUiThread { startActivity(Intent(this@MainActivity, BrowserActivity::class.java)) } }
+        @JavascriptInterface fun openBrowserHome() {
+            runOnUiThread {
+                val collecting = !prefs.getString("active_legacy_collection_task", "").isNullOrBlank()
+                val url = prefs.getString("active_airport_browser_url", "").orEmpty()
+                val intent = Intent(this@MainActivity, BrowserActivity::class.java)
+                    .putExtra("preserve_session", collecting)
+                if (collecting && url.startsWith("https://")) intent.putExtra("url", url)
+                startActivity(intent)
+            }
+        }
         @JavascriptInterface fun saveAirports(json: String) {
             try {
                 val incoming = JSONArray(json); val publicRows = JSONArray(); val secrets = JSONObject()
