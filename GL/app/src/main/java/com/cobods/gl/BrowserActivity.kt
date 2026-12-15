@@ -197,29 +197,6 @@ class BrowserActivity : Activity() {
                 }
             }
         }
-        view.settings.domStorageEnabled = true
-        view.settings.loadsImagesAutomatically = true
-        view.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
-        view.settings.databaseEnabled = true
-        view.settings.useWideViewPort = true
-        view.settings.textZoom = 80
-        view.settings.loadWithOverviewMode = true
-        view.setInitialScale(80)
-        view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        view.settings.javaScriptCanOpenWindowsAutomatically = false
-        view.webChromeClient = WebChromeClient()
-        view.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                if (::status.isInitialized) status.text = "正在加载页面…"
-            }
-            override fun onPageFinished(v: WebView, finishedUrl: String) {
-                if (::status.isInitialized) { status.text = "加载完成"; handler.postDelayed({ if (::status.isInitialized) status.text = "" }, 1200) }
-                val tab = tabs.firstOrNull { it.web === v } ?: return
-                tab.url = finishedUrl
-                tab.title = v.title?.take(18)?.ifBlank { finishedUrl } ?: finishedUrl
-                if (tabs.indexOf(tab) == current) { address.setText(finishedUrl); refreshTabs() }
-            }
-        }
         val tab = Tab(view, "新标签", url)
         tabs.add(tab)
         current = tabs.lastIndex
