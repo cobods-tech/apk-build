@@ -178,18 +178,19 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         handler.removeCallbacks(accountTimeout)
         handler.removeCallbacks(statusTicker)
         val account = accounts[index]
+        val elapsedSeconds = ((System.currentTimeMillis() - accountStartedAt) / 1000L).coerceAtLeast(0L)
         if (success) {
             try {
                 persistStats(account, System.currentTimeMillis())
                 updateState(account.id, "collected", 90, "")
-                setStatus(account.name + " · 数据已保存，正在清理网页会话")
+                setStatus(account.name + " · 数据已保存 · 本条耗时 " + elapsedSeconds + "s · 正在清理网页会话")
             } catch (e: Exception) {
                 updateState(account.id, "failed", 0, e.message ?: "保存采集数据失败")
-                setStatus(account.name + " · 数据保存失败")
+                setStatus(account.name + " · 数据保存失败 · 本条耗时 " + elapsedSeconds + "s")
             }
         } else {
             updateState(account.id, "failed", 0, message.take(240))
-            setStatus(account.name + " · 采集失败：" + message)
+            setStatus(account.name + " · 采集失败：" + message + " · 本条耗时 " + elapsedSeconds + "s")
         }
         cleanupThenContinue()
     }
