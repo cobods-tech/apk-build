@@ -37,6 +37,7 @@ class BrowserActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var status: TextView
     private lateinit var stopButton: Button
+    private val preserveSession by lazy { intent.getBooleanExtra("preserve_session", false) }
     private var email = ""
     private var password = ""
     private var ended = false
@@ -322,7 +323,7 @@ class BrowserActivity : Activity() {
         autoClose?.let { handler.removeCallbacks(it) }
         endClose?.let { handler.removeCallbacks(it) }
         tabs.forEach { it.web.stopLoading() }
-        BrowserCore.clearSession()
+        if (!preserveSession) BrowserCore.clearSession()
         tabs.forEach { BrowserCore.destroy(it.web) }
         tabs.clear()
         password = ""
