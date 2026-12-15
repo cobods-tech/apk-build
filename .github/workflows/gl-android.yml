@@ -1,7 +1,7 @@
 name: GL S1.4.9 Diagnostic Debug APK
 on:
   push:
-    branches: [gl-s1.4.9-diagnostic-logs]
+    branches: [gl-s1.4.9-diagnostic-logs, gl-legacy-browser-collector]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-android.yml'
