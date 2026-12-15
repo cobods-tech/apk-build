@@ -26,19 +26,10 @@ import android.webkit.WebViewClient
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.Data
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.google.zxing.integration.android.IntentIntegrator
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 import java.util.UUID
 
 class MainActivity : Activity() {
@@ -116,7 +107,10 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "GLNative")
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
-        if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
+        // Cancel the retired API collector and hourly scheduler left by older GL builds.
+        WorkManager.getInstance(this).cancelUniqueWork("gl_airport_hourly")
+        WorkManager.getInstance(this).cancelUniqueWork("gl_airport_manual")
+        prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 301)
         }
@@ -127,63 +121,6 @@ class MainActivity : Activity() {
             val channel = NotificationChannel("gl_airport", "机场流量提醒", NotificationManager.IMPORTANCE_HIGH)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
-    }
-
-    private fun enqueueAirportCollection(accountId: String? = null): String {
-        if (!prefs.getBoolean("airport_monitor_enabled", true)) return ""
-        val taskId = UUID.randomUUID().toString()
-        val data = Data.Builder().putString("taskId", taskId).apply {
-            if (!accountId.isNullOrBlank()) putString("accountId", accountId)
-        }.build()
-        val request = OneTimeWorkRequestBuilder<AirportMonitorWorker>()
-            .setInputData(data)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .addTag("gl_airport_manual")
-            .build()
-        val wm = WorkManager.getInstance(this)
-        // User commands supersede older user commands and temporarily yield the hourly job.
-        synchronized(collectionStateLock) {
-            val all = try { JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
-            // A new manual command replaces the previous unique worker. Mark every unfinished
-            // row from the old generation terminal first, including accounts not in this command.
-            val oldKeys = all.keys()
-            while (oldKeys.hasNext()) {
-                val oldId = oldKeys.next()
-                val oldState = all.optJSONObject(oldId) ?: continue
-                if (oldState.optString("taskId") != taskId &&
-                    oldState.optString("stage") in setOf("queued", "collecting", "collected", "refreshed")) {
-                    oldState.put("stage", "failed").put("progress", 0)
-                        .put("error", "已被新的采集任务替代")
-                        .put("updatedAt", System.currentTimeMillis())
-                }
-            }
-            val targets = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
-            var targetFound = false
-            for (i in 0 until targets.length()) {
-                val account = targets.optJSONObject(i) ?: continue
-                val id = account.optString("id", i.toString())
-                if (accountId.isNullOrBlank() && !account.optBoolean("enabled", true)) continue
-                if (!accountId.isNullOrBlank() && id != accountId) continue
-                targetFound = true
-                all.put(id, JSONObject().put("taskId", taskId).put("stage", "queued")
-                    .put("progress", 3).put("updatedAt", System.currentTimeMillis()).put("error", ""))
-            }
-            if (!targetFound) return ""
-            if (!prefs.edit().putString("active_manual_collection_task", taskId)
-                    .putString("airport_collection_state", all.toString()).commit()) return ""
-        }
-        wm.cancelUniqueWork("gl_airport_hourly")
-        wm.enqueueUniqueWork("gl_airport_manual", ExistingWorkPolicy.REPLACE, request)
-        return taskId
-    }
-
-    private fun scheduleMonitor() {
-        if (!prefs.getString("active_manual_collection_task", "").isNullOrBlank()) return
-        val request = PeriodicWorkRequestBuilder<AirportMonitorWorker>(1, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
-            .build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork("gl_airport_hourly", ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     private fun sanitizeDiagnosticPreview(raw: String): String {
@@ -265,7 +202,6 @@ class MainActivity : Activity() {
                 }
                 prefs.edit().putString("airport_accounts", publicRows.toString()).putString("airport_credentials_enc", encryptAccounts(secrets.toString())).apply()
             } catch (_: Exception) { }
-            if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
         }
         @JavascriptInterface fun loadAirports(): String {
             val rows = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
@@ -353,8 +289,9 @@ class MainActivity : Activity() {
                     editor.putString("subscribe_logs_" + id, logs.optJSONArray(id)?.toString() ?: "[]")
                 }
                 if (!editor.commit()) return false
-                if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
-                else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+                prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
+                WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+                WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_manual")
                 true
             } catch (_: Exception) { false }
         }
@@ -406,15 +343,39 @@ class MainActivity : Activity() {
                 } catch (_: Exception) {}
             }
         }
-        @JavascriptInterface fun isAirportMonitoringEnabled(): Boolean = prefs.getBoolean("airport_monitor_enabled", true)
+        @JavascriptInterface fun isAirportMonitoringEnabled(): Boolean = false
         @JavascriptInterface fun setAirportMonitoring(enabled: Boolean) {
-            prefs.edit().putBoolean("airport_monitor_enabled", enabled).apply()
-            if (enabled) scheduleMonitor() else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+            prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
+            WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+            WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_manual")
         }
-        @JavascriptInterface fun runAirportCheck(): String = enqueueAirportCollection()
+        @JavascriptInterface fun runAirportCheck(): String = startLegacyAirportCollection(null)
 
         @JavascriptInterface fun runAirportCheckForAccount(accountId: String): String =
-            enqueueAirportCollection(accountId)
+            startLegacyAirportCollection(accountId)
+
+        private fun startLegacyAirportCollection(accountId: String?): String {
+            val source = JSONArray(loadAirports())
+            val selected = JSONArray()
+            val states = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+            val taskId = UUID.randomUUID().toString()
+            for (i in 0 until source.length()) {
+                val row = source.optJSONObject(i) ?: continue
+                val id = row.optString("id", i.toString())
+                if (accountId.isNullOrBlank() && !row.optBoolean("enabled", true)) continue
+                if (!accountId.isNullOrBlank() && id != accountId) continue
+                selected.put(row)
+                states.put(id, JSONObject().put("taskId", taskId).put("stage", "queued")
+                    .put("progress", 3).put("updatedAt", System.currentTimeMillis()).put("error", ""))
+            }
+            if (selected.length() == 0) return ""
+            if (!prefs.edit().putString("airport_collection_state", states.toString()).commit()) return ""
+            appendMessageLog("operation", "启动机场网页采集", "按账号顺序逐个登录、读取套餐/流量/订单并清理会话")
+            val intent = Intent(this@MainActivity, AirportCollectionActivity::class.java)
+                .putExtra("task_id", taskId).putExtra("items", selected.toString())
+            runOnUiThread { startActivity(intent) }
+            return taskId
+        }
 
         @JavascriptInterface fun loadAirportCollectionStates(): String =
             prefs.getString("airport_collection_state", "{}") ?: "{}"
