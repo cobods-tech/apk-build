@@ -119,7 +119,7 @@ class AirportCollectionCoordinator(private val activity: Activity, private val c
         }
         page = web
         // Insert behind the visible GL page at full viewport size so responsive DOM scraping remains accurate.
-        container.addView(web, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        container.addView(web, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         web.addJavascriptInterface(ResultBridge(), "AirportResult")
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
