@@ -24,7 +24,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /** Legacy Notes-style sequential real-page collector with strict per-account session teardown. */
-class AirportCollectionCoordinator(private val activity: Activity, private val container: FrameLayout, itemsJson: String, private val taskId: String, private val onFinished: () -> Unit) {
+class AirportCollectionCoordinator(private val activity: Activity, private val container: FrameLayout, private val itemsJson: String, private val taskId: String, private val onFinished: () -> Unit) {
     private data class Account(val id: String, val name: String, val url: String, val email: String, var password: String)
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { activity.getSharedPreferences("gl_data", Activity.MODE_PRIVATE) }
