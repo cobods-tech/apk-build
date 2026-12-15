@@ -63,10 +63,10 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 val client = V2BoardClient(baseUrl, email, password)
                 apiClient = client
                 if (isStopped) {
-                finishManualTask(prefs, taskId, "采集任务被系统停止")
-                return Result.success()
-            }
-            if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
+                    finishManualTask(prefs, taskId, "采集任务被系统停止")
+                    return Result.success()
+                }
+                if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                 val subscribeResponse = client.getSubscribe()
                 appendApiDiagnostic(prefs, account.optString("name", "机场账号"), client.getLastDiagnostic())
                 val summary = client.parseSubscribe(subscribeResponse)
@@ -186,10 +186,10 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                         .put("displayUsage", row.displayUsage).put("unit", row.unit))
                 }
                 if (isStopped) {
-                finishManualTask(prefs, taskId, "采集任务被系统停止")
-                return Result.success()
-            }
-            if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
+                    finishManualTask(prefs, taskId, "采集任务被系统停止")
+                    return Result.success()
+                }
+                if (taskId.isNotBlank() && prefs.getString("active_manual_collection_task", "") != taskId) return Result.success()
                 record.put("lastUsedGb", usedGb).put("totalGb", totalGb).put("remainingGb", remainingGb)
                     .put("usedPercent", percent).put("expiresText", summary.expiresText)
                     .put("todayGb", todayGb).put("yesterdayGb", yesterdayGb).put("todayBuckets", buckets)
@@ -240,9 +240,17 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 record.put("status", "采集失败").put("error", message).put("returnCode", diagnostic).put("lastAttempt", now)
                 appendLog(record, now, "采集失败", message)
                 appendGlobalMessage(prefs, "system", "机场数据采集失败 · " + account.optString("name", "机场账号"), message)
+                val diagnosticDetail = buildString {
+                    append(diagnostic.optString("method")).append(" ").append(diagnostic.optString("endpoint"))
+                    if (diagnostic.optString("httpStatus").isNotBlank()) append(" · HTTP ").append(diagnostic.optString("httpStatus"))
+                    val elapsed = diagnostic.optLong("elapsedMs", -1L)
+                    if (elapsed >= 0L) append(" · ").append(elapsed).append("ms")
+                    val stage = diagnostic.optString("failureStage").ifBlank { diagnostic.optString("phase") }
+                    if (stage.isNotBlank()) append(" · 阶段：").append(stage)
+                    append(" · ").append(message.take(180))
+                }
                 appendGlobalMessage(prefs, "scrape", "机场接口请求失败 · " + account.optString("name", "机场账号"),
-                    diagnostic.optString("method") + " " + diagnostic.optString("endpoint"),
-                    diagnostic.optString("httpStatus"), diagnostic.optString("responsePreview"))
+                    diagnosticDetail, diagnostic.optString("httpStatus"), diagnostic.optString("responsePreview"))
                 stats.put(id, record)
                 changed = true
                 if (taskId.isNotBlank()) failedMessages[id] = message
