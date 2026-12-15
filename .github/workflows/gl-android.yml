@@ -1,4 +1,4 @@
-name: GL S1.4.9 Diagnostic Debug APK
+name: GL Legacy Browser Collector Debug APK
 on:
   push:
     branches: [gl-s1.4.9-diagnostic-logs, gl-legacy-browser-collector]
@@ -29,9 +29,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Validate airport login diagnostics JavaScript
-        run: node --check GL/app/src/main/assets/airport-login.js
-      - name: Build diagnostic debug APK
+      - name: Validate browser collector JavaScript
+        run: |
+          node --check GL/app/src/main/assets/airport-login.js
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("GL/app/src/main/assets/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S)
+          scripts = [script for script in scripts if script.strip()]
+          if not scripts:
+              raise SystemExit("No inline GL UI script found")
+          Path("/tmp/gl-index.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/gl-index.js
+      - name: Build GL debug APK
         shell: bash
         run: |
           set +e
@@ -49,17 +61,17 @@ jobs:
           exit "$result"
       - name: Rename and verify APK
         run: |
-          cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.4.9-diagnostic-debug.apk
-          test -s GL-S1.4.9-diagnostic-debug.apk
-          ls -lh GL-S1.4.9-diagnostic-debug.apk
-          sha256sum GL-S1.4.9-diagnostic-debug.apk
+          cp GL/app/build/outputs/apk/debug/app-debug.apk GL-legacy-browser-collector-debug.apk
+          test -s GL-legacy-browser-collector-debug.apk
+          ls -lh GL-legacy-browser-collector-debug.apk
+          sha256sum GL-legacy-browser-collector-debug.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.4.9-diagnostic-debug.apk
-      - name: Upload diagnostic APK artifact
+          "$APKSIGNER" verify --print-certs GL-legacy-browser-collector-debug.apk
+      - name: Upload GL collector APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.4.9-diagnostic-debug
-          path: GL-S1.4.9-diagnostic-debug.apk
+          name: GL-legacy-browser-collector-debug
+          path: GL-legacy-browser-collector-debug.apk
           if-no-files-found: error
           retention-days: 30
