@@ -145,15 +145,31 @@ class MainActivity : Activity() {
         wm.cancelUniqueWork("gl_airport_hourly")
         synchronized(collectionStateLock) {
             val all = try { JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+            // A new manual command replaces the previous unique worker. Mark every unfinished
+            // row from the old generation terminal first, including accounts not in this command.
+            val oldKeys = all.keys()
+            while (oldKeys.hasNext()) {
+                val oldId = oldKeys.next()
+                val oldState = all.optJSONObject(oldId) ?: continue
+                if (oldState.optString("taskId") != taskId &&
+                    oldState.optString("stage") in setOf("queued", "collecting", "collected", "refreshed")) {
+                    oldState.put("stage", "failed").put("progress", 0)
+                        .put("error", "已被新的采集任务替代")
+                        .put("updatedAt", System.currentTimeMillis())
+                }
+            }
             val targets = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
+            var targetFound = false
             for (i in 0 until targets.length()) {
                 val account = targets.optJSONObject(i) ?: continue
                 val id = account.optString("id", i.toString())
                 if (accountId.isNullOrBlank() && !account.optBoolean("enabled", true)) continue
                 if (!accountId.isNullOrBlank() && id != accountId) continue
+                targetFound = true
                 all.put(id, JSONObject().put("taskId", taskId).put("stage", "queued")
                     .put("progress", 3).put("updatedAt", System.currentTimeMillis()).put("error", ""))
             }
+            if (!targetFound) return ""
             prefs.edit().putString("active_manual_collection_task", taskId)
                 .putString("airport_collection_state", all.toString()).commit()
         }
