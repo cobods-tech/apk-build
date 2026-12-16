@@ -191,12 +191,10 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 stats.put(id, record)
                 changed = true
                 if (taskId.isNotBlank()) {
-                    if (!prefs.edit().putString("airport_stats", stats.toString()).commit()) {
-                        throw IllegalStateException("本地统计保存失败")
-                    }
+                    // Persist this account immediately, but never wait for WebView rendering.
+                    // The next account starts as soon as the current API work is finished.
+                    prefs.edit().putString("airport_stats", stats.toString()).apply()
                     updateCollectionState(prefs, id, taskId, "collected", 90)
-                    waitForPanelRefresh(prefs, id, taskId)
-                    try { Thread.sleep(1_000L) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
                 }
             } catch (e: Exception) {
                 hadFailures = true
@@ -217,35 +215,13 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 if (taskId.isNotBlank()) failedMessages[id] = message
             }
         }
-        if (changed) prefs.edit().putString("airport_stats", stats.toString()).commit()
+        if (changed) prefs.edit().putString("airport_stats", stats.toString()).apply()
         if (taskId.isNotBlank()) {
             failedMessages.forEach { (id, message) -> updateCollectionState(prefs, id, taskId, "failed", 0, message) }
         }
         // Periodic collection retries partial failures; manual tasks report the failure to the UI
         // so the account can be retried explicitly without a hidden background retry changing its state.
         return if (hadFailures && taskId.isBlank()) Result.retry() else Result.success()
-    }
-
-    private fun waitForPanelRefresh(
-        prefs: android.content.SharedPreferences,
-        accountId: String,
-        taskId: String
-    ) {
-        // Wait briefly for the WebView to acknowledge this account's panel refresh.
-        // If Android suspends the UI, the worker must not remain blocked indefinitely.
-        val deadline = System.currentTimeMillis() + 8_000L
-        while (System.currentTimeMillis() < deadline && !isStopped) {
-            val stage = try {
-                JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
-                    .optJSONObject(accountId)?.takeIf { it.optString("taskId") == taskId }
-                    ?.optString("stage").orEmpty()
-            } catch (_: Exception) { "" }
-            if (stage == "complete" || stage == "failed") return
-            try { Thread.sleep(120L) } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-                return
-            }
-        }
     }
 
     private fun updateCollectionState(
@@ -274,7 +250,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
                 if (stage == "collected") state.put("collectedAt", now)
                 if (stage == "failed") state.put("failedAt", now)
                 all.put(accountId, state)
-                prefs.edit().putString("airport_collection_state", all.toString()).commit()
+                prefs.edit().putString("airport_collection_state", all.toString()).apply()
             } catch (_: Exception) { }
         }
     }
@@ -307,7 +283,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
             val rows = JSONArray(prefs.getString("message_logs", "[]") ?: "[]")
             rows.put(JSONObject().put("type", type).put("title", title).put("detail", detail.take(1200))
                 .put("time", System.currentTimeMillis()).put("httpStatus", httpStatus).put("preview", preview.take(2400)))
-            while (rows.length() > 500) rows.remove(0)
+            while (rows.length() > 100) rows.remove(0)
             prefs.edit().putString("message_logs", rows.toString()).apply()
         } catch (_: Exception) { }
     }
@@ -315,7 +291,7 @@ class AirportMonitorWorker(context: Context, params: WorkerParameters) : Worker(
     private fun appendLog(record: JSONObject, timestamp: Long, status: String, message: String) {
         val logs = record.optJSONArray("logs") ?: JSONArray()
         logs.put(JSONObject().put("time", timestamp).put("status", status).put("message", message))
-        while (logs.length() > 30) logs.remove(0)
+        while (logs.length() > 100) logs.remove(0)
         record.put("logs", logs)
     }
 }

@@ -173,7 +173,7 @@ class MainActivity : Activity() {
             rows.put(JSONObject().put("type", type).put("title", title).put("detail", detail.take(1200))
                 .put("time", System.currentTimeMillis()).put("httpStatus", httpStatus)
                 .put("preview", preview.take(2400)))
-            while (rows.length() > 500) rows.remove(0)
+            while (rows.length() > 100) rows.remove(0)
             prefs.edit().putString(key, rows.toString()).apply()
         } catch (_: Exception) { }
     }
@@ -214,7 +214,11 @@ class MainActivity : Activity() {
             try { prefs.edit().putString("airport_stats", JSONObject(json).toString()).apply() } catch (_: Exception) { }
         }
         @JavascriptInterface fun saveMessageLogs(json: String) {
-            try { prefs.edit().putString("message_logs", JSONArray(json).toString()).apply() } catch (_: Exception) { }
+            try {
+                val rows = JSONArray(json)
+                while (rows.length() > 100) rows.remove(0)
+                prefs.edit().putString("message_logs", rows.toString()).apply()
+            } catch (_: Exception) { }
         }
         @JavascriptInterface fun saveBackupFile(json: String): Boolean {
             if (json.isBlank() || json.length > 15 * 1024 * 1024) return false
@@ -263,7 +267,11 @@ class MainActivity : Activity() {
                 val data = JSONObject(json)
                 val editor = prefs.edit()
                 if (data.has("airportStats")) editor.putString("airport_stats", data.optJSONObject("airportStats")?.toString() ?: "{}")
-                if (data.has("messageLogs")) editor.putString("message_logs", data.optJSONArray("messageLogs")?.toString() ?: "[]")
+                if (data.has("messageLogs")) {
+                    val messageLogs = data.optJSONArray("messageLogs") ?: JSONArray()
+                    while (messageLogs.length() > 100) messageLogs.remove(0)
+                    editor.putString("message_logs", messageLogs.toString())
+                }
                 if (data.has("subscribeTemplate")) editor.putString("subscribe_template", data.optString("subscribeTemplate"))
                 if (data.has("monitorEnabled")) editor.putBoolean("airport_monitor_enabled", data.optBoolean("monitorEnabled", true))
                 val states = data.optJSONObject("subscribeStates") ?: JSONObject()
