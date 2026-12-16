@@ -14,7 +14,7 @@ android {
     }
     signingConfigs {
         create("glStable") {
-            storeFile = rootProject.file("../signing/notes_signing.keystore")
+            storeFile = rootProject.file("signing/gl_signing.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
