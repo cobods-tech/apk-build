@@ -46,6 +46,8 @@ class BrowserActivity : Activity() {
     private var endClose: Runnable? = null
     private var manualInteraction = false
     private var airportLogin = false
+    private lateinit var monitorLayer: FrameLayout
+    private var accountLabel = "浏览器"
     private var captchaDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,7 +56,10 @@ class BrowserActivity : Activity() {
         email = intent.getStringExtra("account_email").orEmpty()
         password = intent.getStringExtra("account_password").orEmpty()
         airportLogin = intent.getBooleanExtra("airport_login", false)
+        accountLabel = intent.getStringExtra("account_label").orEmpty().ifBlank { "浏览器" }
         buildUi()
+        resizeCompactWindow()
+        reportProgress("正在打开浏览器")
         val initialUrl = intent.getStringExtra("url").orEmpty()
         if (initialUrl.isBlank()) addBlankTab() else addTab(initialUrl)
     }
@@ -65,6 +70,7 @@ class BrowserActivity : Activity() {
         email = intent.getStringExtra("account_email").orEmpty()
         password = intent.getStringExtra("account_password").orEmpty()
         airportLogin = intent.getBooleanExtra("airport_login", false)
+        accountLabel = intent.getStringExtra("account_label").orEmpty().ifBlank { "浏览器" }
         val url = intent.getStringExtra("url").orEmpty()
         if (url.isBlank()) {
             if (tabs.isEmpty()) addBlankTab() else showCurrent()
@@ -72,65 +78,89 @@ class BrowserActivity : Activity() {
     }
 
     private fun buildUi() {
-        // Immersive browser: the web page occupies the whole screen; all controls
-        // live in one compact floating menu instead of a permanent toolbar.
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
-        root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
-        address = EditText(this).apply { isSingleLine = true; textSize = 14f; hint = "输入网址或搜索内容" }
+        window.setBackgroundDrawableResource(android.R.color.transparent)
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.attributes = window.attributes.apply { dimAmount = 0.32f }
+        root = FrameLayout(this).apply {
+            setBackground(android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFF8FAFD.toInt()); cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xFFE0E8F0.toInt())
+            })
+            clipToOutline = true
+        }
+        address = EditText(this).apply {
+            isSingleLine = true; textSize = 12f; hint = "输入网址"; setPadding(dp(9), 0, dp(9), 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.WHITE); cornerRadius = dp(9).toFloat(); setStroke(dp(1), 0xFFE0E7EF.toInt())
+            }
+            setOnEditorActionListener { _, _, _ -> navigate(text.toString()); true }
+        }
         tabStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        status = TextView(this).apply {
-            text = "正在连接…"; textSize = 10f; setTextColor(Color.WHITE)
-            setPadding(10, 5, 10, 5); setBackgroundColor(0x66000000)
+        status = TextView(this).apply { text = "准备中"; textSize = 10f; setTextColor(0xFF52677D.toInt()); setPadding(dp(8), dp(4), dp(8), dp(4)); maxLines = 1 }
+        stopButton = makeButton("刷新") { stopOrContinue() }
+        val toolbar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        toolbar.addView(TextView(this).apply { text = "GL 浏览器"; textSize = 13f; setTextColor(0xFF23364D.toInt()) }, LinearLayout.LayoutParams(dp(72), dp(42)))
+        toolbar.addView(status, LinearLayout.LayoutParams(0, dp(42), 1f))
+        fun control(label: String, action: () -> Unit) {
+            toolbar.addView(makeButton(label) { action() }.apply {
+                textSize = 9f; minWidth = dp(42); setPadding(dp(2), 0, dp(2), 0)
+                setTextColor(0xFF315B80.toInt())
+                backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFEAF2FA.toInt())
+            }, LinearLayout.LayoutParams(dp(48), dp(38)).apply { leftMargin = dp(2) })
         }
-        stopButton = makeButton("刷新") { active()?.web?.reload() }
-        val orb = makeButton("✦") { toggleBrowserMenu() }.apply {
-            tag = "gl_float_orb"
-            textSize = 23f; setTextColor(Color.WHITE); backgroundTintList =
-                android.content.res.ColorStateList.valueOf(Color.rgb(36, 112, 180))
-            minWidth = dp(54); minHeight = dp(54); elevation = dp(8).toFloat()
+        control("刷新/暂停") { stopOrContinue() }
+        control("监控") { setMonitorLocked(true) }
+        control("最小化") { minimizeBrowser() }
+        control("销毁") { destroyBrowser(true) }
+        root.addView(toolbar, FrameLayout.LayoutParams(-1, dp(44), Gravity.TOP))
+        root.addView(address, FrameLayout.LayoutParams(-1, dp(36), Gravity.TOP).apply { setMargins(dp(7), dp(46), dp(7), 0) })
+        monitorLayer = FrameLayout(this)
+        monitorLayer.addView(View(this).apply {
+            setBackgroundColor(0x1A55A9E8); isClickable = true; isFocusable = true
+            setOnTouchListener { _, _ -> true }
+        }, FrameLayout.LayoutParams(-1, -1))
+        val unlock = TextView(this).apply {
+            text = "×"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0xDD277DBB.toInt()) }
+            setOnClickListener { monitorLayer.visibility = View.GONE; status.text = "手动操作模式" }
         }
-        root.addView(status, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.START or Gravity.BOTTOM).apply { setMargins(dp(12), 0, 0, dp(18)) })
-        root.addView(orb, FrameLayout.LayoutParams(dp(56), dp(56),
-            Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(18), dp(18)) })
+        monitorLayer.addView(unlock, FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(7), dp(7), 0) })
+        root.addView(monitorLayer, FrameLayout.LayoutParams(-1, -1).apply { topMargin = dp(86) })
         setContentView(root)
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-    private fun toggleBrowserMenu() {
-        val existing = floatMenu
-        if (existing != null) { root.removeView(existing); floatMenu = null; return }
-        val menu = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(7), dp(7), dp(7), dp(7))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xF7FFFFFF.toInt()); cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), 0xFFE3EAF3.toInt())
-            }
-            elevation = dp(12).toFloat()
-        }
-        fun item(label: String, action: () -> Unit) {
-            menu.addView(makeButton(label) { root.removeView(menu); floatMenu = null; action() }.apply {
-                textSize = 12f; setTextColor(Color.rgb(38, 76, 116))
-                backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFF0F5FB.toInt())
-            }, LinearLayout.LayoutParams(dp(148), dp(44)).apply { bottomMargin = dp(5) })
-        }
-        item("↻  刷新") { active()?.web?.reload() }
-        item("⌕  地址栏") { showAddressDialog() }
-        item("⌂  主页") { active()?.let { it.url = homeUrl; it.web.loadUrl(homeUrl) } }
-        item("▣  标签页") { showTabsDialog() }
-        item("✕  关闭浏览器") { destroyBrowser(true) }
-        root.addView(menu, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(18), dp(84)) })
-        floatMenu = menu
+    private fun resizeCompactWindow() {
+        val dm = resources.displayMetrics
+        window.setLayout((dm.widthPixels * 0.92f).toInt(), (dm.heightPixels * 0.78f).toInt())
+        window.setGravity(Gravity.CENTER)
     }
+
+    private fun setMonitorLocked(locked: Boolean) {
+        monitorLayer.visibility = if (locked) View.VISIBLE else View.GONE
+        status.text = if (locked) "监控模式 · 仅查看" else "手动操作模式"
+    }
+
+    private fun reportProgress(action: String, finished: Boolean = false) {
+        if (::status.isInitialized) status.text = action
+        val now = System.currentTimeMillis()
+        val prefs = getSharedPreferences("gl_data", MODE_PRIVATE)
+        val event = JSONObject().put("time", now).put("account", accountLabel).put("action", action).put("finished", finished)
+        prefs.edit().putString("browser_progress", event.toString()).apply()
+        try {
+            val rows = org.json.JSONArray(prefs.getString("message_logs", "[]") ?: "[]")
+            rows.put(JSONObject().put("time", now).put("type", "operation").put("title", "【$accountLabel】$action").put("detail", ""))
+            while (rows.length() > 100) rows.remove(0)
+            prefs.edit().putString("message_logs", rows.toString()).apply()
+        } catch (_: Exception) { }
+    }
+
+    private fun minimizeBrowser() {
+        reportProgress("浏览器已最小化，任务继续执行")
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+    private fun dp(value: Int): Int    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun toggleBrowserMenu() { /* legacy floating browser orb removed */ }
 
     private fun addBlankTab() {
         if (tabs.size >= 12) { toast("最多同时打开 12 个标签页"); return }
@@ -202,10 +232,11 @@ class BrowserActivity : Activity() {
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 if (::status.isInitialized) status.text = "正在加载页面…"
+                reportProgress("正在加载网页")
             }
             override fun onPageFinished(v: WebView, finishedUrl: String) {
                 if (::status.isInitialized) { status.text = "加载完成"; handler.postDelayed({ if (::status.isInitialized) status.text = "" }, 1200) }
-                if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) injectAirportLogin(v) }, 450)
+                if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) { reportProgress("正在输入账户"); injectAirportLogin(v) } }, 450)
                 val tab = tabs.firstOrNull { it.web === v } ?: return
                 tab.url = finishedUrl
                 tab.title = v.title?.take(18)?.ifBlank { finishedUrl } ?: finishedUrl
@@ -263,7 +294,7 @@ class BrowserActivity : Activity() {
 
     inner class AirportBridge {
         @android.webkit.JavascriptInterface fun onCaptcha() { runOnUiThread { showCaptchaDialog() } }
-        @android.webkit.JavascriptInterface fun onStatus(message: String) { runOnUiThread { if (::status.isInitialized) status.text = "机场登录：" + message } }
+        @android.webkit.JavascriptInterface fun onStatus(message: String) { runOnUiThread { if (::status.isInitialized) reportProgress(message) } }
     }
     private fun showCaptchaDialog() {
         if (isFinishing || captchaDialog?.isShowing == true) return
@@ -320,43 +351,9 @@ class BrowserActivity : Activity() {
         autoClose = Runnable { if (!manualInteraction && !ended) destroyBrowser(false) }.also { handler.postDelayed(it, 120_000) }
     }
 
-    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        if (ev.action == android.view.MotionEvent.ACTION_DOWN) {
-            val menu = floatMenu
-            if (menu != null) {
-                val pos = IntArray(2)
-                menu.getLocationOnScreen(pos)
-                val insideMenu = ev.rawX >= pos[0] && ev.rawX <= pos[0] + menu.width &&
-                    ev.rawY >= pos[1] && ev.rawY <= pos[1] + menu.height
-                val orb = root.findViewWithTag<View>("gl_float_orb")
-                val orbPos = IntArray(2)
-                orb?.getLocationOnScreen(orbPos)
-                val insideOrb = orb != null && ev.rawX >= orbPos[0] && ev.rawX <= orbPos[0] + orb.width &&
-                    ev.rawY >= orbPos[1] && ev.rawY <= orbPos[1] + orb.height
-                if (!insideMenu && !insideOrb) {
-                    root.removeView(menu)
-                    floatMenu = null
-                }
-            }
-        }
-        if (!ended && !manualInteraction) {
-            manualInteraction = true
-            autoClose?.let { handler.removeCallbacks(it) }
-            status.text = "手动浏览模式 · 关闭按钮可立即清理浏览器会话"
-        }
-        return super.dispatchTouchEvent(ev)
-    }
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = super.dispatchTouchEvent(ev)
 
-    private fun endTask() {
-        if (ended) return
-        ended = true
-        paused = true
-        stopButton.isEnabled = false
-        active()?.web?.stopLoading()
-        autoClose?.let { handler.removeCallbacks(it) }
-        status.text = "任务已结束；页面将在 2 分钟后清理并关闭"
-        endClose = Runnable { destroyBrowser(false) }.also { handler.postDelayed(it, 120_000) }
-    }
+    private fun endTask() { /* task lifecycle is owned by the shared task manager */ }
 
     private fun destroyBrowser(manual: Boolean) {
         autoClose?.let { handler.removeCallbacks(it) }
@@ -369,7 +366,8 @@ class BrowserActivity : Activity() {
         tabs.clear()
         password = ""
         email = ""
-        if (manual) toast("浏览器已关闭，会话数据已清理")
+        reportProgress("浏览器已销毁", true)
+        if (manual) toast("浏览器已销毁，会话数据已清理")
         finish()
     }
 
