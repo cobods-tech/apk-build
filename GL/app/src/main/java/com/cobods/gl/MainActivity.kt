@@ -307,7 +307,11 @@ class MainActivity : Activity() {
                     val item = found ?: return@runOnUiThread; val url = item.optString("loginUrl").trim(); val uri = android.net.Uri.parse(url)
                     appendMessageLog("operation", "点击机场登录", item.optString("name"))
                     if (uri.scheme != "https" || uri.host.isNullOrBlank()) { showNotice("无法打开机场登录页", "请先为该机场填写 HTTPS 登录网址"); return@runOnUiThread }
-                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java).putExtra("url", url).putExtra("account_email", item.optString("loginUser")).putExtra("account_password", item.optString("loginPassword")).putExtra("airport_login", true).putExtra("airport_id", accountId))
+                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                        .putExtra("url", url).putExtra("account_email", item.optString("loginUser"))
+                        .putExtra("account_password", item.optString("loginPassword"))
+                        .putExtra("airport_login", true).putExtra("airport_id", accountId))
                 } catch (_: Exception) { showNotice("无法打开机场登录页", "请检查登录网址和账号资料") }
             }
         }
@@ -325,6 +329,7 @@ class MainActivity : Activity() {
                     val item = found ?: return@runOnUiThread
                     appendMessageLog("operation", "点击流媒体登录", item.optString("service") + " · " + item.optString("username"))
                     startActivity(Intent(this@MainActivity, BrowserActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                         .putExtra("url", url)
                         .putExtra("account_email", item.optString("username"))
                         .putExtra("account_password", item.optString("password")))
@@ -334,10 +339,14 @@ class MainActivity : Activity() {
         @JavascriptInterface fun openBrowser(url: String) {
             runOnUiThread {
                 try {
-                    val uri = android.net.Uri.parse(url)
-                    if (uri.scheme == "https" || uri.scheme == "http") {
-                        startActivity(Intent(this@MainActivity, BrowserActivity::class.java).putExtra("url", url))
+                    val clean = url.trim()
+                    if (clean.isNotEmpty()) {
+                        val uri = android.net.Uri.parse(clean)
+                        if (uri.scheme != "https" && uri.scheme != "http") return@runOnUiThread
                     }
+                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                        .putExtra("url", clean))
                 } catch (_: Exception) {}
             }
         }
