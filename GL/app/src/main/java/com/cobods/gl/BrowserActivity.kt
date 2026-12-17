@@ -134,6 +134,8 @@ class BrowserActivity : Activity() {
         startActivity(Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
     private fun addBlankTab() {
         if (tabs.size >= 12) { toast("最多同时打开 12 个标签页"); return }
         val view = WebView(this)
