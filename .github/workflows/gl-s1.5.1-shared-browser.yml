@@ -16,7 +16,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: gl-s1.5.1-shared-browser
+          ref: gl-s1.5.3-fullscreen-browser
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -44,27 +44,27 @@ jobs:
         run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.5.3-fullscreen-browser.apk
       - name: Verify APK
         run: |
-          test -s GL-S1.5.1-shared-browser.apk
-          ls -lh GL-S1.5.1-shared-browser.apk
-          sha256sum GL-S1.5.1-shared-browser.apk
+          test -s GL-S1.5.3-fullscreen-browser.apk
+          ls -lh GL-S1.5.3-fullscreen-browser.apk
+          sha256sum GL-S1.5.3-fullscreen-browser.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs GL-S1.5.1-shared-browser.apk
+          "$APKSIGNER" verify --print-certs GL-S1.5.3-fullscreen-browser.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GL-S1.5.1-shared-browser
-          path: GL-S1.5.1-shared-browser.apk
+          name: GL-S1.5.3-fullscreen-browser
+          path: GL-S1.5.3-fullscreen-browser.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.5.1-shared-browser
-          name: GL S1.5.1 Shared Browser
-          target_commitish: gl-s1.5.1-shared-browser
+          tag_name: gl-s1.5.3-fullscreen-browser
+          name: GL S1.5.3 Full Screen Browser
+          target_commitish: gl-s1.5.3-fullscreen-browser
           make_latest: false
-          files: GL-S1.5.1-shared-browser.apk
+          files: GL-S1.5.3-fullscreen-browser.apk
           body: |
             Adds a single shared browser activity accessible from the bottom navigation. Airport and streaming login pages reuse the same BrowserActivity instance and tabs. Returning to GL keeps the browser instance alive; reopening the browser restores the active tabs in memory. Cloud build and signature verification are performed by this workflow; real-device validation remains pending.
 
