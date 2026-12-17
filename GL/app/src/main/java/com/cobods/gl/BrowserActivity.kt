@@ -146,11 +146,15 @@ class BrowserActivity : Activity() {
         if (::status.isInitialized) status.text = action
         val now = System.currentTimeMillis()
         val prefs = getSharedPreferences("gl_data", MODE_PRIVATE)
-        val event = JSONObject().put("time", now).put("account", accountLabel).put("action", action).put("finished", finished)
+        val previous = try { JSONObject(prefs.getString("browser_progress", "{}") ?: "{}").optLong("time", now) } catch (_: Exception) { now }
+        val duration = ((now - previous).coerceAtLeast(0L) / 1000L).toInt()
+        val event = JSONObject().put("time", now).put("account", accountLabel)
+            .put("action", action).put("finished", finished).put("durationSeconds", duration)
         prefs.edit().putString("browser_progress", event.toString()).apply()
         try {
             val rows = org.json.JSONArray(prefs.getString("message_logs", "[]") ?: "[]")
-            rows.put(JSONObject().put("time", now).put("type", "operation").put("title", "【$accountLabel】$action").put("detail", ""))
+            rows.put(JSONObject().put("time", now).put("type", "operation")
+                .put("title", "【$accountLabel】$action").put("detail", if (duration > 0) "上一阶段耗时 ${duration}s" else ""))
             while (rows.length() > 100) rows.remove(0)
             prefs.edit().putString("message_logs", rows.toString()).apply()
         } catch (_: Exception) { }
