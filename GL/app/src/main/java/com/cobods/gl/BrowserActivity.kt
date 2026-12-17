@@ -77,6 +77,7 @@ class BrowserActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
+        tabStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), dp(4), dp(5), dp(4)); setBackgroundColor(0xFFF7F8FA.toInt()) }
         stopButton = Button(this).apply { text = "刷新"; textSize = 11f; isAllCaps = false; setOnClickListener { stopOrContinue() } }
         top.addView(stopButton, LinearLayout.LayoutParams(0, dp(42), 1f))
@@ -203,9 +204,11 @@ class BrowserActivity : Activity() {
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 if (::status.isInitialized) status.text = "正在加载页面…"
+                if (::stopButton.isInitialized) stopButton.text = "暂停"
             }
             override fun onPageFinished(v: WebView, finishedUrl: String) {
-                if (::status.isInitialized) { status.text = "加载完成"; handler.postDelayed({ if (::status.isInitialized) status.text = "" }, 1200) }
+                if (::status.isInitialized) status.text = "加载完成"
+                if (::stopButton.isInitialized) stopButton.text = "刷新"
                 if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) injectAirportLogin(v) }, 450)
                 val tab = tabs.firstOrNull { it.web === v } ?: return
                 tab.url = finishedUrl
@@ -298,8 +301,17 @@ class BrowserActivity : Activity() {
 
     private fun stopOrContinue() {
         val web = active()?.web ?: return
-        if (!paused) { web.stopLoading(); paused = true; stopButton.text = "继续"; toast("已停止当前页面加载") }
-        else { web.reload(); paused = false; stopButton.text = "停止"; toast("已继续加载当前页面") }
+        if (web.progress in 1..99) {
+            web.stopLoading()
+            paused = true
+            stopButton.text = "继续"
+            status.text = "页面加载已暂停"
+        } else {
+            paused = false
+            web.reload()
+            stopButton.text = "暂停"
+            status.text = "正在刷新页面…"
+        }
     }
 
     private fun launchScanner() {
