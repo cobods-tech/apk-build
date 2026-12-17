@@ -586,10 +586,10 @@ function pollBrowserProgress(){
   var p=JSON.parse(GLNative.loadBrowserProgress()||'{}');
   if(!p.time||p.time<=lastBrowserProgressTime)return;
   lastBrowserProgressTime=p.time;
-  if(!operationPanelState.started||operationPanelState.account!==String(p.account||''))beginOperationStatus(p.account||'浏览器',p.action||'正在执行');
+  if(!operationPanelState.started||operationPanelState.account!==String(p.account||'')||operationPanelState.finishedAt)beginOperationStatus(p.account||'浏览器',p.action||'正在执行');
   operationPanelState.account=p.account||operationPanelState.account;
   operationPanelState.action=p.action||operationPanelState.action;
-  operationPanelState.started=operationPanelState.started||p.time;
+  operationPanelState.started=p.time;
   operationPanelState.finishedAt=p.finished?p.time:0;
   operationPanelState.failed=false;
   renderOperationPanel();
