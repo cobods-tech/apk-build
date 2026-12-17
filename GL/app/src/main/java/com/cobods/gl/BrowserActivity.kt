@@ -51,6 +51,10 @@ class BrowserActivity : Activity() {
     private var autoClose: Runnable? = null
     private var endClose: Runnable? = null
     private var manualInteraction = false
+    private var minimizedByUser = false
+    private var lastBackAt = 0L
+    private var statusExpanded = false
+    private var statusHide: Runnable? = null
     private var airportLogin = false
     private var captchaDialog: AlertDialog? = null
 
@@ -106,13 +110,21 @@ class BrowserActivity : Activity() {
         // Reuse the browser's existing task/status channel as a compact black + green line.
         status = TextView(this).apply {
             text = "任务空闲"
-            textSize = 12f
+            textSize = 11f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), 0, dp(10), 0)
-            setTextColor(green)
-            setBackgroundColor(Color.BLACK)
+            setPadding(dp(7), 0, dp(7), 0)
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(78, 98, 119))
+            setOnClickListener {
+                statusExpanded = !statusExpanded
+                maxLines = if (statusExpanded) 3 else 1
+                ellipsize = if (statusExpanded) null else android.text.TextUtils.TruncateAt.END
+                layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { height = dp(if (statusExpanded) 42 else 20) }
+                requestLayout()
+                if (statusExpanded) statusHide?.let { handler.removeCallbacks(it) }
+            }
         }
         root.addView(status, LinearLayout.LayoutParams(-1, dp(20)))
 
@@ -146,7 +158,7 @@ class BrowserActivity : Activity() {
             text = "◎"; textSize = 21f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
         }
-        addressGroup.addView(globe, LinearLayout.LayoutParams(dp(24), dp(34)))
+        addressGroup.addView(globe, LinearLayout.LayoutParams(dp(24), dp(27)))
         address = EditText(this).apply {
             isSingleLine = true
             textSize = 11f
@@ -158,22 +170,22 @@ class BrowserActivity : Activity() {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
             setOnEditorActionListener { _, _, _ -> navigate(text.toString()); true }
         }
-        addressGroup.addView(address, LinearLayout.LayoutParams(0, dp(34), 1f))
+        addressGroup.addView(address, LinearLayout.LayoutParams(0, dp(27), 1f))
 
         stopButton = TextView(this).apply {
             text = "↻"; textSize = 23f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setOnClickListener { stopOrContinue() }
         }
-        addressGroup.addView(stopButton, LinearLayout.LayoutParams(dp(29), dp(34)))
+        addressGroup.addView(stopButton, LinearLayout.LayoutParams(dp(29), dp(27)))
 
         scanButton = TextView(this).apply {
             text = "▣"; textSize = 20f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setOnClickListener { launchScanner() }
         }
-        addressGroup.addView(scanButton, LinearLayout.LayoutParams(dp(27), dp(34)))
-        toolbar.addView(addressGroup, LinearLayout.LayoutParams(0, dp(38), 0.35f))
+        addressGroup.addView(scanButton, LinearLayout.LayoutParams(dp(27), dp(27)))
+        toolbar.addView(addressGroup, LinearLayout.LayoutParams(0, dp(30), 0.35f))
 
         fun icon(glyph: String, description: String, action: () -> Unit) {
             val item = TextView(this).apply {
@@ -185,7 +197,7 @@ class BrowserActivity : Activity() {
                 setOnClickListener { action() }
                 setBackgroundResource(android.R.drawable.list_selector_background)
             }
-            toolbar.addView(item, LinearLayout.LayoutParams(0, dp(38), 0.13f))
+            toolbar.addView(item, LinearLayout.LayoutParams(0, dp(30), 0.13f))
         }
         icon("⌂", "主页") { navigate(homeUrl) }
         icon("—", "最小化") { minimizeBrowser() }
@@ -194,7 +206,7 @@ class BrowserActivity : Activity() {
         icon("☢", "销毁浏览器") { destroyBrowser(true) }
 
         // Attach the completed single-row address/controls dock below the tab strip.
-        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(40)))
+        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(32)))
 
         // The address group occupies exactly 35% of the toolbar; all remaining controls stay on this row.
         setContentView(root)
@@ -208,11 +220,11 @@ class BrowserActivity : Activity() {
             text="×"; textSize=22f; isAllCaps=false
             background=android.graphics.drawable.GradientDrawable().apply { shape=android.graphics.drawable.GradientDrawable.OVAL; setColor(0xCC2563EB.toInt()) }
             setTextColor(Color.WHITE)
-            setOnClickListener { webFrame.removeView(overlay); monitorOverlay=null; status.text="手动操作模式" }
+            setOnClickListener { webFrame.removeView(overlay); monitorOverlay=null; setTaskStatus("手动操作模式") }
         }
         overlay.addView(close,FrameLayout.LayoutParams(dp(42),dp(42),Gravity.END or Gravity.TOP).apply { setMargins(0,dp(7),dp(7),0) })
         webFrame.addView(overlay,FrameLayout.LayoutParams(-1,-1)); monitorOverlay=overlay
-        status.text="监控模式 · 网页触摸已锁定"
+        setTaskStatus("监控模式 · 网页触摸已锁定")
     }
 
     private fun showBrowserActions() {
@@ -223,6 +235,7 @@ class BrowserActivity : Activity() {
     }
 
     private fun minimizeBrowser() {
+        minimizedByUser = true
         startActivity(Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
@@ -297,11 +310,11 @@ class BrowserActivity : Activity() {
         view.addJavascriptInterface(AirportBridge(), "GLAirport")
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                if (::status.isInitialized) status.text = "正在加载页面…"
+                if (::status.isInitialized) setTaskStatus("正在加载页面…")
                 if (::stopButton.isInitialized) stopButton.text = "×"
             }
             override fun onPageFinished(v: WebView, finishedUrl: String) {
-                if (::status.isInitialized) status.text = "加载完成"
+                if (::status.isInitialized) setTaskStatus("加载完成")
                 if (::stopButton.isInitialized) stopButton.text = "↻"
                 if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) injectAirportLogin(v) }, 450)
                 val tab = tabs.firstOrNull { it.web === v } ?: return
@@ -403,14 +416,14 @@ class BrowserActivity : Activity() {
 
     inner class AirportBridge {
         @android.webkit.JavascriptInterface fun onCaptcha() { runOnUiThread { showCaptchaDialog() } }
-        @android.webkit.JavascriptInterface fun onStatus(message: String) { runOnUiThread { if (::status.isInitialized) status.text = "机场登录：" + message } }
+        @android.webkit.JavascriptInterface fun onStatus(message: String) { runOnUiThread { if (::status.isInitialized) setTaskStatus("机场登录：" + message) } }
     }
     private fun showCaptchaDialog() {
         if (isFinishing || captchaDialog?.isShowing == true) return
         captchaDialog = AlertDialog.Builder(this).setTitle("需要人工验证")
             .setMessage("机场网站要求完成人机验证。点击“验证”后，请在网页中手动完成；GL 不会绕过验证。")
             .setNegativeButton("关闭") { _, _ -> destroyBrowser(true) }
-            .setPositiveButton("验证") { dialog, _ -> dialog.dismiss(); active()?.web?.evaluateJavascript("window.__glManualVerify=true", null); status.text = "请在机场网页中完成验证，完成后将继续登录流程" }
+            .setPositiveButton("验证") { dialog, _ -> dialog.dismiss(); active()?.web?.evaluateJavascript("window.__glManualVerify=true", null); setTaskStatus("请在机场网页中完成验证，完成后将继续登录流程") }
             .setCancelable(false).create().also { it.show() }
     }
     private fun injectAirportLogin(view: WebView) {
@@ -441,12 +454,12 @@ class BrowserActivity : Activity() {
             web.stopLoading()
             paused = true
             stopButton.text = "▶"
-            status.text = "页面加载已暂停"
+            setTaskStatus("页面加载已暂停")
         } else {
             paused = false
             web.reload()
             stopButton.text = "暂停"
-            status.text = "正在刷新页面…"
+            setTaskStatus("正在刷新页面…")
         }
     }
 
@@ -465,8 +478,26 @@ class BrowserActivity : Activity() {
         } else super.onActivityResult(requestCode, resultCode, data)
     }
 
-    private fun scheduleInitialAutoClose() {
-        autoClose = Runnable { if (!manualInteraction && !ended) destroyBrowser(false) }.also { handler.postDelayed(it, 120_000) }
+    private fun scheduleMinimizedDestroy() {
+        autoClose?.let { handler.removeCallbacks(it) }
+        val delay = if (monitorOverlay != null) 15_000L else 120_000L
+        autoClose = Runnable {
+            if (minimizedByUser && !isFinishing) destroyBrowser(false)
+        }.also { handler.postDelayed(it, delay) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (minimizedByUser && !isFinishing) scheduleMinimizedDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (minimizedByUser) {
+            minimizedByUser = false
+            autoClose?.let { handler.removeCallbacks(it) }
+            autoClose = null
+        }
     }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = super.dispatchTouchEvent(ev)
@@ -478,8 +509,25 @@ class BrowserActivity : Activity() {
         stopButton.isEnabled = false
         active()?.web?.stopLoading()
         autoClose?.let { handler.removeCallbacks(it) }
-        status.text = "任务已结束；页面将在 2 分钟后清理并关闭"
-        endClose = Runnable { destroyBrowser(false) }.also { handler.postDelayed(it, 120_000) }
+        endClose?.let { handler.removeCallbacks(it) }
+        setTaskStatus("任务已结束")
+    }
+
+    private fun setTaskStatus(message: String) {
+        if (!::status.isInitialized) return
+        statusHide?.let { handler.removeCallbacks(it) }
+        status.visibility = View.VISIBLE
+        status.text = message
+        if (statusExpanded) return
+        val lower = message.lowercase()
+        val isError = listOf("失败", "错误", "异常", "error", "failed", "exception").any { lower.contains(it) }
+        val isFinished = isError || listOf("完成", "已结束", "成功").any { message.contains(it, ignoreCase = true) }
+        if (isFinished) {
+            val delay = if (isError) 15_000L else 5_000L
+            statusHide = Runnable {
+                if (!statusExpanded && ::status.isInitialized) status.visibility = View.GONE
+            }.also { handler.postDelayed(it, delay) }
+        }
     }
 
     private fun destroyBrowser(manual: Boolean) {
@@ -512,15 +560,23 @@ class BrowserActivity : Activity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        // Keep this shared Activity and its live WebViews in the task.
-        startActivity(Intent(this, MainActivity::class.java).addFlags(
-            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        ))
+        if (monitorOverlay != null) {
+            destroyBrowser(true)
+            return
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastBackAt <= 600L) {
+            destroyBrowser(true)
+        } else {
+            lastBackAt = now
+            toast("再按一次返回键关闭浏览器")
+        }
     }
 
     override fun onDestroy() {
         autoClose?.let { handler.removeCallbacks(it) }
         endClose?.let { handler.removeCallbacks(it) }
+        statusHide?.let { handler.removeCallbacks(it) }
         super.onDestroy()
     }
 }
