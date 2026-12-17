@@ -67,3 +67,5 @@ jobs:
           files: GL-S1.5.1-shared-browser.apk
           body: |
             Adds a single shared browser activity accessible from the bottom navigation. Airport and streaming login pages reuse the same BrowserActivity instance and tabs. Returning to GL keeps the browser instance alive; reopening the browser restores the active tabs in memory. Cloud build and signature verification are performed by this workflow; real-device validation remains pending.
+
+# Full-screen browser build trigger
