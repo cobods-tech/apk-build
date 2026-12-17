@@ -125,7 +125,7 @@ class BrowserActivity : Activity() {
         val tabsScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             setFillViewport(false)
-            addView(tabStrip, HorizontalScrollView.LayoutParams(-2, -1))
+            addView(tabStrip, ViewGroup.LayoutParams(-2, -1))
         }
         root.addView(tabsScroll, LinearLayout.LayoutParams(-1, dp(42)))
 
@@ -259,7 +259,7 @@ class BrowserActivity : Activity() {
 
     private fun showTabsDialog() {
         val labels = tabs.mapIndexed { index, tab ->
-            (if (index == current) "✓ " else "") + (tab.title.ifBlank { tab.url })
+            (if (index == this@BrowserActivity.current) "✓ " else "") + (tab.title.ifBlank { tab.url })
         }.toMutableList()
         labels.add("＋ 新建标签页")
         AlertDialog.Builder(this).setTitle("标签页")
