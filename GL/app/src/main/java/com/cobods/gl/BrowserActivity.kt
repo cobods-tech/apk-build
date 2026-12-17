@@ -108,7 +108,8 @@ class BrowserActivity : Activity() {
                 backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFEAF2FA.toInt())
             }, LinearLayout.LayoutParams(dp(48), dp(38)).apply { leftMargin = dp(2) })
         }
-        control("刷新/暂停") { stopOrContinue() }
+        stopButton = makeButton("刷新") { stopOrContinue() }.apply { textSize = 9f; minWidth = dp(48) }
+        toolbar.addView(stopButton, LinearLayout.LayoutParams(dp(52), dp(38)))
         control("标签") { showTabsDialog() }
         control("监控") { setMonitorLocked(true) }
         control("最小化") { minimizeBrowser() }
@@ -233,10 +234,11 @@ class BrowserActivity : Activity() {
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 if (::status.isInitialized) status.text = "正在加载页面…"
+                if (::stopButton.isInitialized) stopButton.text = "暂停"
                 reportProgress("正在加载网页")
             }
             override fun onPageFinished(v: WebView, finishedUrl: String) {
-                if (::status.isInitialized) { status.text = "加载完成"; handler.postDelayed({ if (::status.isInitialized) status.text = "" }, 1200) }
+                if (::status.isInitialized) { status.text = "加载完成"; stopButton.text = "刷新"; handler.postDelayed({ if (::status.isInitialized) status.text = "" }, 1200) }
                 if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) { reportProgress("正在输入账户"); injectAirportLogin(v) } }, 450)
                 val tab = tabs.firstOrNull { it.web === v } ?: return
                 tab.url = finishedUrl
