@@ -331,8 +331,8 @@ class BrowserActivity : Activity() {
 
     private fun stopOrContinue() {
         val web = active()?.web ?: return
-        if (!paused) { web.stopLoading(); paused = true; stopButton.text = "继续"; toast("已停止当前页面加载") }
-        else { web.reload(); paused = false; stopButton.text = "停止"; toast("已继续加载当前页面") }
+        if (web.progress in 1..99 && !paused) { web.stopLoading(); paused = true; stopButton.text = "刷新"; reportProgress("已暂停网页加载") }
+        else { web.reload(); paused = false; stopButton.text = "暂停"; reportProgress("正在刷新网页") }
     }
 
     private fun launchScanner() {
@@ -359,6 +359,7 @@ class BrowserActivity : Activity() {
     private fun endTask() { /* task lifecycle is owned by the shared task manager */ }
 
     private fun destroyBrowser(manual: Boolean) {
+        reportProgress("正在销毁浏览器")
         autoClose?.let { handler.removeCallbacks(it) }
         endClose?.let { handler.removeCallbacks(it) }
         tabs.forEach { it.web.stopLoading() }
@@ -389,6 +390,7 @@ class BrowserActivity : Activity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
+        reportProgress("浏览器已最小化，任务继续执行")
         // Keep this shared Activity and its live WebViews in the task.
         startActivity(Intent(this, MainActivity::class.java).addFlags(
             Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
