@@ -286,11 +286,11 @@ class BrowserActivity : Activity() {
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 if (::status.isInitialized) status.text = "正在加载页面…"
-                if (::stopButton.isInitialized) stopButton.text = "暂停"
+                if (::stopButton.isInitialized) stopButton.text = "×"
             }
             override fun onPageFinished(v: WebView, finishedUrl: String) {
                 if (::status.isInitialized) status.text = "加载完成"
-                if (::stopButton.isInitialized) stopButton.text = "刷新"
+                if (::stopButton.isInitialized) stopButton.text = "↻"
                 if (airportLogin && email.isNotBlank() && password.isNotBlank()) handler.postDelayed({ if (!ended) injectAirportLogin(v) }, 450)
                 val tab = tabs.firstOrNull { it.web === v } ?: return
                 tab.url = finishedUrl
@@ -427,7 +427,7 @@ class BrowserActivity : Activity() {
         if (web.progress in 1..99) {
             web.stopLoading()
             paused = true
-            stopButton.text = "继续"
+            stopButton.text = "▶"
             status.text = "页面加载已暂停"
         } else {
             paused = false
