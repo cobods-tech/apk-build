@@ -137,8 +137,19 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .market-chart [data-index]{cursor:pointer;pointer-events:all;touch-action:manipulation}
 .stats-panel{touch-action:pan-y}
 @media(max-width:420px){.sub-target-list{grid-template-columns:1fr}.stats-sheet{width:100%;max-height:86vh;max-height:86dvh}.airport-actions-four .airport-pill{font-size:13px!important}}
-.airport-collect-track{height:4px;width:100%;overflow:hidden;border-radius:999px;background:#e9edf2;margin:-1px 0 8px;position:relative}.airport-collect-track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f2a23a 0%,#ef4444 52%,#8b5cf6 100%);transition:width .28s ease,background .28s ease}.airport-collect-track.complete i{background:#aeb7c4}.airport-collect-track.failed i{background:#d94b4b}</style></head><body><div class="app"><header class="top"><div class="toprow"><div class="top-brand"><div class="brand">GL-web <span style="font-size:12px;color:#6287bd">综合管理</span></div><div class="greet">让设备、流量与账号管理更简单</div></div><div class="top-actions"><div class="version">WEB · 4.9</div><div class="float-wrap top-orb-wrap"><button class="float-orb" id="floatOrb" type="button" aria-label="快捷操作" onclick="toggleFloatMenu()">✦</button><div class="float-menu" id="floatMenu"><button type="button" onclick="runAirportCheck();el('floatMenu').classList.remove('show')">全部采集</button><button type="button" onclick="openAirport();el('floatMenu').classList.remove('show')">添加账号</button></div></div></div></div><div class="summary" hidden></div></header><main class="content">
-<section class="page active" id="airport"><div id="airportList"></div></section>
+.airport-collect-track{height:4px;width:100%;overflow:hidden;border-radius:999px;background:#e9edf2;margin:-1px 0 8px;position:relative}.airport-collect-track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f2a23a 0%,#ef4444 52%,#8b5cf6 100%);transition:width .28s ease,background .28s ease}.airport-collect-track.complete i{background:#aeb7c4}.airport-collect-track.failed i{background:#d94b4b}</style><style id="gl-note-update">
+.air-note-row{background:var(--surface-2,#f4f7fb);border:1px solid var(--line,#e5e7ee);border-radius:14px;padding:10px 11px;margin:0 0 10px}
+.air-note-meta{font-size:11px;color:var(--muted);line-height:1.7}
+.air-note-meta b{color:var(--text);font-weight:750}
+.air-note-bar{height:5px;border-radius:9px;background:#dfe6ee;overflow:hidden;margin:7px 0 8px}
+.air-note-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#19CDA5,#70E6A0 55%,#F5C842)}
+.air-note-actions{display:flex;align-items:center;gap:8px}
+.air-note-actions .btn{min-height:32px;padding:6px 14px;font-size:12px;border-radius:99px}
+.air-note-site{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#airBatchBtn{min-height:38px;padding:8px 16px;border-radius:99px;font-size:13px}
+#airBatchBtn:disabled{opacity:.6}
+</style></head><body><div class="app"><header class="top"><div class="toprow"><div class="top-brand"><div class="brand">GL-web <span style="font-size:12px;color:#6287bd">综合管理</span></div><div class="greet">让设备、流量与账号管理更简单</div></div><div class="top-actions"><div class="version">WEB · 4.9</div><div class="float-wrap top-orb-wrap"><button class="float-orb" id="floatOrb" type="button" aria-label="快捷操作" onclick="toggleFloatMenu()">✦</button><div class="float-menu" id="floatMenu"><button type="button" onclick="runAirportCheck();el('floatMenu').classList.remove('show')">全部采集</button><button type="button" onclick="openAirport();el('floatMenu').classList.remove('show')">添加账号</button></div></div></div></div><div class="summary" hidden></div></header><main class="content">
+<section class="page active" id="airport"><div class="head" style="align-items:center"><div><h2>机场</h2><div class="sub">套餐与流量 · 一键更新</div></div><button class="btn" id="airBatchBtn" type="button" onclick="airBatchStart()">一键更新</button></div><div id="airportList"></div></section>
 <section class="page" id="accounts"><div class="head"><div><h2>账户中心</h2><div class="sub">流媒体账号与奈飞车位统一管理</div></div></div><div class="account-channels"><button class="channel-btn active" id="channelAccounts" onclick="switchAccountChannel('accounts')">账号</button><button class="channel-btn" id="channelNetflix" onclick="switchAccountChannel('netflix')">奈飞</button></div><div id="accountChannel"><div class="head"><div><h3>服务账号</h3><div class="sub">Netflix / YouTube / HBO / Disney+ / Amazon</div></div><button class="btn" onclick="openStreamAccount()">＋ 添加账号</button></div><div class="rule">账号和密码使用 Android Keystore + AES-GCM 加密保存在本机；登录时打开共享内置浏览器，点击“填入账号”后请核对并自行提交。浏览器销毁只清理网页会话，不删除账号资料。</div><div id="accountList"></div></div><div id="netflixChannel" style="display:none"><div class="head"><div><h3>奈飞车位</h3><div class="sub">按最近使用频率分类，支持手动调整</div></div><button class="btn" onclick="openSeat()">＋ 添加车位</button></div><div id="seatList"></div><div class="rule">绿色＝从未使用或很久未使用（价值最高）；橙色＝每天使用；蓝色＝隔几天使用。</div></div></section>
 <section class="page" id="messages"><div class="head"><h2>消息中心</h2><button class="btn ghost" onclick="refreshMessages()">刷新</button></div><div class="message-cards"><button class="message-card" onclick="showMessageCategory('operation')"><span class="message-icon">↗</span><b>操作日志</b><strong id="operationCount">0 条</strong></button><button class="message-card" onclick="showMessageCategory('system')"><span class="message-icon">!</span><b>系统提示</b><strong id="systemCount">0 条</strong></button><button class="message-card" onclick="showMessageCategory('scrape')"><span class="message-icon">⌁</span><b>抓取日志</b><strong id="scrapeCount">0 条</strong></button></div><div id="messageDetail" style="display:none"><div class="cardtop"><h3 id="messageTitle">日志</h3><div class="tags"><button class="btn ghost" onclick="copyMessageLogs()">复制日志</button><button class="btn ghost" onclick="hideMessageDetail()">返回</button></div></div><div id="messageList"></div></div></section><section class="page" id="scanpage"><div class="head"><div><h2>扫码登录</h2><div class="sub">电视、Apple TV 等设备登录</div></div></div><div class="scanbox"><div class="scanicon">▦</div><h3>扫描设备上的二维码</h3><p>在电视或 Apple TV 上打开流媒体应用，进入登录页面显示二维码，然后使用 GL 扫描。</p><button class="btn" onclick="scan()">打开相机扫码</button></div><h3 style="font-size:14px;margin:20px 2px 12px">支持的服务</h3><div class="platforms" id="platforms"></div><div class="rule" style="margin-top:14px">扫码后识别二维码内容。若包含网页登录地址，可在浏览器打开；应用专用动态码需按平台官方流程授权。</div><div id="scanResult"></div></section>
 <section class="page" id="notes"><div class="head"><div><h2>便签</h2><div class="sub">GL 内置轻量记录</div></div><button class="btn" onclick="saveNote()">保存</button></div><input id="noteTitle" placeholder="标题" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px"><textarea id="noteBody" class="note" placeholder="记录一点事情……"></textarea><div id="noteList" style="margin-top:15px"></div></section>
@@ -541,4 +552,161 @@ window.glOnAutomationEvent=function(raw){
   if(latest)latest.textContent=line;
  }catch(_){}
 };
-</script></body></html>
+</script><script>
+/* ==== Note 协议：一键更新 / 抓取（单账号串行 + 会话清理） ==== */
+(function(){
+  var SEP='|', seq=0;
+  window.airBatchState=null; window.airRun=null;
+
+  function log(t,err){
+    try{ glOperationAdd('机场', String(t||''), err?'failed':'', Date.now()); }catch(e){}
+    try{ recordGlEvent(err?'system':'operation','机场一键更新', String(t||'')); }catch(e){}
+  }
+  function repaint(){ try{ renderAirports(); }catch(e){} }
+  function fmtSize(b){ if(!isFinite(b)) return '—'; var u=['B','KB','MB','GB','TB'], i=0, n=Number(b); while(n>=1024&&i<4){ n/=1024; i++; } return n.toFixed(i>=3?2:1)+' '+u[i]; }
+  function usedOf(a){
+    var m=String(a.airInfo||'').match(/已用[：:]?\s*([\d.]+)\s*GB\s*[/／]\s*总(?:量|计)[：:]?\s*([\d.]+)\s*GB/);
+    if(!m) return null;
+    var u=Number(m[1]), t=Number(m[2]);
+    if(!isFinite(u)||!isFinite(t)||t<=0) return null;
+    return {used:u,total:t,pct:Math.min(100,Math.round(u/t*100))};
+  }
+  function sampleHourly(a){
+    var m=String(a.airInfo||'').match(/已用[：:]?\s*([\d.]+)\s*GB/);
+    if(!m) return;
+    var used=Number(m[1])*1073741824; if(!isFinite(used)) return;
+    var hour=String(Math.floor(Date.now()/3600000));
+    if(!a.airH||typeof a.airH!=='object') a.airH={};
+    var prev=(Array.isArray(a.airS)&&a.airS.length===2)?a.airS:null, delta=0;
+    if(prev&&isFinite(prev[1])&&prev[1]>=0){ delta=used-prev[1]; if(delta<0) delta=used; }
+    if(delta>0) a.airH[hour]=(Number(a.airH[hour])||0)+Math.round(delta);
+    a.airS=[Math.floor(Date.now()/1000), Math.round(used)];
+  }
+  function decorate(){
+    var list=document.getElementById('airportList'); if(!list) return;
+    var cards=list.querySelectorAll('.airport-card');
+    airports.forEach(function(a,i){
+      var card=cards[i]; if(!card||card.querySelector('.air-note-row')) return;
+      var u=usedOf(a);
+      var upd=a.lastUpdated? new Date(a.lastUpdated).toLocaleString('zh-CN',{hour12:false}) : '尚未更新';
+      var row=document.createElement('div'); row.className='air-note-row';
+      row.innerHTML='<div class="air-note-meta">剩余 <b>'+fmtSize(a.airRemaining)+'</b> · 已用 '+(u?u.used+' / '+u.total+' GB（'+u.pct+'%）':'—')+
+        ' · 到期 <b>'+String(a.airExpiry||a.expiresText||'—')+'</b> · 更新 '+upd+'</div>'+
+        (u?'<div class="air-note-bar"><i style="width:'+u.pct+'%"></i></div>':'')+
+        '<div class="air-note-actions"><button type="button" class="btn" onclick="airUpdateOne(\''+a.id+'\')">更新</button>'+
+        '<span class="air-note-site">'+String(a.airSite||a.airInfo||'').slice(0,80)+'</span></div>';
+      var act=card.querySelector('.airport-actions');
+      if(act) card.insertBefore(row, act); else card.appendChild(row);
+    });
+  }
+  if(typeof window.renderAirports==='function'){
+    var orig=window.renderAirports;
+    window.renderAirports=function(){ orig(); decorate(); };
+  }
+
+  function airBatchNext(q){
+    if(!q) return;
+    if(q.index>=q.items.length){
+      log('一键更新完成：成功 '+q.ok+' · 失败 '+q.bad+' · 共 '+q.items.length, q.bad>0);
+      window.airBatchState=null; window.airRun=null;
+      var btn=document.getElementById('airBatchBtn'); if(btn) btn.disabled=false;
+      repaint(); return;
+    }
+    var a=q.items[q.index++];
+    var id='air-'+Date.now().toString(36)+'-'+(++seq);
+    window.airRun={id:id, airport:a, batch:q, active:true};
+    log('第 '+q.index+'/'+q.items.length+' 个：'+(a.name||'机场')+' 正在更新…', false);
+    repaint();
+    try{ GLNative.airportInfo(a.loginUrl||'https://rancho.mcwy.net/#/login', a.loginUser, a.loginPassword, id); }
+    catch(e){ log('第 '+q.index+' 个：无法启动更新', true); q.bad++; setTimeout(function(){ airBatchNext(q); }, 400); }
+  }
+  window.airBatchStart=function(){
+    if(window.airBatchState||(window.airRun&&window.airRun.active)){ log('已有机场更新任务在进行中', true); return; }
+    if(!window.GLNative||!GLNative.airportInfo){ log('当前版本不支持一键更新', true); return; }
+    var items=airports.filter(function(a){ return a.enabled!==false && a.loginUser && a.loginPassword; });
+    if(!items.length){ log('没有可更新的机场账号（需要登录账号和密码）', true); return; }
+    window.airBatchState={items:items, index:0, ok:0, bad:0};
+    var btn=document.getElementById('airBatchBtn'); if(btn) btn.disabled=true;
+    airBatchNext(window.airBatchState);
+  };
+  window.airUpdateOne=function(accountId){
+    if(window.airBatchState||(window.airRun&&window.airRun.active)){ log('已有机场更新任务在进行中', true); return; }
+    var a=airports.find(function(x){ return String(x.id)===String(accountId); });
+    if(!a){ log('找不到机场账号', true); return; }
+    if(!a.loginUser||!a.loginPassword){ log('请先填写机场登录账号和密码', true); return; }
+    window.airBatchState={items:[a], index:0, ok:0, bad:0};
+    var btn=document.getElementById('airBatchBtn'); if(btn) btn.disabled=true;
+    airBatchNext(window.airBatchState);
+  };
+  window.airportResult=function(msg){
+    if(typeof msg!=='string') return;
+    var run=window.airRun; if(!run||msg.indexOf(run.id+SEP)!==0) return;
+    var data=msg.slice(run.id.length+1), a=run.airport, q=run.batch;
+    if(data==='__BATCH_CLEAN_OK__'){
+      run.active=false;
+      if(q){ q.ok++; log('第 '+q.index+'/'+q.items.length+' 个：已完成并清理会话', false); }
+      window.airRun=null; repaint();
+      setTimeout(function(){ airBatchNext(q); }, 350);
+      return;
+    }
+    if(data==='__BATCH_CLEAN_FAIL__'){
+      run.active=false; if(q) q.bad++;
+      log('会话清理未确认，已停止后续账号', true);
+      window.airRun=null; window.airBatchState=null;
+      var btn=document.getElementById('airBatchBtn'); if(btn) btn.disabled=false;
+      repaint(); return;
+    }
+    if(data==='__CAPTCHA__'){ log('需要人工验证：请在浏览器中完成验证后重试', true); return; }
+    if(data.indexOf('__STATUS__')===0){
+      try{ var v=JSON.parse(data.slice(10)); log(String(v.text||''), !!v.error); }catch(e){}
+      return;
+    }
+    if(data.indexOf('__REMAINING__')===0){
+      try{
+        var r=JSON.parse(data.slice(13));
+        if(isFinite(r.remaining)) a.airRemaining=Number(r.remaining);
+        if(r.expiry) a.airExpiry=String(r.expiry).slice(0,32);
+        if(isFinite(r.today)&&r.today>=0){ a.airDaily=a.airDaily||{}; a.airDaily[dayKey(new Date())]=Number(r.today); }
+        delete a.airSite;
+        a.airInfo='到期：'+(a.airExpiry||'—')+' · 剩余：'+(a.airRemaining/1073741824).toFixed(2)+' GB';
+        sampleHourly(a);
+        a.lastUpdated=Date.now(); persist(); repaint();
+      }catch(e){}
+      return;
+    }
+    if(data.indexOf('__TRAFFIC__')===0){
+      try{
+        var t=JSON.parse(data.slice(11)), out={};
+        Object.keys(t||{}).forEach(function(k){ if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&isFinite(t[k])&&t[k]>=0) out[k]=Number(t[k]); });
+        a.airDaily=Object.assign({}, a.airDaily||{}, out);
+        var keys=Object.keys(a.airDaily).sort();
+        if(keys.length>60) keys.slice(0, keys.length-60).forEach(function(k){ delete a.airDaily[k]; });
+        a.lastUpdated=Date.now(); persist(); repaint();
+      }catch(e){}
+      return;
+    }
+    if(data.indexOf('__ORDERS__')===0){
+      try{
+        var o=JSON.parse(data.slice(10));
+        if(Array.isArray(o.rows)){
+          var valid=o.rows.filter(function(x){ return x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&isFinite(x.cents)&&x.cents>=0; })
+            .map(function(x){ return {id:x.id,date:x.date,cents:Number(x.cents),status:'已完成',kind:'order',basis:'created'}; });
+          var merged={};
+          (a.airOrders||[]).concat(valid).forEach(function(x){ merged[x.id]=x; });
+          a.airOrders=Object.keys(merged).map(function(k){ return merged[k]; });
+          a.airOrdersAt=Date.now(); persist(); repaint();
+        }
+      }catch(e){}
+      return;
+    }
+    if(data.indexOf('__QUOTA_SITE__')===0){ a.airSite=data.slice(14).slice(0,200); a.lastUpdated=Date.now(); persist(); repaint(); return; }
+    if(data.indexOf('到期：')===0||data.indexOf('剩余：')>=0){
+      a.airInfo=data.replace(/\s*\n\s*/g,' · ').slice(0,300);
+      sampleHourly(a);
+      a.lastUpdated=Date.now(); persist(); repaint(); return;
+    }
+  };
+  window.airNoteVersion='4.9.6';
+})();
+</script>
+</body></html>

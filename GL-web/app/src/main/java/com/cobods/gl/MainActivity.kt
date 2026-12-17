@@ -42,6 +42,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
     private var collectionCoordinator: AirportCollectionCoordinator? = null
+    private var airportInfoTask: AirportInfoTask? = null
     private var backupFileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingBackupJson: String? = null
     private var livePeekActive = false
@@ -462,6 +463,30 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setAirportMonitoring(enabled: Boolean) {
             prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
         }
+        /** Note 协议单账号更新：打开机场网页抓取套餐/流量/订单。 */
+        @JavascriptInterface fun airportInfo(url: String, email: String, password: String, taskId: String) {
+            runOnUiThread {
+                airportInfoTask?.cancel()
+                airportInfoTask = AirportInfoTask(
+                    this@MainActivity, root, web, taskId, url, email, password
+                ) { airportInfoTask = null }
+                airportInfoTask?.start()
+            }
+        }
+
+        /** JS 主动要求结束会话（Note 协议）。 */
+        @JavascriptInterface fun finishBatchAirport(taskId: String) {
+            runOnUiThread { airportInfoTask?.finish(true) }
+        }
+
+        /** JS 请求预览当前自动化网页。 */
+        @JavascriptInterface fun airportPreview(unused: String?) {
+            runOnUiThread {
+                val session = AutomationRuntime.activeSession
+                if (session != null) showLiveBrowserPeek(session)
+            }
+        }
+
         @JavascriptInterface fun runAirportCheck(): String = startLegacyAirportCollection(null)
 
         @JavascriptInterface fun runAirportCheckForAccount(accountId: String): String =
