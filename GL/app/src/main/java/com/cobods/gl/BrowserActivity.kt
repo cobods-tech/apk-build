@@ -319,12 +319,13 @@ class BrowserActivity : Activity() {
         if (!::tabStrip.isInitialized) return
         tabStrip.removeAllViews()
         tabs.forEachIndexed { index, tab ->
+            val selected = index == this.current
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(8), 0, dp(5), 0)
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (index == current) 0xFF303740.toInt() else 0xFF1B2027.toInt())
+                    setColor(if (selected) 0xFF303740.toInt() else 0xFF1B2027.toInt())
                     cornerRadius = dp(5).toFloat()
                 }
             }
@@ -333,7 +334,7 @@ class BrowserActivity : Activity() {
                 textSize = 11f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(if (index == current) Color.WHITE else 0xFF9AA3AE.toInt())
+                setTextColor(if (selected) Color.WHITE else 0xFF9AA3AE.toInt())
                 gravity = Gravity.CENTER_VERTICAL
                 setOnClickListener { current = index; showCurrent() }
             }
@@ -342,7 +343,7 @@ class BrowserActivity : Activity() {
                 text = "×"
                 textSize = 19f
                 gravity = Gravity.CENTER
-                setTextColor(if (index == current) 0xFFE6E9ED.toInt() else 0xFF7E8792.toInt())
+                setTextColor(if (selected) 0xFFE6E9ED.toInt() else 0xFF7E8792.toInt())
                 setOnClickListener { removeTab(index) }
             }
             card.addView(close, LinearLayout.LayoutParams(dp(25), dp(36)))
