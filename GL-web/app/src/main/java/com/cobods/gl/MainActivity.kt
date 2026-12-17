@@ -89,8 +89,30 @@ class MainActivity : Activity() {
         } catch (_: Exception) { "[]" }
     }
 
+    /** 启动兜底：任何初始化异常都显示为可读错误，不再直接闪退。 */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try {
+            startApp()
+        } catch (t: Throwable) {
+            showStartupError(t)
+        }
+    }
+
+    private fun showStartupError(t: Throwable) {
+        try {
+            val tv = TextView(this)
+            tv.text = "启动异常：" + t.javaClass.name + "\n" + (t.message ?: "") + "\n" +
+                t.stackTrace.take(8).joinToString("\n") { "  at " + it.toString() }
+            tv.setTextColor(Color.parseColor("#b42318"))
+            tv.setPadding(48, 160, 48, 48)
+            tv.textSize = 12f
+            setContentView(tv)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun startApp() {
         createNotificationChannel()
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -152,8 +174,8 @@ class MainActivity : Activity() {
             }
         }
         // Cancel the retired API collector and hourly scheduler left by older GL builds.
-        WorkManager.getInstance(this).cancelUniqueWork("gl_airport_hourly")
-        WorkManager.getInstance(this).cancelUniqueWork("gl_airport_manual")
+        cancelLegacyWork("gl_airport_hourly")
+        cancelLegacyWork("gl_airport_manual")
         prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
         recoverInterruptedLegacyCollection()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -180,6 +202,14 @@ class MainActivity : Activity() {
                 .remove("active_legacy_collection_task").commit()
         } catch (_: Exception) {
             prefs.edit().remove("active_legacy_collection_task").apply()
+        }
+    }
+
+    /** WorkManager 只用于清理旧版遗留任务；初始化失败时不得影响首页启动。 */
+    private fun cancelLegacyWork(name: String) {
+        try {
+            WorkManager.getInstance(applicationContext).cancelUniqueWork(name)
+        } catch (_: Throwable) {
         }
     }
 
@@ -370,8 +400,8 @@ class MainActivity : Activity() {
                 }
                 if (!editor.commit()) return false
                 prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
-                WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
-                WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_manual")
+                cancelLegacyWork("gl_airport_hourly")
+                cancelLegacyWork("gl_airport_manual")
                 true
             } catch (_: Exception) { false }
         }
@@ -432,8 +462,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun isAirportMonitoringEnabled(): Boolean = false
         @JavascriptInterface fun setAirportMonitoring(enabled: Boolean) {
             prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
-            WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
-            WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_manual")
+            cancelLegacyWork("gl_airport_hourly")
+            cancelLegacyWork("gl_airport_manual")
         }
         @JavascriptInterface fun runAirportCheck(): String = startLegacyAirportCollection(null)
 
@@ -669,7 +699,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun scanQr() {
             runOnUiThread {
                 try { IntentIntegrator(this@MainActivity).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setPrompt("扫描电视或设备上的登录二维码").setBeepEnabled(false).setOrientationLocked(false).initiateScan() }
-                catch (_: Exception) { showNotice("扫码暂不可用", "请检查相机权限后重试") }
+                catch (_: Throwable) { showNotice("扫码暂不可用", "请检查相机权限后重试") }
             }
         }
         @JavascriptInterface fun openExternal(url: String) {
