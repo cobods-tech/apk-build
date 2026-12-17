@@ -38,7 +38,8 @@ class BrowserActivity : Activity() {
     private lateinit var tabStrip: LinearLayout
     private lateinit var address: EditText
     private lateinit var status: TextView
-    private lateinit var stopButton: Button
+    private lateinit var scanButton: TextView
+    private lateinit var stopButton: TextView
     private var email = ""
     private var password = ""
     private var ended = false
@@ -154,15 +155,15 @@ class BrowserActivity : Activity() {
             text = "↻"; textSize = 23f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setOnClickListener { stopOrContinue() }
-        } as Button
+        }
         addressGroup.addView(stopButton, LinearLayout.LayoutParams(dp(34), dp(44)))
 
-        val scan = TextView(this).apply {
+        scanButton = TextView(this).apply {
             text = "▣"; textSize = 20f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setOnClickListener { launchScanner() }
         }
-        addressGroup.addView(scan, LinearLayout.LayoutParams(dp(32), dp(44)))
+        addressGroup.addView(scanButton, LinearLayout.LayoutParams(dp(32), dp(44)))
         toolbar.addView(addressGroup, LinearLayout.LayoutParams(0, dp(46), 0.35f))
 
         fun icon(glyph: String, description: String, action: () -> Unit) {
@@ -353,6 +354,7 @@ class BrowserActivity : Activity() {
             stopButton.visibility = if (blank) View.GONE else View.VISIBLE
             stopButton.text = if (active()?.web?.progress in 1..99) "×" else "↻"
         }
+        if (::scanButton.isInitialized) scanButton.visibility = if (blank) View.VISIBLE else View.GONE
         if (::address.isInitialized && !address.hasFocus()) address.setText(active()?.url.orEmpty())
     }
     private fun showCurrent() {
