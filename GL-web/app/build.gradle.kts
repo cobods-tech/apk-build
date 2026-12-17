@@ -12,8 +12,8 @@ android {
         applicationId = "com.cobods.glweb.coexist"
         minSdk = 23
         targetSdk = 35
-        versionCode = 10413
-        versionName = "4.9.3-coexist"
+        versionCode = 10414
+        versionName = "4.9.4-coexist"
     }
     buildTypes {
         debug { }
