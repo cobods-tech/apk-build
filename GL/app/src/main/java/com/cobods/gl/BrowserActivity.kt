@@ -193,6 +193,9 @@ class BrowserActivity : Activity() {
         icon("⋮", "菜单") { showBrowserActions() }
         icon("☢", "销毁浏览器") { destroyBrowser(true) }
 
+        // Attach the completed single-row address/controls dock below the tab strip.
+        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(52)))
+
         // The address group occupies exactly 35% of the toolbar; all remaining controls stay on this row.
         setContentView(root)
         showMonitor()
