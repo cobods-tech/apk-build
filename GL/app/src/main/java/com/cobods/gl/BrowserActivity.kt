@@ -25,6 +25,9 @@ import android.widget.TextView
 import android.widget.Toast
 import com.google.zxing.integration.android.IntentIntegrator
 import org.json.JSONObject
+import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class BrowserActivity : Activity() {
     private data class Tab(val web: WebView, var title: String, var url: String)
@@ -76,8 +79,7 @@ class BrowserActivity : Activity() {
 
     private fun buildUi() {
         // Keep Android's status bar visible. Browser content must never draw underneath it.
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.rgb(12, 14, 18)
         window.navigationBarColor = Color.rgb(12, 14, 18)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -90,6 +92,13 @@ class BrowserActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
+        }
+        // Apply only the top status-bar inset. Do not reserve bottom gesture space:
+        // the browser dock is intentionally anchored to the physical bottom edge.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            view.setPadding(0, topInset, 0, 0)
+            insets
         }
         webFrame = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         root.addView(webFrame, LinearLayout.LayoutParams(-1, 0, 1f))
