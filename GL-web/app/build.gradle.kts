@@ -9,11 +9,11 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        applicationId = "com.cobods.glweb"
+        applicationId = "com.cobods.glweb.coexist"
         minSdk = 23
         targetSdk = 35
-        versionCode = 10411
-        versionName = "4.9.2"
+        versionCode = 10412
+        versionName = "4.9.2-coexist"
     }
     buildTypes {
         debug { }
