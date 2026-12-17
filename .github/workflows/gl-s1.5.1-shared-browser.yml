@@ -1,0 +1,69 @@
+name: GL S1.5.1 Shared Browser Android APK
+on:
+  push:
+    branches: [gl-s1.5.1-shared-browser]
+    paths:
+      - 'GL/**'
+      - '.github/workflows/gl-s1.5.1-shared-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: gl-s1.5.1-shared-browser
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Validate embedded JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('GL/app/src/main/assets/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script[^>]*>([\s\S]*?)</script>', html)
+          if not scripts:
+              raise SystemExit('No inline JavaScript found')
+          Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
+          PY
+          node --check /tmp/gl-inline.js
+      - name: Build GL S1.5.1 Shared Browser
+        run: gradle -p GL :app:assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.5.1-shared-browser.apk
+      - name: Verify APK
+        run: |
+          test -s GL-S1.5.1-shared-browser.apk
+          ls -lh GL-S1.5.1-shared-browser.apk
+          sha256sum GL-S1.5.1-shared-browser.apk
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --print-certs GL-S1.5.1-shared-browser.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GL-S1.5.1-shared-browser
+          path: GL-S1.5.1-shared-browser.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gl-s1.5.1-shared-browser
+          name: GL S1.5.1 Shared Browser
+          target_commitish: gl-s1.5.1-shared-browser
+          make_latest: false
+          files: GL-S1.5.1-shared-browser.apk
+          body: |
+            Adds a single shared browser activity accessible from the bottom navigation. Airport and streaming login pages reuse the same BrowserActivity instance and tabs. Returning to GL keeps the browser instance alive; reopening the browser restores the active tabs in memory. Cloud build and signature verification are performed by this workflow; real-device validation remains pending.
