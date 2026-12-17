@@ -74,41 +74,120 @@ class BrowserActivity : Activity() {
     }
 
     private fun buildUi() {
+        // Keep Android's status bar visible. Browser content must never draw underneath it.
         @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
-        tabStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), dp(4), dp(5), dp(4)); setBackgroundColor(0xFFF7F8FA.toInt()) }
-        stopButton = Button(this).apply { text = "刷新"; textSize = 11f; isAllCaps = false; setOnClickListener { stopOrContinue() } }
-        top.addView(stopButton, LinearLayout.LayoutParams(0, dp(42), 1f))
-        fun addTop(label: String, action: () -> Unit) { val b=Button(this).apply { text=label; textSize=11f; isAllCaps=false; setOnClickListener { action() } }; top.addView(b, LinearLayout.LayoutParams(0,dp(42),1f)) }
-        addTop("标签") { showTabsDialog() }
-        addTop("监控") { showMonitor() }
-        addTop("最小化") { minimizeBrowser() }
-        addTop("销毁") { destroyBrowser(true) }
-        root.addView(top, LinearLayout.LayoutParams(-1, dp(50)))
-        val addressRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(9),dp(4),dp(9),dp(4)); setBackgroundColor(0xFFF7F8FA.toInt()) }
-        address=EditText(this).apply { isSingleLine=true; textSize=14f; hint="输入网址或搜索内容"; setOnEditorActionListener { _,_,_-> navigate(text.toString()); true } }
-        addressRow.addView(address,LinearLayout.LayoutParams(0,dp(44),1f))
-        val go=Button(this).apply { text="前往"; textSize=11f; isAllCaps=false; setOnClickListener { navigate(address.text.toString()) } }
-        addressRow.addView(go,LinearLayout.LayoutParams(dp(58),dp(44)))
-        root.addView(addressRow,LinearLayout.LayoutParams(-1,dp(54)))
-        status=TextView(this).apply { text="正在连接…"; textSize=11f; setPadding(dp(10),dp(3),dp(10),dp(3)); setTextColor(0xFF64748B.toInt()); setBackgroundColor(0xFFF7F8FA.toInt()) }
-        root.addView(status,LinearLayout.LayoutParams(-1,dp(22)))
-        webFrame=FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
-        root.addView(webFrame,LinearLayout.LayoutParams(-1,0,1f))
-        val bottom=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(5),dp(3),dp(5),dp(3)); setBackgroundColor(0xFFF2F3F5.toInt()) }
-        fun addBottom(label:String, action:()->Unit) { val b=Button(this).apply { text=label; textSize=11f; isAllCaps=false; setOnClickListener { action() } }; bottom.addView(b,LinearLayout.LayoutParams(0,dp(48),1f)) }
-        addBottom("后退") { active()?.web?.let { if(it.canGoBack()) it.goBack() } }
-        addBottom("主页") { navigate(homeUrl) }
-        addBottom("前进") { active()?.web?.let { if(it.canGoForward()) it.goForward() } }
-        addBottom("标签") { showTabsDialog() }
-        addBottom("菜单") { showBrowserActions() }
-        root.addView(bottom,LinearLayout.LayoutParams(-1,dp(54)))
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        window.statusBarColor = Color.rgb(12, 14, 18)
+        window.navigationBarColor = Color.rgb(12, 14, 18)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+
+        val bg = Color.rgb(12, 14, 18)
+        val bar = Color.rgb(18, 21, 26)
+        val activeTab = Color.rgb(48, 55, 64)
+        val inactiveTab = Color.rgb(27, 32, 39)
+        val green = Color.rgb(0, 230, 145)
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bg)
+        }
+        webFrame = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        root.addView(webFrame, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        // Reuse the browser's existing task/status channel as a compact black + green line.
+        status = TextView(this).apply {
+            text = "任务空闲"
+            textSize = 12f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, dp(10), 0)
+            setTextColor(green)
+            setBackgroundColor(Color.BLACK)
+        }
+        root.addView(status, LinearLayout.LayoutParams(-1, dp(30)))
+
+        tabStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), dp(3), dp(5), dp(3))
+            setBackgroundColor(bg)
+        }
+        val tabsScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setFillViewport(false)
+            addView(tabStrip, HorizontalScrollView.LayoutParams(-2, -1))
+        }
+        root.addView(tabsScroll, LinearLayout.LayoutParams(-1, dp(42)))
+
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), dp(3), dp(5), dp(3))
+            setBackgroundColor(bar)
+        }
+
+        val addressGroup = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), 0, dp(3), 0)
+            setBackgroundColor(Color.rgb(31, 36, 43))
+        }
+        val globe = TextView(this).apply {
+            text = "◎"; textSize = 21f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+        }
+        addressGroup.addView(globe, LinearLayout.LayoutParams(dp(28), dp(44)))
+        address = EditText(this).apply {
+            isSingleLine = true
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            setHintTextColor(0xFF929BA6.toInt())
+            hint = "URL"
+            setPadding(dp(3), 0, dp(2), 0)
+            background = null
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
+            setOnEditorActionListener { _, _, _ -> navigate(text.toString()); true }
+        }
+        addressGroup.addView(address, LinearLayout.LayoutParams(0, dp(44), 1f))
+
+        stopButton = TextView(this).apply {
+            text = "↻"; textSize = 23f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setOnClickListener { stopOrContinue() }
+        } as Button
+        addressGroup.addView(stopButton, LinearLayout.LayoutParams(dp(34), dp(44)))
+
+        val scan = TextView(this).apply {
+            text = "▣"; textSize = 20f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setOnClickListener { launchScanner() }
+        }
+        addressGroup.addView(scan, LinearLayout.LayoutParams(dp(32), dp(44)))
+        toolbar.addView(addressGroup, LinearLayout.LayoutParams(0, dp(46), 0.35f))
+
+        fun icon(glyph: String, description: String, action: () -> Unit) {
+            val item = TextView(this).apply {
+                text = glyph
+                contentDescription = description
+                textSize = 23f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setOnClickListener { action() }
+                setBackgroundResource(android.R.drawable.list_selector_background)
+            }
+            toolbar.addView(item, LinearLayout.LayoutParams(0, dp(46), 0.13f))
+        }
+        icon("⌂", "主页") { navigate(homeUrl) }
+        icon("—", "最小化") { minimizeBrowser() }
+        icon("▢", "标签页") { showTabsDialog() }
+        icon("⋮", "菜单") { showBrowserActions() }
+        icon("☢", "销毁浏览器") { destroyBrowser(true) }
+
+        // The address group occupies exactly 35% of the toolbar; all remaining controls stay on this row.
         setContentView(root)
         showMonitor()
+        refreshTabs()
     }
-
     private fun showMonitor() {
         if (!::webFrame.isInitialized || monitorOverlay != null) return
         val overlay=FrameLayout(this).apply { setBackgroundColor(0x1A55A8FF); isClickable=true; isFocusable=true }
@@ -227,15 +306,55 @@ class BrowserActivity : Activity() {
     }
 
     private fun refreshTabs() {
+        if (!::tabStrip.isInitialized) return
         tabStrip.removeAllViews()
         tabs.forEachIndexed { index, tab ->
-            val b = makeButton((if (index == current) "● " else "") + (tab.title.ifBlank { "标签" })) { current = index; showCurrent() }
-            tabStrip.addView(b)
-            tabStrip.addView(makeButton("×") { removeTab(index) })
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), 0, dp(5), 0)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (index == current) 0xFF303740.toInt() else 0xFF1B2027.toInt())
+                    cornerRadius = dp(5).toFloat()
+                }
+            }
+            val label = TextView(this).apply {
+                text = (tab.title.ifBlank { "新标签页" }).take(10)
+                textSize = 11f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(if (index == current) Color.WHITE else 0xFF9AA3AE.toInt())
+                gravity = Gravity.CENTER_VERTICAL
+                setOnClickListener { current = index; showCurrent() }
+            }
+            card.addView(label, LinearLayout.LayoutParams(0, dp(36), 1f))
+            val close = TextView(this).apply {
+                text = "×"
+                textSize = 19f
+                gravity = Gravity.CENTER
+                setTextColor(if (index == current) 0xFFE6E9ED.toInt() else 0xFF7E8792.toInt())
+                setOnClickListener { removeTab(index) }
+            }
+            card.addView(close, LinearLayout.LayoutParams(dp(25), dp(36)))
+            val lp = LinearLayout.LayoutParams(dp(112), dp(36))
+            lp.marginEnd = dp(5)
+            tabStrip.addView(card, lp)
         }
-        tabStrip.addView(makeButton("＋") { if (tabs.size < 12) addTab("https://www.google.com/") else toast("最多 12 个标签页") })
+        val plus = TextView(this).apply {
+            text = "+"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setOnClickListener { if (tabs.size < 12) addBlankTab() else toast("最多 12 个标签页") }
+        }
+        tabStrip.addView(plus, LinearLayout.LayoutParams(dp(42), dp(36)))
+        val blank = active()?.url.isNullOrBlank()
+        if (::stopButton.isInitialized) {
+            stopButton.visibility = if (blank) View.GONE else View.VISIBLE
+            stopButton.text = if (active()?.web?.progress in 1..99) "×" else "↻"
+        }
+        if (::address.isInitialized && !address.hasFocus()) address.setText(active()?.url.orEmpty())
     }
-
     private fun showCurrent() {
         tabs.forEachIndexed { index, tab -> tab.web.visibility = if (index == current) View.VISIBLE else View.GONE }
         active()?.let { address.setText(it.url) }
@@ -246,7 +365,7 @@ class BrowserActivity : Activity() {
         if (tabs.size <= 1) { destroyBrowser(true); return }
         val tab = tabs.removeAt(index)
         tab.web.stopLoading()
-        root.removeView(tab.web)
+        webFrame.removeView(tab.web)
         destroyWebView(tab.web)
         if (current >= tabs.size) current = tabs.lastIndex else if (index < current) current--
         showCurrent()
