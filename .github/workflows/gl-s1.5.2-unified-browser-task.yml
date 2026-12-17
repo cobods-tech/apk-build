@@ -1,10 +1,10 @@
 name: GL S1.5.2 Shared Browser Android APK
 on:
   push:
-    branches: [gl-s1.5.2-shared-browser]
+    branches: [gl-s1.5.2-unified-browser-task]
     paths:
       - 'GL/**'
-      - '.github/workflows/gl-s1.5.2-shared-browser.yml'
+      - '.github/workflows/gl-s1.5.2-unified-browser-task.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: gl-s1.5.2-shared-browser
+          ref: gl-s1.5.2-unified-browser-task
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -60,9 +60,9 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gl-s1.5.2-shared-browser
+          tag_name: gl-s1.5.2-unified-browser-task
           name: GL S1.5.2 Shared Browser
-          target_commitish: gl-s1.5.2-shared-browser
+          target_commitish: gl-s1.5.2-unified-browser-task
           make_latest: false
           files: GL-S1.5.2-shared-browser.apk
           body: |
