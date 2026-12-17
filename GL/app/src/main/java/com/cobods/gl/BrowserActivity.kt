@@ -105,6 +105,7 @@ class BrowserActivity : Activity() {
         addBottom("菜单") { showBrowserActions() }
         root.addView(bottom,LinearLayout.LayoutParams(-1,dp(54)))
         setContentView(root)
+        showMonitor()
     }
 
     private fun showMonitor() {
@@ -320,32 +321,7 @@ class BrowserActivity : Activity() {
         autoClose = Runnable { if (!manualInteraction && !ended) destroyBrowser(false) }.also { handler.postDelayed(it, 120_000) }
     }
 
-    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        if (ev.action == android.view.MotionEvent.ACTION_DOWN) {
-            val menu = floatMenu
-            if (menu != null) {
-                val pos = IntArray(2)
-                menu.getLocationOnScreen(pos)
-                val insideMenu = ev.rawX >= pos[0] && ev.rawX <= pos[0] + menu.width &&
-                    ev.rawY >= pos[1] && ev.rawY <= pos[1] + menu.height
-                val orb = root.findViewWithTag<View>("gl_float_orb")
-                val orbPos = IntArray(2)
-                orb?.getLocationOnScreen(orbPos)
-                val insideOrb = orb != null && ev.rawX >= orbPos[0] && ev.rawX <= orbPos[0] + orb.width &&
-                    ev.rawY >= orbPos[1] && ev.rawY <= orbPos[1] + orb.height
-                if (!insideMenu && !insideOrb) {
-                    root.removeView(menu)
-                    floatMenu = null
-                }
-            }
-        }
-        if (!ended && !manualInteraction) {
-            manualInteraction = true
-            autoClose?.let { handler.removeCallbacks(it) }
-            status.text = "手动浏览模式 · 关闭按钮可立即清理浏览器会话"
-        }
-        return super.dispatchTouchEvent(ev)
-    }
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = super.dispatchTouchEvent(ev)
 
     private fun endTask() {
         if (ended) return
