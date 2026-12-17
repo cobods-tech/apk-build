@@ -1,0 +1,81 @@
+name: GL-web 4.9.2 APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'GL-web/**'
+      - '.github/workflows/gl-web-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Validate web assets
+        run: |
+          node --check GL-web/app/src/main/assets/airport-login.js
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("GL-web/app/src/main/assets/index.html").read_text(encoding="utf-8")
+          scripts = [s for s in re.findall(r"<script>(.*?)</script>", html, re.S) if s.strip()]
+          if not scripts:
+              raise SystemExit("No inline GL UI script found")
+          Path("/tmp/gl-index.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/gl-index.js
+      - name: Build release APK
+        run: gradle -p GL-web :app:assembleRelease --no-daemon --max-workers=2
+      - name: Align and sign (V1+V2+V3)
+        run: |
+          set -e
+          KS="$RUNNER_TEMP/gl-release.keystore"
+          keytool -genkeypair -keystore "$KS" -storepass glweb2026 -keypass glweb2026 \
+            -alias glweb -keyalg RSA -keysize 2048 -validity 10950 \
+            -dname "CN=GL-web, OU=GL, O=cobods, L=CN, C=CN"
+          APK=$(ls GL-web/app/build/outputs/apk/release/*.apk | head -1)
+          echo "raw apk: $APK"
+          BT=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-pass pass:glweb2026 --key-pass pass:glweb2026 \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out GL-web-4.9.2.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify -v --print-certs GL-web-4.9.2.apk
+          ls -lh GL-web-4.9.2.apk
+          sha256sum GL-web-4.9.2.apk
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gl-web-4.9.2
+          name: GL-web 4.9.2 (10411)
+          files: GL-web-4.9.2.apk
+          body: |
+            GL-web 4.9.2 (versionCode 10411)
+
+            改动要点：
+            - 新增 AutomationRuntime（共享自动化总线 + 会话注册表 + 蒙版解锁策略）
+            - MainActivity 接入实时浏览器预览（10% 蓝色交互蒙版 / × 解锁 / 返回首页）
+            - MainActivity 合并重复的 onBackPressed 覆写，预览态优先退出
+            - index.html 新增 window.glOnAutomationEvent 桥接，原生进度直连底部操作面板
+            - AirportCollectionCoordinator 统一通过 AutomationRuntime 上报与销毁会话
+            - 版本号 10410 → 10411，版本名 4.9 → 4.9.2，V1+V2+V3 签名
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GL-web-4.9.2
+          path: GL-web-4.9.2.apk

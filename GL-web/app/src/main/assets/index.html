@@ -1,0 +1,544 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#f4f5f8"><title>GL-web</title><style>
+:root{--blue:#3978ee;--navy:#172b4d;--muted:#7e8da7;--bg:#f3f6fc;--line:#e8eef7;--green:#21b77a;--orange:#f2a23a}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--navy);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}button,input,select,textarea{font:inherit}button{border:0;cursor:pointer}.app{max-width:560px;margin:auto;min-height:100vh;padding-bottom:85px;background:linear-gradient(180deg,#eaf3ff 0,#f5f7fc 270px)}.top{padding:22px 20px 18px;background:linear-gradient(135deg,#dceeff,#eef5ff 60%,#e5edff);border-radius:0 0 28px 28px}.toprow,.head,.cardtop{display:flex;justify-content:space-between;align-items:center;gap:9px}.brand{font-size:27px;font-weight:850}.version{font-size:11px;color:#6f85a7;background:#ffffffa8;padding:5px 9px;border-radius:20px}.greet,.meta,.sub{font-size:11px;color:var(--muted);margin-top:4px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px}.sum{background:#ffffffb8;border:1px solid white;border-radius:16px;padding:12px 10px}.sum b{font-size:21px;display:block}.sum span{font-size:11px;color:var(--muted)}.content{padding:18px 15px}.head{margin:2px 2px 13px}.head h2{font-size:19px;margin:0}.btn{padding:10px 13px;border-radius:12px;background:var(--blue);color:white;font-size:12px;font-weight:700}.ghost{background:#edf3ff;color:var(--blue)}.soft{background:#f0edff;color:#755fe0}.card{background:white;border:1px solid #edf1f7;border-radius:18px;padding:15px;margin-bottom:12px;box-shadow:0 6px 20px #263d6810}.name{font-size:15px;font-weight:750}.pill{font-size:10px;padding:5px 9px;border-radius:20px;background:#e8f8f1;color:#159968;white-space:nowrap}.orange{background:#fff3e3;color:#dc8b20}.progress{height:8px;border-radius:10px;background:#edf1f6;overflow:hidden;margin:13px 0 9px}.progress i{height:100%;display:block;border-radius:10px;background:linear-gradient(90deg,#5b9aff,#39c6a0)}.stats{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:var(--muted)}.stats b{color:#50627e}.tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.tag{font-size:10px;color:#637592;background:#f2f5fa;border-radius:8px;padding:5px 8px}.traffic{display:flex;gap:3px;height:7px;margin-top:10px}.traffic i{display:block;border-radius:8px;background:#c6d8f7;flex:1}.traffic i:nth-child(2){background:#8bb6fa}.traffic i:nth-child(3){background:#4f8df2}.traffic i:nth-child(4){background:#68b8ed}.traffic i:nth-child(5){background:#43c5a1}.traffic.over i:nth-child(n+3){background:#ef6868}.traffic i{flex:none;cursor:pointer;min-width:0}.traffic i:active{filter:brightness(.78)}.traffic i.hist{background:#8798b2}.traffic i.yest{background:#8bb6fa}.traffic i.t1{background:#57c7a5}.traffic i.t2{background:#36b88f}.traffic i.t3{background:#159d78}.traffic.over i.t1,.traffic.over i.t2,.traffic.over i.t3{background:#ed6262}.statusline{font-size:10px;color:var(--muted);margin-top:8px;line-height:1.7}.switch{padding:8px 10px;border-radius:10px;background:#e8f8f1;color:#159968;font-size:11px;font-weight:700}.switch.off{background:#fff1ed;color:#d65c4c}.seat{display:flex;align-items:center;gap:12px}.dot{width:11px;height:42px;border-radius:9px}.green .dot{background:#22b77a}.orangeSeat .dot{background:#f1a13a}.blueSeat .dot{background:#4b8ef0}.seatinfo{flex:1;min-width:0}.platforms{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.platform{border-radius:15px;background:white;padding:14px;border:1px solid var(--line);text-align:left}.platform b{display:block;font-size:14px}.platform span{font-size:10px;color:var(--muted)}.scanbox{text-align:center;background:linear-gradient(145deg,#fff,#edf4ff);border:1px dashed #b8ccef;border-radius:20px;padding:24px}.scanicon{font-size:42px}.scanbox p,.hint{font-size:12px;color:var(--muted);line-height:1.7}.note{width:100%;min-height:130px;border:1px solid var(--line);border-radius:13px;padding:12px;resize:vertical}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(560px,100%);display:grid;grid-template-columns:repeat(6,1fr);padding:10px 8px calc(10px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(18px);border-top:1px solid #e8edf5;z-index:5}.nav button{background:none;color:#93a0b4;font-size:10px;padding:4px}.nav strong{display:block;font-size:19px}.nav .active{color:var(--blue);font-weight:750}.page{display:none}.page.active{display:block}.modal{position:fixed;inset:0;background:#14233d77;display:none;align-items:center;justify-content:center;padding:14px;z-index:10}.modal.show{display:flex}.sheet{background:var(--surface,#fff);color:var(--text,#172b4d);border-radius:22px;width:min(560px,100%);padding:18px 16px 16px;max-height:84vh;max-height:84dvh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 48px #14233d35}.sheet h3{flex:0 0 auto;margin:0 0 12px}.sheet #modalFields{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:0 2px}.sheet .actions{flex:0 0 auto;padding-top:10px;background:var(--surface,#fff)}.field{margin:10px 0}.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px;background:#f9fbff}.actions{display:flex;gap:9px;margin-top:15px}.actions button{flex:1}.rule{background:#f6f8fc;border-radius:12px;padding:12px;font-size:11px;color:#64748b;line-height:1.7}.empty{text-align:center;padding:28px;color:var(--muted);font-size:12px}
+.quota-card{background:transparent;border:0;border-radius:0;padding:0;margin:14px 0 12px;color:var(--navy)}.quota-head{display:none}.quota-head b{font-size:14px}.quota-bar{height:15px;background:#edf1f0;border-radius:999px;overflow:hidden;display:flex;flex-wrap:nowrap;align-items:stretch;margin:10px 0 12px;gap:0;padding:0;box-shadow:inset 0 1px 2px #23384a18;cursor:pointer;isolation:isolate}.quota-bar button{height:100%;padding:0;margin:0;border:0;border-radius:0;min-width:0;flex-shrink:0;box-shadow:none;outline:none;-webkit-tap-highlight-color:transparent;transition:filter .16s ease}.quota-bar button:active{filter:brightness(.88)}.quota-bar button:first-child{border-radius:999px 0 0 999px}.quota-bar button:focus,.quota-bar button:focus-visible{outline:none;box-shadow:none}.quota-bar>span{height:100%;flex:0 0 auto;border-radius:0 999px 999px 0}.quota-foot{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;font-size:11px;color:#63738a;line-height:1.65}.quota-foot strong{font-size:13px;color:#203b5b;font-weight:750}.quota-foot .updated{color:#94a0af;margin-left:auto}.card{padding:16px 16px 14px;border-radius:20px;box-shadow:0 5px 18px #263d6809}.cardtop{margin-bottom:4px}.tags{gap:7px;margin-top:13px}.tags .btn{border-radius:12px;min-height:38px;padding:9px 12px;font-size:11px}.traffic-focus{background:#f5f8fc;border:1px solid #e8eef5;border-radius:13px;padding:12px;margin:10px 0;font-size:12px;line-height:1.7}.rule{background:#f7f9fc;border:1px solid #edf1f6;border-radius:13px;padding:13px;font-size:11px;color:#65748a;line-height:1.8}.stats-sheet{width:min(760px,100%);max-height:84vh;max-height:84dvh;padding:16px 14px 14px;border-radius:22px;display:flex;flex-direction:column;overflow:hidden}.stats-sheet .cardtop{flex:0 0 auto}.stats-tabs{display:flex;flex:0 0 auto;gap:7px;overflow-x:auto;padding:8px 0 12px;position:relative;background:var(--surface,#fff);z-index:2}.stats-tab{flex:0 0 auto;padding:8px 13px;border-radius:20px;background:#f0f3f8;color:#71809a;font-size:12px;font-weight:700}.stats-tab.active{background:#183f67;color:#fff}.stats-panel{background:var(--surface-2,#f7f9fc);border:1px solid var(--line,#e8eef5);border-radius:15px;padding:13px;min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}.stats-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stats-kpi{background:#fff;border-radius:12px;padding:12px}.stats-kpi span{display:block;color:#8190a5;font-size:10px}.stats-kpi b{display:block;margin-top:5px;font-size:17px;color:#203b5b}.market-chart{width:100%;height:auto;display:block}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#71809a;margin:5px 0 12px}.chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}.log-row{font-size:11px;line-height:1.7;padding:10px 0;border-bottom:1px solid #e6ebf2;overflow-wrap:anywhere}.log-row pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:10px;background:#edf1f6;padding:8px;border-radius:8px}.stats-list{max-height:56vh;overflow:auto}.stats-subtitle{font-size:12px;font-weight:800;color:#334b69;margin:5px 0 8px}.traffic-focus{background:var(--surface-2,#f2f6fb);border-radius:12px;padding:10px;margin:10px 0 0;font-size:12px;line-height:1.7;flex:0 0 auto}.legend{display:none}.float-wrap{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:8}.float-orb{display:grid;place-items:center;width:58px;height:58px;min-width:58px;padding:0;border:0;border-radius:50%;appearance:none;-webkit-appearance:none;background:conic-gradient(#23c99a,#35d7d1,#4c91f4,#8b73f5,#23c99a);opacity:.72;box-shadow:0 5px 22px #318fbd55;color:#fff;font-size:27px;line-height:1;outline:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.float-orb.off{background:conic-gradient(#f05c72,#f18cae,#a76ce2,#e45a9a,#f05c72)}.float-orb:focus,.float-orb:focus-visible,.float-orb:active{outline:none!important;border:0!important;box-shadow:0 5px 22px #318fbd55!important;border-radius:50%!important}.float-orb::-moz-focus-inner{border:0}.float-menu{display:none;position:absolute;right:0;bottom:68px;width:154px;padding:7px;border-radius:16px;background:#ffffffed;backdrop-filter:blur(14px);box-shadow:0 8px 28px #20385830}.float-menu.show{display:grid;gap:5px}.float-menu button{background:#f1f5fb;color:#315b91;padding:11px;border-radius:10px;text-align:left;font-size:12px;font-weight:700}.float-menu button,.float-orb{transition:transform .12s ease,filter .12s ease,box-shadow .12s ease;touch-action:manipulation}.float-menu button:active,.float-menu button.tap-feedback,.float-orb:active,.float-orb.tap-feedback{transform:scale(.95);filter:brightness(.88);box-shadow:0 3px 10px #315b9140}.float-menu button.tap-feedback{background:#dce9fb}.airport-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%;margin-top:13px}.airport-actions .btn{width:100%;min-width:0;padding:9px 2px;min-height:38px;border-radius:11px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:clip}.airport-actions .btn:disabled{opacity:.65}.modal{cursor:pointer}.sheet{cursor:auto}@media(max-width:430px){.quota-foot .updated{margin-left:0}.stats-sheet{padding-left:12px;padding-right:12px}}.account-channels{display:flex;gap:9px;padding:5px;background:#f0f4f8;border-radius:15px;margin:10px 0 16px}.channel-btn{flex:1;border:0;border-radius:11px;padding:11px;background:transparent;color:#64748b;font-weight:700}.channel-btn.active{background:#fff;color:#1d527d;box-shadow:0 2px 8px #17324d12}.message-cards{display:grid;grid-template-columns:1fr;gap:12px}.message-card{display:grid;grid-template-columns:42px 1fr auto;grid-template-rows:auto auto;align-items:center;gap:4px 12px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:17px;background:#fff;color:var(--text)}.message-icon{grid-row:1/3;width:40px;height:40px;border-radius:13px;background:#edf4fa;color:#2c6794;display:grid;place-items:center;font-size:20px}.message-card b{font-size:15px}.message-card small{color:var(--muted);font-size:11px}.message-card strong{grid-column:3;grid-row:1/3;color:#3475a5;font-size:12px}.message-entry{padding:13px 2px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.6}.message-entry b{display:block;margin-bottom:3px}.message-entry pre{white-space:pre-wrap;word-break:break-word;background:#f3f6fa;border-radius:9px;padding:9px;font-size:11px;max-height:170px;overflow:auto}.message-empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}.float-menu{border:1px solid #dce6f0!important;box-shadow:0 12px 32px #183b5b24!important;border-radius:18px!important;padding:9px!important;background:#fffffffa!important;backdrop-filter:blur(14px)}.float-menu button{border-radius:12px!important;margin:3px 0!important;background:#f1f6fb!important;color:#285477!important;font-weight:650!important}.airport-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}.airport-actions .btn{font-size:12px!important;padding:10px 4px!important;min-height:40px}.airport-actions .btn:disabled{opacity:.62}.field select#airportMoreAction{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f8fbff;color:var(--navy)}.airport-more-menu{display:grid;position:fixed;z-index:1001;width:min(248px,calc(100vw - 24px));max-height:min(55vh,360px);overflow:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px;background:#fffffffa;backdrop-filter:blur(14px);box-shadow:0 12px 32px #183b5b30}.airport-more-menu[hidden]{display:none!important}.airport-more-menu button{min-height:40px;padding:9px 8px;border:1px solid #dce6ef;border-radius:10px;background:#fff;color:var(--navy);font-size:13px;font-weight:650}.airport-more-menu button:active{background:#e8f1fa}.airport-more-menu button.danger{color:#b42318;border-color:#f1d3d0}.modal.anchor-pop{align-items:flex-start;justify-content:flex-start;background:#14233d22}.modal.anchor-pop .sheet{position:fixed;width:min(390px,calc(100vw - 24px));max-height:76vh;border-radius:18px;padding:16px 14px 18px;box-shadow:0 14px 38px #17324d35}.modal.anchor-pop .stats-sheet{width:min(760px,calc(100vw - 24px));max-height:82vh;} 
+:root{--page-bg:#f4f5f8;--surface:#fff;--surface-2:#f0f1f5;--text:#202431;--muted:#7d8494;--line:#e5e7ee;--glass:rgba(250,251,253,.82);--accent-soft:color-mix(in srgb,var(--accent) 12%,white);--accent-border:color-mix(in srgb,var(--accent) 24%,transparent)}
+body{background:var(--page-bg);color:var(--text);transition:background .25s,color .25s}.app{max-width:760px;background:var(--page-bg);padding-bottom:calc(94px + env(safe-area-inset-bottom));min-height:100dvh}
+.top{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 13%,var(--page-bg)),var(--page-bg) 75%);border:0;border-bottom:1px solid var(--line);border-radius:0 0 26px 26px;padding:20px 20px 15px}.brand{color:var(--text);letter-spacing:-.04em}.version{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.content{padding:18px 16px 28px}.head h2{color:var(--text);letter-spacing:-.025em}.card,.platform,.message-card,.settings-card{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-card);box-shadow:var(--shadow)}
+.card{transition:transform .2s cubic-bezier(.2,0,0,1),box-shadow .2s}.card:active,.platform:active,.message-card:active{transform:scale(.985)}
+.btn{background:var(--accent);border-radius:var(--radius-control);transition:transform .2s cubic-bezier(.2,0,0,1),filter .2s}.btn:active{transform:scale(.97);filter:brightness(.96)}.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.pill{background:color-mix(in srgb,#65ad91 14%,var(--surface));color:#4c987c}.tag{background:var(--surface-2);color:var(--muted);border-radius:999px}
+.nav{width:min(760px,calc(100% - 24px));left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);grid-template-columns:repeat(4,1fr);padding:8px 9px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:23px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);box-shadow:0 10px 36px rgba(30,38,58,.12)}
+.nav button{border-radius:16px;color:var(--muted);padding:7px 4px;transition:background .2s,color .2s,transform .2s}.nav button strong{font-size:18px;margin-bottom:2px}.nav button.active{color:var(--accent);background:var(--accent-soft)}.nav button:active{transform:scale(.94)}
+.modal{background:rgba(19,23,33,.42);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}.sheet{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:26px 26px 0 0}.sheet:before{content:"";display:block;width:36px;height:4px;border-radius:99px;background:var(--muted);opacity:.32;margin:0 auto 15px}
+.field input,.field select,.note{background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:12px}.account-channels{background:var(--surface-2)}.channel-btn.active{background:var(--surface);color:var(--accent)}.message-icon{background:var(--accent-soft);color:var(--accent)}.rule,.traffic-focus{background:var(--surface-2);border-color:var(--line);color:var(--muted)}
+.settings-section-title{font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--muted);margin:23px 4px 10px}.settings-card{padding:4px 16px;margin-bottom:12px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid var(--line)}.setting-row:last-child{border-bottom:0}
+.setting-row b,.setting-link b{display:block;font-size:13px;font-weight:750;color:var(--text)}.setting-row small,.setting-link small{display:block;font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5}
+.theme-segments{display:flex;gap:3px;padding:3px;background:var(--surface-2);border-radius:999px;flex-shrink:0}.theme-chip{background:transparent;color:var(--muted);padding:7px 9px;border-radius:999px;font-size:10px;font-weight:700}.theme-chip.active{background:var(--accent);color:white;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 25%,transparent)}
+.swatch-list{display:flex;align-items:center;gap:7px;flex-shrink:0}.swatch{width:22px;height:22px;border-radius:50%;background:var(--swatch);border:2px solid var(--surface);outline:1px solid var(--line);padding:0}.swatch:active{transform:scale(.9)}#customAccent{width:26px;height:26px;border:0;padding:0;background:transparent}
+.theme-preview{display:flex;gap:5px;align-items:center;padding:6px 9px;border-radius:12px;background:var(--surface-2)}.theme-preview i{display:block;width:13px;height:13px;border-radius:5px;background:var(--accent)}.theme-preview i:nth-child(2){opacity:.55}.theme-preview i:nth-child(3){opacity:.25}.theme-preview span{width:34px;height:6px;border-radius:9px;background:var(--line)}
+.backup-warning{font-size:10px;color:#b47d45;line-height:1.7;padding:10px 0 13px}.setting-link{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:transparent;text-align:left;border-bottom:1px solid var(--line);color:var(--text)}.setting-link:last-child{border-bottom:0}.setting-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:17px}.setting-link>span:nth-child(2){flex:1}.setting-arrow{font-size:22px;color:var(--muted)}
+.my-hero{display:flex;align-items:center;gap:13px;padding:15px 4px 20px}.my-avatar{width:48px;height:48px;border-radius:17px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:850;letter-spacing:-.05em;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 25%,transparent)}.my-title{font-size:18px;font-weight:850;color:var(--text)}.my-subtitle{font-size:10px;color:var(--muted);margin-top:4px}.my-version{margin-left:auto;font-size:10px;color:var(--muted);background:var(--surface-2);padding:6px 9px;border-radius:999px}.about-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:850}
+body.dark{--page-bg:#121316;--surface:#1c1e22;--surface-2:#25282e;--text:#e5e7ec;--muted:#a0a5b1;--line:rgba(255,255,255,.075);--glass:rgba(28,30,34,.82);--accent-soft:color-mix(in srgb,var(--accent) 20%,#1c1e22);--shadow:0 8px 28px rgba(0,0,0,.2);color-scheme:dark}
+body.dark .top{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 17%,#121316),#121316 78%)}body.dark .pill{background:rgba(101,173,145,.16);color:#8bc7ae}body.dark .orange{background:rgba(201,154,88,.16);color:#d9b17b}
+body.dark .stats-kpi{background:#25282e}body.dark .stats-kpi b{color:var(--text)}body.dark .stats-tabs{background:var(--surface)}body.dark .stats-tab{background:var(--surface-2);color:var(--muted)}body.dark .stats-tab.active{background:var(--accent);color:white}body.dark .stats-panel{background:var(--surface-2);border-color:var(--line)}body.dark .log-row{border-color:var(--line)}body.dark .log-row pre{background:#17191d;color:var(--text)}body.dark .stats-subtitle{color:var(--text)}body.dark .traffic-focus{background:var(--surface-2)}
+body.dark .airport-more-menu{background:var(--surface)!important;border-color:var(--line)}body.dark .airport-more-menu button,body.dark .float-menu button{background:var(--surface-2)!important;color:var(--text)!important}body.dark .field input,body.dark .field select,body.dark .note{background:var(--surface-2);color:var(--text)}
+@media(min-width:900px){.app{max-width:1120px;padding-left:228px;padding-bottom:32px}.top{border-radius:0 0 26px 26px}.content{padding:24px 26px}.nav{left:0;top:0;bottom:0;transform:none;width:204px;border-radius:0 24px 24px 0;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:100px 12px 20px;border-left:0;border-top:0;border-bottom:0}.nav button{display:flex;align-items:center;gap:13px;text-align:left;padding:13px 15px;font-size:13px}.nav button strong{width:23px;margin:0;font-size:18px}.page#airport #airportList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.page#airport .head{grid-column:1/-1}.settings-card{max-width:850px}}
+@media(max-width:420px){.content{padding-left:12px;padding-right:12px}.setting-row{align-items:flex-start;flex-direction:column}.theme-segments{align-self:flex-start}.swatch-list{align-self:flex-start}.nav{width:calc(100% - 20px)}}
+
+/* GL S1.3.1 airport card system */
+.airport-card{border-radius:22px!important;padding:14px 13px 13px!important;background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow,0 5px 18px rgba(25,35,55,.06))!important}
+.airport-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.airport-account{display:flex;align-items:baseline;gap:5px;min-width:0;flex:1;overflow:hidden}
+.airport-account .name{font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.airport-remark{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.airport-updated{font-size:9px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.airport-progress{height:5px;width:100%;overflow:hidden;border-radius:999px;margin:10px 0 11px;background:#8293AA;position:relative;isolation:isolate;box-shadow:inset 0 1px 1px rgba(0,0,0,.12)}
+.airport-progress-used{height:100%;min-width:0;max-width:100%;border-radius:999px 0 0 999px;background:linear-gradient(90deg,#19CDA5 0%,#70E6A0 48%,#F5C842 100%);background-size:220% 100%;animation:glUsedFlow 3.4s linear infinite;position:relative;overflow:hidden}
+.airport-progress-used:after{content:"";position:absolute;inset:0 auto 0 -35%;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);filter:blur(.7px);animation:glUsedShine 2.6s ease-in-out infinite}
+@keyframes glUsedFlow{from{background-position:100% 0}to{background-position:-120% 0}}
+@keyframes glUsedShine{0%{left:-35%}100%{left:120%}}
+.airport-traffic-row{display:flex;align-items:center;width:100%;min-width:0;gap:0;margin:1px 0 10px}
+.airport-traffic-row .traffic-cell{flex:1 1 25%;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:10px;line-height:1.3}
+.airport-traffic-row .traffic-cell span{font-weight:650;color:var(--muted)}
+.airport-traffic-row .traffic-cell b{font-size:10px;font-weight:800;color:var(--traffic-color)}
+.airport-traffic-row>i{width:1px;height:14px;flex:0 0 1px;background:var(--line)}
+.traffic-used{--traffic-color:#19CDA5}.traffic-yesterday{--traffic-color:#70E6A0}.traffic-today{--traffic-color:#F5C842}.traffic-remaining{--traffic-color:#8293AA}
+.airport-quota-meta{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:8px 0 10px;border-top:0;font-size:9px;color:var(--muted);white-space:nowrap}
+.airport-quota-meta b{font-size:10px;color:var(--text);font-weight:750}.airport-quota-meta strong{font-size:10px;color:var(--accent);font-weight:800}
+.airport-actions-four{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;margin-top:2px!important}
+.airport-actions-four .airport-pill{min-height:35px!important;padding:7px 2px!important;border-radius:999px!important;background:var(--accent-soft)!important;color:var(--accent)!important;border:1px solid var(--accent-border)!important;font-size:10px!important;font-weight:750!important;white-space:nowrap}
+.airport-actions-four .airport-pill:active,.airport-actions-four .airport-pill[aria-expanded="true"]{background:var(--accent)!important;color:#fff!important}
+.airport-more-menu{background:var(--surface)!important;border-color:var(--line)!important;box-shadow:0 12px 32px rgba(20,30,50,.22)!important;z-index:2000!important;pointer-events:auto!important}
+.airport-more-menu button{background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important;min-height:42px!important;border-radius:999px!important;cursor:pointer!important;pointer-events:auto!important;touch-action:manipulation}
+.airport-more-menu button:active{background:var(--accent)!important;color:white!important}
+.airport-more-menu button.danger{color:#d65b5b!important}
+body.dark .airport-more-menu button.danger{color:#ff8585!important}
+@media(max-width:390px){.airport-card{padding:12px 10px!important}.airport-traffic-row .traffic-cell{gap:2px;font-size:9px}.airport-traffic-row .traffic-cell b{font-size:9px}.airport-updated{font-size:8px}.airport-quota-meta{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.airport-marquee:before,.airport-marquee:after{animation:none}}
+
+/* GL S1.3.2: readable sizing and reliable More actions */
+.airport-card{padding:17px 16px 16px!important;border-radius:22px!important}
+.airport-account .name{font-size:17px!important;font-weight:780}
+.airport-remark{font-size:12px!important}
+.airport-updated{font-size:11px!important}
+.airport-progress{height:5px!important;margin:12px 0 13px!important}
+.airport-traffic-row{margin:2px 0 12px!important}
+.airport-traffic-row .traffic-cell{font-size:12px!important;gap:4px!important}
+.airport-traffic-row .traffic-cell b{font-size:12px!important}
+.airport-traffic-row>i{height:17px!important}
+.airport-quota-meta{font-size:11px!important;padding:10px 0 12px!important}
+.airport-quota-meta b,.airport-quota-meta strong{font-size:12px!important}
+.airport-actions-four{gap:8px!important}
+.airport-actions-four .airport-pill{min-height:44px!important;padding:9px 3px!important;font-size:14px!important;font-weight:750!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none!important;box-shadow:none!important}
+.airport-more-menu{z-index:5000!important;pointer-events:auto!important;touch-action:pan-y!important}
+.airport-more-menu button{min-height:46px!important;padding:11px 9px!important;font-size:14px!important;line-height:1.25!important;pointer-events:auto!important;touch-action:manipulation!important;position:relative;z-index:1}
+.airport-more-menu button:focus-visible{outline:2px solid var(--accent)!important;outline-offset:1px}
+.head h2{font-size:21px!important}
+.meta,.sub,.hint{font-size:13px}
+.btn{font-size:13px}
+.field label{font-size:13px}
+.field input,.field select,.note{font-size:15px;min-height:44px}
+.settings-section-title{font-size:14px}
+.setting-row b,.setting-link b{font-size:15px}
+.setting-row small,.setting-link small{font-size:12px}
+@media(max-width:390px){.airport-card{padding:15px 12px!important}.airport-account .name{font-size:16px!important}.airport-updated{font-size:10px!important}.airport-traffic-row .traffic-cell,.airport-traffic-row .traffic-cell b{font-size:10.5px!important}.airport-quota-meta{font-size:10px!important}.airport-quota-meta b,.airport-quota-meta strong{font-size:10.5px!important}.airport-actions-four .airport-pill{font-size:11px!important;min-height:41px!important}.airport-more-menu button{font-size:13px!important}}
+@media(prefers-reduced-motion:reduce){.airport-progress-used,.airport-progress-used:after{animation:none!important}}
+
+/* GL global operation panel */
+.gl-op-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(91px + env(safe-area-inset-bottom));width:min(720px,calc(100% - 24px));z-index:6;background:rgba(13,16,20,.96);color:#d8f6df;border:1px solid rgba(143,229,160,.14);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.28);padding:0 78px 0 15px;overflow:hidden;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:max-height .22s ease,opacity .18s ease;max-height:54px}
+.gl-op-panel[hidden]{display:none!important}.gl-op-head{height:54px;display:flex;align-items:center;gap:9px;min-width:0}.gl-op-latest{font-size:12px;line-height:1.45;color:#9be9aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;font-weight:600}.gl-op-toggle{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.09);color:#c8f3d0;font-size:15px;padding:0}.gl-op-panel.expanded{max-height:min(34dvh,330px);padding-bottom:10px}.gl-op-panel.expanded .gl-op-toggle{transform:rotate(180deg)}.gl-op-list{display:none;max-height:calc(min(34dvh,330px) - 72px);overflow:auto;overscroll-behavior:contain;padding:0 3px 0 0}.gl-op-panel.expanded .gl-op-list{display:block}.gl-op-row{font-size:11px;line-height:1.65;color:#9be9aa;padding:5px 0;border-top:1px solid rgba(255,255,255,.08);overflow-wrap:anywhere}.gl-op-row.failed{color:#ff9c9c}.gl-op-row.done{color:#a9d9ff}.gl-op-empty{color:#9aa5a0;font-size:11px;padding:7px 0}
+@media(max-width:420px){.gl-op-panel{width:calc(100% - 20px);padding-right:72px;border-radius:16px}.gl-op-latest{font-size:11px}.gl-op-panel.expanded{max-height:36dvh}}
+
+/* === UI Fix: top safe header, single-row 5-tab bottom nav, top-right orb === */
+.app{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.top{padding:16px 18px 14px;position:relative;z-index:12}
+.toprow{align-items:center;justify-content:space-between;gap:12px}
+.top-brand{min-width:0;flex:1 1 auto}
+.top-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.version{white-space:nowrap;flex:0 0 auto}
+.float-wrap.top-orb-wrap{position:relative;right:auto;bottom:auto;z-index:30;flex:0 0 auto}
+.float-wrap.top-orb-wrap .float-orb{width:40px;height:40px;min-width:40px;font-size:18px;opacity:1;box-shadow:0 4px 14px rgba(49,143,189,.32)}
+.float-wrap.top-orb-wrap .float-orb:focus,.float-wrap.top-orb-wrap .float-orb:focus-visible,.float-wrap.top-orb-wrap .float-orb:active{box-shadow:0 4px 14px rgba(49,143,189,.32)!important}
+.float-wrap.top-orb-wrap .float-menu{top:48px;bottom:auto;right:0;left:auto;width:144px;z-index:40}
+.nav{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100% - 20px));display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center;gap:4px;padding:6px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:20px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);box-shadow:0 10px 30px rgba(30,38,58,.11);z-index:10}
+.nav button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:50px;padding:6px 2px;border-radius:14px;background:transparent;color:var(--muted);font-size:11px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .18s ease,color .18s ease,transform .15s ease}
+.nav button strong{display:block;font-size:18px;line-height:1.1;margin:0;font-weight:600}
+.nav button.active{color:var(--accent);background:var(--accent-soft);font-weight:700}
+.nav button:active{transform:scale(.94)}
+.gl-op-panel{bottom:calc(82px + env(safe-area-inset-bottom));padding:0 15px}
+@media(max-width:420px){.gl-op-panel{width:calc(100% - 20px);padding-right:15px}.nav{width:calc(100% - 16px);padding:5px;border-radius:18px}.nav button{font-size:10px;min-height:48px}.nav button strong{font-size:17px}}
+</style><style id="gl-baseline-refinements">
+*{-webkit-tap-highlight-color:transparent!important}
+button,a,[role="button"],svg,svg *{-webkit-tap-highlight-color:transparent!important}
+.nav button,.nav button.active,.nav button:active{background:transparent!important;box-shadow:none!important}
+.nav button.active,.nav button.active strong{color:var(--accent)!important}
+.nav button:not(.active){color:var(--muted)!important}
+.nav button:active{transform:scale(.97);filter:none!important}
+.message-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+.message-card{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:7px!important;min-width:0!important;padding:13px 5px!important;text-align:center!important;border-radius:16px!important}
+.message-card .message-icon{width:34px!important;height:34px!important;min-width:34px!important;border-radius:11px!important;margin:0!important}
+.message-card b{font-size:12px!important;white-space:nowrap}
+.message-card strong{font-size:10px!important;white-space:nowrap}
+.message-card small{display:none!important}
+#messages>.head .sub{display:none!important}
+#messages>.head{align-items:center}
+#messages>.head h2{margin:0}
+@media(max-width:360px){.message-cards{gap:5px!important}.message-card{padding:11px 2px!important}.message-card b{font-size:11px!important}}
+</style><style id="gl-layout-fix">
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+/* GL S1.3.3 layout refinements */
+.airport-actions-four .airport-pill,.airport-actions-four .airport-pill:focus,.airport-actions-four .airport-pill:focus-visible,.airport-actions-four .airport-pill:active{outline:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent!important}
+.sub-target-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px!important;background:var(--surface-2,#f7f9fc)!important;border:1px solid var(--line,#e5e7ee);border-radius:13px;max-height:190px;overflow-y:auto;overscroll-behavior:contain}
+.sub-target-item{display:flex!important;align-items:center!important;gap:9px!important;min-width:0;padding:10px 9px!important;margin:0!important;border:1px solid var(--line,#e5e7ee);border-radius:11px;background:var(--surface,#fff);font-size:13px!important;line-height:1.35;overflow-wrap:anywhere}
+.sub-target-item input.sub-target{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;padding:0!important;flex:0 0 18px!important;accent-color:var(--accent,#3978ee)}
+.sub-target-item span{display:block;min-width:0;flex:1;color:var(--text,#202431)}
+#subTemplateBody{width:100%;min-height:150px;resize:vertical;box-sizing:border-box}
+.market-chart [data-index]{cursor:pointer;pointer-events:all;touch-action:manipulation}
+.stats-panel{touch-action:pan-y}
+@media(max-width:420px){.sub-target-list{grid-template-columns:1fr}.stats-sheet{width:100%;max-height:86vh;max-height:86dvh}.airport-actions-four .airport-pill{font-size:13px!important}}
+.airport-collect-track{height:4px;width:100%;overflow:hidden;border-radius:999px;background:#e9edf2;margin:-1px 0 8px;position:relative}.airport-collect-track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f2a23a 0%,#ef4444 52%,#8b5cf6 100%);transition:width .28s ease,background .28s ease}.airport-collect-track.complete i{background:#aeb7c4}.airport-collect-track.failed i{background:#d94b4b}</style></head><body><div class="app"><header class="top"><div class="toprow"><div class="top-brand"><div class="brand">GL-web <span style="font-size:12px;color:#6287bd">综合管理</span></div><div class="greet">让设备、流量与账号管理更简单</div></div><div class="top-actions"><div class="version">WEB · 4.9</div><div class="float-wrap top-orb-wrap"><button class="float-orb" id="floatOrb" type="button" aria-label="快捷操作" onclick="toggleFloatMenu()">✦</button><div class="float-menu" id="floatMenu"><button type="button" onclick="runAirportCheck();el('floatMenu').classList.remove('show')">全部采集</button><button type="button" onclick="openAirport();el('floatMenu').classList.remove('show')">添加账号</button></div></div></div></div><div class="summary" hidden></div></header><main class="content">
+<section class="page active" id="airport"><div id="airportList"></div></section>
+<section class="page" id="accounts"><div class="head"><div><h2>账户中心</h2><div class="sub">流媒体账号与奈飞车位统一管理</div></div></div><div class="account-channels"><button class="channel-btn active" id="channelAccounts" onclick="switchAccountChannel('accounts')">账号</button><button class="channel-btn" id="channelNetflix" onclick="switchAccountChannel('netflix')">奈飞</button></div><div id="accountChannel"><div class="head"><div><h3>服务账号</h3><div class="sub">Netflix / YouTube / HBO / Disney+ / Amazon</div></div><button class="btn" onclick="openStreamAccount()">＋ 添加账号</button></div><div class="rule">账号和密码使用 Android Keystore + AES-GCM 加密保存在本机；登录时打开共享内置浏览器，点击“填入账号”后请核对并自行提交。浏览器销毁只清理网页会话，不删除账号资料。</div><div id="accountList"></div></div><div id="netflixChannel" style="display:none"><div class="head"><div><h3>奈飞车位</h3><div class="sub">按最近使用频率分类，支持手动调整</div></div><button class="btn" onclick="openSeat()">＋ 添加车位</button></div><div id="seatList"></div><div class="rule">绿色＝从未使用或很久未使用（价值最高）；橙色＝每天使用；蓝色＝隔几天使用。</div></div></section>
+<section class="page" id="messages"><div class="head"><h2>消息中心</h2><button class="btn ghost" onclick="refreshMessages()">刷新</button></div><div class="message-cards"><button class="message-card" onclick="showMessageCategory('operation')"><span class="message-icon">↗</span><b>操作日志</b><strong id="operationCount">0 条</strong></button><button class="message-card" onclick="showMessageCategory('system')"><span class="message-icon">!</span><b>系统提示</b><strong id="systemCount">0 条</strong></button><button class="message-card" onclick="showMessageCategory('scrape')"><span class="message-icon">⌁</span><b>抓取日志</b><strong id="scrapeCount">0 条</strong></button></div><div id="messageDetail" style="display:none"><div class="cardtop"><h3 id="messageTitle">日志</h3><div class="tags"><button class="btn ghost" onclick="copyMessageLogs()">复制日志</button><button class="btn ghost" onclick="hideMessageDetail()">返回</button></div></div><div id="messageList"></div></div></section><section class="page" id="scanpage"><div class="head"><div><h2>扫码登录</h2><div class="sub">电视、Apple TV 等设备登录</div></div></div><div class="scanbox"><div class="scanicon">▦</div><h3>扫描设备上的二维码</h3><p>在电视或 Apple TV 上打开流媒体应用，进入登录页面显示二维码，然后使用 GL 扫描。</p><button class="btn" onclick="scan()">打开相机扫码</button></div><h3 style="font-size:14px;margin:20px 2px 12px">支持的服务</h3><div class="platforms" id="platforms"></div><div class="rule" style="margin-top:14px">扫码后识别二维码内容。若包含网页登录地址，可在浏览器打开；应用专用动态码需按平台官方流程授权。</div><div id="scanResult"></div></section>
+<section class="page" id="notes"><div class="head"><div><h2>便签</h2><div class="sub">GL 内置轻量记录</div></div><button class="btn" onclick="saveNote()">保存</button></div><input id="noteTitle" placeholder="标题" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px"><textarea id="noteBody" class="note" placeholder="记录一点事情……"></textarea><div id="noteList" style="margin-top:15px"></div></section>
+<section class="page" id="settings">
+<div class="my-hero"><div class="my-avatar">GL</div><div><div class="my-title">我的 GL-web</div><div class="my-subtitle">个人设置 · 主题外观 · 数据安全</div></div><span class="my-version">4.9</span></div>
+<div class="settings-section-title">外观与主题</div><div class="settings-card">
+<div class="setting-row"><div><b>主题模式</b><small>跟随系统，或固定使用浅色 / 深色</small></div><div class="theme-segments"><button class="theme-chip" data-mode="system" onclick="setThemeMode('system')">自动</button><button class="theme-chip" data-mode="light" onclick="setThemeMode('light')">浅色</button><button class="theme-chip" data-mode="dark" onclick="setThemeMode('dark')">深色</button></div></div>
+<div class="setting-row"><div><b>强调色</b><small>主色自动生成整套界面色阶</small></div><div class="swatch-list"><button class="swatch" style="--swatch:#6077d8" onclick="setAccent('#6077d8')"></button><button class="swatch" style="--swatch:#398caa" onclick="setAccent('#398caa')"></button><button class="swatch" style="--swatch:#648c72" onclick="setAccent('#648c72')"></button><button class="swatch" style="--swatch:#9a72ad" onclick="setAccent('#9a72ad')"></button><button class="swatch" style="--swatch:#bd865c" onclick="setAccent('#bd865c')"></button><input id="customAccent" type="color" value="#6077d8" onchange="setAccent(this.value)"></div></div>
+<div class="setting-row"><div><b>主题预览</b><small>选择后立即应用到全部频道</small></div><div class="theme-preview"><i></i><i></i><i></i><span></span></div></div></div>
+<div class="settings-section-title">数据管理</div><div class="settings-card">
+<div class="setting-row"><div><b>JSON 完整备份</b><small>导出机场、账户、车位、日志和主题设置</small></div><button class="btn" onclick="exportData()">导出 JSON</button></div>
+<div class="setting-row"><div><b>从备份恢复</b><small>校验文件后再替换本机数据</small></div><button class="btn ghost" onclick="document.getElementById('backupFile').click()">导入 JSON</button></div>
+<input id="backupFile" type="file" accept=".json,application/json" hidden onchange="importDataFile(this)">
+<div class="backup-warning">备份文件包含账号资料和机场登录凭据，导出文件中为可读 JSON，请妥善保管。</div></div>
+<div class="settings-section-title">扫码与工具</div><div class="settings-card">
+<button class="setting-link" onclick="go('scanpage')"><span class="setting-icon">⌗</span><span><b>扫码登录</b><small>扫描电视、Apple TV 等设备的登录二维码</small></span><span class="setting-arrow">›</span></button>
+<button class="setting-link" onclick="go('notes')"><span class="setting-icon">▤</span><span><b>便签</b><small>查看和管理本地记录</small></span><span class="setting-arrow">›</span></button></div>
+<div class="settings-section-title">关于 GL-web</div><div class="settings-card"><div class="setting-row"><div><b>GL-web 综合管理</b><small>独立 Android 网页版 · 4.9</small></div><span class="about-mark">GL-web</span></div><p class="hint">主题灵感参考 FlClash 的动态色彩与明暗主题体系，GL 独立实现。</p></div>
+</section></main>
+<nav class="nav"><button class="active" data-page="airport" onclick="go('airport')"><strong>◉</strong>机场</button><button data-page="accounts" onclick="go('accounts')"><strong>▣</strong>ID</button><button data-page="messages" onclick="go('messages')"><strong>▤</strong>消息</button><button data-page="browser" onclick="GLNative.openBrowserHome()"><strong>◫</strong>浏览器</button><button data-page="settings" onclick="go('settings')"><strong>☰</strong>我的</button></nav></div>
+<div class="gl-op-panel" id="glOperationPanel" hidden aria-live="polite"><div class="gl-op-head"><div class="gl-op-latest" id="glOperationLatest">等待操作</div></div></div><div class="modal" id="statsModal"><div class="sheet stats-sheet"><div class="cardtop"><div><h3 id="statsTitle" style="margin:0">账户统计</h3><div class="meta" id="statsMeta">账户流量行情</div></div><button class="btn ghost" onclick="closeStats()">关闭</button></div><div class="stats-tabs" id="statsTabs"><button class="stats-tab active" data-tab="overview" onclick="switchStatsTab(this.dataset.tab)">总览</button><button class="stats-tab" data-tab="daily" onclick="switchStatsTab(this.dataset.tab)">日统计</button><button class="stats-tab" data-tab="hourly" onclick="switchStatsTab(this.dataset.tab)">小时统计</button><button class="stats-tab" data-tab="logs" onclick="switchStatsTab(this.dataset.tab)">采集日志</button><button class="stats-tab" data-tab="subs" onclick="switchStatsTab(this.dataset.tab)">订阅记录</button></div><div class="stats-panel" id="statsPanel"></div><div class="traffic-focus" id="trafficFocus">选择图表项目查看详情</div></div></div><div class="modal" id="modal"><div class="sheet"><h3 id="modalTitle">添加</h3><div id="modalFields"></div><div class="actions"><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" id="modalSave">保存</button></div></div></div>
+<script>
+window.alert=function(){}; // 禁用所有浏览器原生 alert 弹窗
+// GL S1.4.6 native alert suppression
+
+var airports=[],seats=[],notes=[],streamAccounts=[],airportStats={},collectionStates={},monitorEnabled=true,airportMoreAnchor=null,activeCollectionTask=null;function el(x){return document.getElementById(x)}function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+try{airports=JSON.parse(localStorage.getItem('gl_airports')||'[]');seats=JSON.parse(localStorage.getItem('gl_seats')||'[]');notes=JSON.parse(localStorage.getItem('gl_notes')||'[]');if(window.GLNative){var nativeA=JSON.parse(GLNative.loadAirports()||'[]');if(nativeA.length)airports=nativeA;airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');monitorEnabled=true;streamAccounts=JSON.parse(GLNative.loadStreamingAccounts()||'[]')}}catch(e){}
+function persist(){if(!window.GLNative)localStorage.setItem('gl_airports',JSON.stringify(airports));else localStorage.removeItem('gl_airports');localStorage.setItem('gl_seats',JSON.stringify(seats));localStorage.setItem('gl_notes',JSON.stringify(notes));if(window.GLNative)GLNative.saveAirports(JSON.stringify(airports));summary()}
+function summary(){[['sumAir',airports.length],['sumSeat',seats.length],['sumNote',notes.length],['sumAccount',streamAccounts.length]].forEach(function(x){var n=el(x[0]);if(n)n.textContent=x[1]})}
+function go(p){document.querySelectorAll('.page').forEach(function(x){x.classList.toggle('active',x.id===p)});document.querySelectorAll('.nav button').forEach(function(x){x.classList.toggle('active',x.dataset.page===p)});if(p==='airport')renderAirports();if(p==='settings')applyTheme();if(p==='settings')applyTheme();if(p==='accounts'){renderStreamAccounts();renderSeats()}if(p==='messages')refreshMessages();if(p==='notes')renderNotes();window.scrollTo(0,0)}
+function switchAccountChannel(which){var n=which==='netflix';el('accountChannel').style.display=n?'none':'block';el('netflixChannel').style.display=n?'block':'none';el('channelAccounts').classList.toggle('active',!n);el('channelNetflix').classList.toggle('active',n);if(n)renderSeats();else renderStreamAccounts()}
+function positionPanelNearAnchor(panel,anchor){if(!panel||!anchor)return;var sheet=panel.querySelector('.sheet');if(!sheet)return;var r=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight;var w=Math.min(sheet.getBoundingClientRect().width||390,vw-24),h=sheet.getBoundingClientRect().height;var left=Math.max(12,Math.min(vw-w-12,r.right-w));var below=vh-r.bottom-10,top=below>=Math.min(h,220)?r.bottom+8:Math.max(12,r.top-h-8);top=Math.max(12,Math.min(top,vh-Math.min(h,vh-24)-12));sheet.style.left=Math.round(left)+'px';sheet.style.top=Math.round(top)+'px'}function modal(title,fields,save){el('modalTitle').textContent=title;el('modalSave').textContent='保存';el('modalFields').innerHTML=fields;var m=el('modal');m.classList.remove('anchor-pop');var sh=m.querySelector('.sheet');if(sh){sh.style.left='';sh.style.top=''}m.classList.add('show');el('modalSave').onclick=function(){var result=save();if(result!==false)closeModal()}}function closeModal(){el('modal').classList.remove('show','anchor-pop');var sh=el('modal').querySelector('.sheet');if(sh){sh.style.left='';sh.style.top=''}airportMoreAnchor=null}
+function openAirport(a){recordGlEvent('operation',a?'编辑机场账号':'新增机场账号',a&&a.name||'');a=a||null;var f='<div class="field"><label>账号名称</label><input id="fName" value="'+esc(a&&a.name)+'" placeholder="例如：主机场"></div><div class="field"><label>备注（显示在机场名称旁）</label><input id="fRemark" value="'+esc(a&&(a.remark||a.memo||a.note))+'" placeholder="例如：主力线路"></div><div class="field"><label>机场登录网址（HTTPS）</label><input id="fLoginUrl" value="'+esc(a&&a.loginUrl)+'" placeholder="https://example.com/login"></div><div class="field"><label>机场登录账号</label><input id="fLoginUser" autocomplete="off" value="'+esc(a&&a.loginUser)+'"></div><div class="field"><label>机场登录密码</label><input id="fLoginPass" type="password" autocomplete="new-password" value="'+esc(a&&a.loginPassword)+'"></div><div class="field"><label>是否参与全部采集</label><select id="fEnabled"><option value="true" '+(!a||a.enabled!==false?'selected':'')+'>开启</option><option value="false" '+(a&&a.enabled===false?'selected':'')+'>暂停全部采集</option></select></div><div class="hint">机场登录账号密码使用 Android Keystore 加密保存在本机。人工验证由你在机场网页中完成；GL 不会绕过验证码。</div>';modal(a?'编辑机场账号':'添加机场账号',f,function(){var o={id:a?a.id:uid(),name:el('fName').value.trim()||'机场账号',remark:el('fRemark').value.trim(),loginUrl:el('fLoginUrl').value.trim(),loginUser:el('fLoginUser').value.trim(),loginPassword:el('fLoginPass').value,enabled:el('fEnabled').value==='true'};if(a)airports=airports.map(function(x){return x.id===a.id?o:x});else airports.push(o);persist();renderAirports()})}
+var subTemplate={version:2,enabled:false,activeId:'tpl1',templates:[
+{id:'tpl1',name:'默认说明',body:'注意事项：\n1. 请在订阅链接有效期内完成订阅。\n2. 如订阅失败，请重新获取链接。',urlPosition:'top',selectedIds:[]},
+{id:'tpl2',name:'简洁说明',body:'',urlPosition:'top',selectedIds:[]},
+{id:'tpl3',name:'自定义说明',body:'',urlPosition:'top',selectedIds:[]}
+]};
+function normalizeSubscriptionTemplates(raw){
+ if(raw&&raw.version===2&&Array.isArray(raw.templates)&&raw.templates.length){
+  var rows=raw.templates.slice(0,5).map(function(t,i){return {id:String(t.id||('tpl'+(i+1))),name:String(t.name||('模板'+(i+1))),body:String(t.body||''),urlPosition:t.urlPosition==='bottom'?'bottom':'top',selectedIds:Array.isArray(t.selectedIds)?t.selectedIds.map(String):[]};});
+  while(rows.length<3)rows.push({id:'tpl'+(rows.length+1),name:'模板'+(rows.length+1),body:'',urlPosition:'top',selectedIds:[]});
+  return {version:2,enabled:raw.enabled===true,activeId:rows.some(function(t){return t.id===raw.activeId})?raw.activeId:rows[0].id,templates:rows};
+ }
+ if(raw&&typeof raw==='object'&&typeof raw.body==='string'){
+  return {version:2,enabled:!!raw.body.trim(),activeId:'tpl1',templates:[
+   {id:'tpl1',name:'旧版内容（已保留）',body:raw.body,urlPosition:raw.urlPosition==='bottom'?'bottom':'top',selectedIds:Array.isArray(raw.selectedIds)?raw.selectedIds:[]},
+   {id:'tpl2',name:'简洁说明',body:'',urlPosition:'top',selectedIds:[]},
+   {id:'tpl3',name:'自定义说明',body:'',urlPosition:'top',selectedIds:[]}
+  ]};
+ }
+ return subTemplate;
+}
+try{
+ var nativeSaved=window.GLNative&&GLNative.loadSubscribeTemplate?GLNative.loadSubscribeTemplate():'';
+ var localSaved=localStorage.getItem('gl_sub_template')||'';
+ var savedTemplate=nativeSaved||localSaved;
+ if(savedTemplate){
+  var parsed=JSON.parse(savedTemplate);
+  subTemplate=normalizeSubscriptionTemplates(parsed);
+  if(!(parsed&&parsed.version===2)){
+   localStorage.setItem('gl_sub_template',JSON.stringify(subTemplate));
+   if(window.GLNative&&GLNative.saveSubscribeTemplate)GLNative.saveSubscribeTemplate(JSON.stringify(subTemplate));
+  }
+ }else if(localSaved){
+  subTemplate=normalizeSubscriptionTemplates(JSON.parse(localSaved));
+ }
+}catch(e){
+ try{var legacyLocal=JSON.parse(localStorage.getItem('gl_sub_template')||'null');if(legacyLocal)subTemplate=normalizeSubscriptionTemplates(legacyLocal);}catch(ignore){}
+}
+function activeSubTemplate(){return subTemplate.templates.find(function(t){return t.id===subTemplate.activeId})||subTemplate.templates[0];}
+function persistSubscriptionTemplates(){
+ subTemplate.version=2;
+ var json=JSON.stringify(subTemplate);
+ if(window.GLNative&&GLNative.saveSubscribeTemplate&&GLNative.saveSubscribeTemplate(json)===false)throw new Error('Android 本地保存失败');
+ localStorage.setItem('gl_sub_template',json);
+}
+function subscriptionTemplateEditorFields(id){
+ var t=subTemplate.templates.find(function(x){return x.id===id})||subTemplate.templates[0];
+ var selected=Array.isArray(t.selectedIds)?t.selectedIds:[],all=selected.length===0;
+ var checks=airports.map(function(x){return '<label class="sub-target-item"><input type="checkbox" class="sub-target" value="'+esc(x.id)+'" '+(all||selected.indexOf(x.id)>=0?'checked':'')+'><span>'+esc(x.name)+'</span></label>'}).join('');
+ return '<div class="field"><label>模板名称</label><input id="subTemplateName" maxlength="24" value="'+esc(t.name)+'"></div><div class="field"><label>订阅说明内容</label><textarea id="subTemplateBody" class="note" style="min-height:170px">'+esc(t.body)+'</textarea></div><div class="field"><label>订阅链接位置</label><select id="subUrlPosition"><option value="top" '+(t.urlPosition!=='bottom'?'selected':'')+'>说明后面</option><option value="bottom" '+(t.urlPosition==='bottom'?'selected':'')+'>说明前面</option></select></div><div class="field"><label>适用机场</label><div class="sub-target-list">'+checks+'</div></div>';
+}
+function editSubscriptionTemplate(id){
+ if(!airports.some(function(x){return x.id===id}))return;
+ var current=activeSubTemplate(),options=subTemplate.templates.map(function(t){return '<option value="'+esc(t.id)+'" '+(t.id===current.id?'selected':'')+'>'+esc(t.name)+'</option>'}).join('');
+ var f='<div class="setting-row" style="padding:5px 0 12px"><b>启用订阅说明</b><input id="subTemplateEnabled" type="checkbox" '+(subTemplate.enabled?'checked':'')+' style="width:22px;height:22px;accent-color:var(--accent)"></div><div class="field"><label>选择模板（共 '+subTemplate.templates.length+' 个）</label><select id="subTemplatePicker" onchange="switchSubscriptionTemplateEditor(this.value)">'+options+'</select></div><div id="subTemplateEditorFields">'+subscriptionTemplateEditorFields(current.id)+'</div>';
+ modal('订阅说明模板',f,function(){
+  var t=activeSubTemplate();t.name=(el('subTemplateName').value.trim()||'自定义模板').slice(0,24);t.body=el('subTemplateBody').value;t.urlPosition=el('subUrlPosition').value;
+  var ids=Array.from(document.querySelectorAll('.sub-target:checked')).map(function(x){return x.value});t.selectedIds=ids.length===airports.length?[]:ids;
+  subTemplate.enabled=el('subTemplateEnabled').checked;subTemplate.activeId=el('subTemplatePicker').value;
+  try{persistSubscriptionTemplates();alert('模板已保存。关闭开关不会删除任何模板内容。')}catch(e){alert('保存失败：'+e.message);return false}
+ });
+}
+function switchSubscriptionTemplateEditor(id){
+ var previous=activeSubTemplate();
+ if(el('subTemplateName')&&el('subTemplateBody')){
+  previous.name=el('subTemplateName').value;previous.body=el('subTemplateBody').value;previous.urlPosition=el('subUrlPosition').value;
+  var ids=Array.from(document.querySelectorAll('.sub-target:checked')).map(function(x){return x.value});previous.selectedIds=ids.length===airports.length?[]:ids;
+ }
+ subTemplate.activeId=id;var host=el('subTemplateEditorFields');if(host)host.innerHTML=subscriptionTemplateEditorFields(id);
+}
+function loginAirport(i){glOperationAdd(glAccountName(i),'已请求打开机场登录页面。','done',Date.now());var a=airports.find(function(x){return x.id===i});if(!a)return;if(!a.loginUrl){alert('请先编辑机场账号，填写登录网址和账号密码');return}if(window.GLNative&&GLNative.openAirportLogin)GLNative.openAirportLogin(a.id);else alert('请在 GL Android 应用中使用机场登录功能')}
+function renderMonitorSwitch(){syncFloatOrb()}
+function runAirportCheck(){startAirportCollection(null)}
+function startAirportCollection(accountId){
+ if(!window.GLNative){alert('请在 GL Android 应用中使用后台采集');return}
+ var targets=accountId?[String(accountId)]:airports.filter(function(a){return a.enabled!==false}).map(function(a){return String(a.id)});
+ if(!targets.length){el('monitorHint').textContent='没有可采集的启用账号';return}
+ if(accountId){var selected=airports.find(function(a){return String(a.id)===String(accountId)});if(!selected)return;if(selected.enabled===false){alert('该机场账号已暂停监控，请先在编辑机场中启用');return}}
+ var taskId=accountId?GLNative.runAirportCheckForAccount(String(accountId)):GLNative.runAirportCheck();
+ if(!taskId){alert('采集任务未能提交，请检查账号资料和网络');return}
+ activeCollectionTask={id:String(taskId),targets:targets,started:Date.now()};glCollectionSeen={};
+ targets.forEach(function(id){collectionStates[id]={taskId:String(taskId),stage:'queued',progress:3,error:''}});
+ el('monitorHint').textContent=accountId?'正在采集该机场账号…':'正在采集全部启用机场账号…';
+ renderAirports();pollAirportCollection();
+}
+function pollAirportCollection(){
+ var task=activeCollectionTask;if(!task)return;
+ try{
+  collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
+  glCollectionProgress(task);
+  var ready=task.targets.filter(function(id){var x=collectionStates[id]||{};return x.taskId===task.id&&x.stage==='collected'});
+  if(ready.length){
+   airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');
+   ready.forEach(function(id){if(GLNative.markAirportStatsRefreshed(id,task.id))setTimeout(function(){GLNative.finishAirportStatsRefresh(id,task.id);collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||"{}");renderAirports()},3000)});
+   collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
+  }
+  renderAirports();
+  var rows=task.targets.map(function(id){return collectionStates[id]||{}});
+  var matched=rows.filter(function(x){return x.taskId===task.id});
+  var terminal=matched.length===task.targets.length&&matched.every(function(x){return x.stage==='complete'||x.stage==='failed'});
+  if(terminal){
+   var failures=matched.filter(function(x){return x.stage==='failed'}).length;
+   el('monitorHint').textContent=failures?'采集完成，但有 '+failures+' 个账号失败；失败账号未标记成功。':'采集与统计刷新全部完成。';
+   activeCollectionTask=null;glOperationRows.length&&glOperationRender();if(!glOperationHasActive()&&glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=setTimeout(function(){var p=el('glOperationPanel');if(p){p.classList.remove('expanded');p.hidden=true}},5000)}return;
+  }
+  if(Date.now()-task.started>600000&&!task.slowNotice){task.slowNotice=true;el('monitorHint').textContent='采集时间较长，后台仍在执行或等待；GL 会继续跟踪各账号状态。'}
+ }catch(e){el('monitorHint').textContent='正在等待后台采集结果…'}
+ setTimeout(pollAirportCollection,task.slowNotice?2000:650);
+}
+function refreshAirportStats(){if(window.GLNative){try{airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}')}catch(e){airportStats={};collectionStates={}}}renderAirports()}
+function fmtTime(v){return v?new Date(v).toLocaleString():'尚未采集'}
+function renderAirports(){
+ document.querySelectorAll('body > .airport-more-menu').forEach(function(m){m.remove()});
+ el('airportList').innerHTML=airports.length?airports.map(function(a){
+  var s=airportStats[a.id]||{};
+  var total=Math.max(0,Number(s.totalGb!=null?s.totalGb:a.total||1000));
+  var remaining=Math.max(0,Number(s.remainingGb!=null?s.remainingGb:Math.max(0,total-Number(s.lastUsedGb||0))));
+  var used=Math.max(0,total-remaining);
+  var yesterday=Math.min(used,Math.max(0,Number(s.yesterdayGb||0)));
+  var sampledToday=Math.max(0,Number(s.todayGb||0));
+  var history=Math.max(0,Number(s.historyGb!=null?s.historyGb:used-yesterday-sampledToday));
+  history=Math.min(history,Math.max(0,used-yesterday));
+  var today=Math.max(0,used-history-yesterday);
+  var pct=total>0?Math.min(100,Math.round(used/total*100)):0;
+  var state={};try{if(window.GLNative)state=JSON.parse(GLNative.loadAirportSubscribeState(a.id)||'{}')}catch(e){}
+  var remain=Math.max(0,Number(state.validUntil||0)-Date.now());
+  var subLabel=remain>0?(state.serverMarkedUsed?'已使用 ':'OK ')+formatCountdown(remain):(state.status==='error'?'重试':'JS订阅');
+  var updated=s.lastCheck?fmtTime(s.lastCheck):'尚未采集';
+  var expires=esc(s.expiresText||a.expiresText||'—');
+  var collect=collectionStates[a.id]||{},collectPct=Math.max(0,Math.min(100,Number(collect.progress||0))),collectStage=String(collect.stage||''),collectClass=collectStage==='complete'?' complete':collectStage==='failed'?' failed':'';
+  var remark=String(a.remark||a.memo||a.note||'').trim();
+  return '<div class="card airport-card"><div class="airport-head"><div class="airport-account"><span class="name">'+esc(a.name)+'</span>'+(remark?'<span class="airport-remark">【'+esc(remark)+'】</span>':'')+'</div><span class="airport-updated">更新：'+esc(updated)+'</span></div>'+
+  '<div class="airport-progress" role="progressbar" aria-label="已用流量 '+pct+'%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><div class="airport-progress-used" style="width:'+pct+'%"></div></div>'+
+  '<div class="airport-traffic-row"><div class="traffic-cell traffic-used"><span>已用</span><b>'+used.toFixed(0)+'GB</b></div><i></i><div class="traffic-cell traffic-yesterday"><span>昨日</span><b>'+yesterday.toFixed(0)+'GB</b></div><i></i><div class="traffic-cell traffic-today"><span>今日</span><b>'+today.toFixed(0)+'GB</b></div><i></i><div class="traffic-cell traffic-remaining"><span>剩余</span><b>'+remaining.toFixed(0)+'GB</b></div></div>'+
+  '<div class="airport-collect-track'+collectClass+'" aria-label="采集与刷新进度"><i style="width:'+collectPct+'%"></i></div><div class="airport-quota-meta"><span>到期 '+expires+'</span><b>'+used.toFixed(0)+' / '+total.toFixed(0)+'GB</b><strong>已用 '+pct+'%</strong></div>'+
+  '<div class="airport-actions airport-actions-four"><button class="btn airport-pill" onclick="loginAirport(\''+esc(a.id)+'\')">登录</button><button class="btn airport-pill" aria-expanded="false" aria-controls="airport_more_'+esc(a.id)+'" onclick="toggleAirportMore(\''+esc(a.id)+'\',this)">更多</button><button class="btn airport-pill" id="sub2_'+esc(a.id)+'" onclick="copyAirportSubscription2(\''+esc(a.id)+'\')">DJ订阅</button><button class="btn airport-pill" id="sub_'+esc(a.id)+'" onclick="copyAirportSubscription(\''+esc(a.id)+'\')">'+(subLabel==='JS订阅'?'JS订阅':subLabel)+'</button></div>'+
+  '<div class="airport-more-menu" id="airport_more_'+esc(a.id)+'" hidden><button type="button" data-action="expense" onclick="event.stopPropagation();runAirportMore(this.closest(\'.airport-more-menu\').id.substring(13),this.dataset.action)">金额</button><button type="button" data-action="detect" onclick="event.stopPropagation();runAirportMore(this.closest(\'.airport-more-menu\').id.substring(13),this.dataset.action)">采集</button><button type="button" data-action="login" onclick="event.stopPropagation();runAirportMore(this.closest(\'.airport-more-menu\').id.substring(13),this.dataset.action)">登录</button><button type="button" data-action="stats" onclick="event.stopPropagation();runAirportMore(this.closest(\'.airport-more-menu\').id.substring(13),this.dataset.action)">统计</button><button type="button" data-action="edit" onclick="event.stopPropagation();runAirportMore(this.closest(\'.airport-more-menu\').id.substring(13),this.dataset.action)">编辑机场</button><button type="button" data-action="template" onclick="event.stopPropagation();runAirportMore(this.closest(\'.airport-more-menu\').id.substring(13),this.dataset.action)">订阅说明编辑</button><button type="button" data-action="delete" class="danger" onclick="event.stopPropagation();runAirportMore(this.closest(\'.airport-more-menu\').id.substring(13),this.dataset.action)">删除机场</button></div></div>';
+ }).join(''):'<div class="empty">还没有机场账号。点击右上角 ✦ 添加。</div>';
+}function formatCountdown(ms){var sec=Math.ceil(ms/1000),m=Math.floor(sec/60),ss=sec%60;return String(m)+'.'+String(ss).padStart(2,'0')}
+function refreshAirports(){if(window.GLNative){try{airportStats=JSON.parse(GLNative.loadAirportStats()||'{}')}catch(e){}}renderAirports()}
+function copyAirportSubscription(i){glOperationBegin(i,'正在获取并确认订阅凭证……');if(!window.GLNative||!GLNative.copyAirportSubscription){alert('请在 GL Android 应用中使用复制订阅功能');return}var b=el('sub_'+i);if(b){b.disabled=true;b.textContent='正在启用…'}GLNative.copyAirportSubscription(i);setTimeout(function(){var current=el('sub_'+i);if(current&&current.disabled){current.disabled=false;refreshAirports()}},45000)}
+window.onSubscriptionResult=function(i,success){glOperationFinish(i,success?'订阅内容已复制到剪贴板。':'订阅链接获取或复制失败，请重试。',!!success);var b=el('sub_'+i);if(b)b.disabled=false;refreshAirports();if(!success&&b)b.textContent='重试 JS'};
+function copyAirportSubscription2(i){glOperationBegin(i,'正在打开机场网页并获取订阅链接……');if(!window.GLNative||!GLNative.copyAirportSubscription2){alert('订阅2网页操作不可用');return}var b=el('sub2_'+i);if(b){b.disabled=true;b.textContent='正在网页复制…'}GLNative.copyAirportSubscription2(i)}
+window.onSubscription2Result=function(i,success,message,url){glOperationFinish(i,success?'订阅内容已复制到剪贴板。':'订阅操作未完成：'+(message||'请检查登录状态后重试。'),!!success);var b=el('sub2_'+i),ok=false,detail=message||'';if(success&&url){try{var cfg=subTemplate||{},selected=Array.isArray(cfg.selectedIds)?cfg.selectedIds:[],apply=selected.length===0||selected.indexOf(i)>=0,body=apply?String(cfg.body||''):'';var text;if(!apply||!body.trim())text=url;else if(cfg.urlPosition==='bottom')text=body+'\n\n订阅链接：\n'+url;else text='订阅链接：\n'+url+'\n\n'+body;if(!window.GLNative||!GLNative.copyText)throw new Error('Android 剪贴板接口不可用');ok=!!GLNative.copyText(text);if(!ok)throw new Error('系统剪贴板写入失败');detail='Notes网页流程已确认订阅凭证，订阅内容已写入系统剪贴板'}catch(e){detail=(e&&e.message)||'复制失败'}}else detail=detail||'网页流程未能确认订阅链接';try{if(window.GLNative&&GLNative.completeAirportSubscription2)GLNative.completeAirportSubscription2(i,ok,detail)}catch(e){}if(b){b.disabled=false;b.textContent=ok?'已复制':'重试 DJ';if(ok)setTimeout(function(){if(b&&!b.disabled)b.textContent='DJ订阅'},3500)}if(!ok)alert('订阅2：'+detail);refreshAirports()};
+window.onSubscriptionReady=function(i,url){var cfg=activeSubTemplate()||{},selected=Array.isArray(cfg.selectedIds)?cfg.selectedIds:[],apply=subTemplate.enabled&&(selected.length===0||selected.indexOf(i)>=0),body=apply?String(cfg.body||''):'';var text;if(!apply||!body.trim())text=url;else if(cfg.urlPosition==='bottom')text=body+'\n\n订阅链接：\n'+url;else text='订阅链接：\n'+url+'\n\n'+body;var ok=false;var detail='';try{if(!window.GLNative||!GLNative.copyText)throw new Error('原生剪贴板接口不可用');ok=!!GLNative.copyText(text);if(!ok)throw new Error('Android 剪贴板写入失败');detail='订阅内容已写入系统剪贴板'}catch(e){detail=(e&&e.message)||'复制失败'}try{if(window.GLNative&&GLNative.completeAirportSubscription)GLNative.completeAirportSubscription(i,ok,detail)}catch(e){}window.onSubscriptionResult(i,ok);if(!ok)alert('凭证已由服务器确认启用，但订阅内容复制失败：'+detail+'。请重试复制。')};
+function tickSubscriptionCountdowns(){if(!window.GLNative)return;airports.forEach(function(a){var b=el('sub_'+a.id);if(!b||b.disabled)return;try{var st=JSON.parse(GLNative.loadAirportSubscribeState(a.id)||'{}'),left=Math.max(0,Number(st.validUntil||0)-Date.now());if(left>0)b.textContent=(st.serverMarkedUsed?'已使用 ':'OK ')+formatCountdown(left);else if(st.status!=='error')b.textContent='JS订阅'}catch(e){}})}
+function trafficNumber(v){return Number(v||0).toFixed(2)+' GB'}
+var currentStatsId='',currentStatsTab='overview';
+function showTrafficDetail(id,key){
+ var a=airports.find(function(x){return x.id===id}),s=airportStats[id]||{};
+ var total=Math.max(0,Number(s.totalGb||0)),remaining=Math.max(0,Number(s.remainingGb||0));
+ var used=Math.max(0,total-remaining);
+ var yesterday=Math.min(used,Math.max(0,Number(s.yesterdayGb||0)));
+ var today=Math.min(Math.max(0,used-yesterday),Math.max(0,Number(s.todayGb||used-yesterday-Number(s.historyGb||0))));
+ var history=Math.max(0,used-yesterday-today);
+ var yColor=yesterday>=200?'#e34c4c':yesterday>=120?'#e99a35':'#19a77b';
+ var tColor=today>=200?'#8656d9':today>=120?'#e7bf24':'#b4ce32';
+ var values={hist:history,yest:yesterday,today:today,remaining:remaining};
+ var colors={hist:'#176b45',yest:yColor,today:tColor,remaining:'#edf1f0'};
+ var labels={hist:'历史累计',yest:'昨日流量',today:'今日流量',remaining:'剩余流量'};
+ var order=['hist','yest','today','remaining'];
+ var rows=order.map(function(k){var v=values[k];return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf1f5"><i style="display:block;width:13px;height:13px;flex:0 0 13px;border-radius:4px;background:'+colors[k]+';border:1px solid #0000000d"></i><span style="flex:1;font-size:12px">'+labels[k]+'</span><b style="font-size:12px;color:#263d5b">'+v.toFixed(2)+' GB</b></div>'}).join('');
+ var selected=order.indexOf(key)>=0?key:'hist';
+ var html='<div style="background:#f6f8fb;border-radius:12px;padding:10px;margin-bottom:10px;font-size:12px"><b>'+labels[selected]+'</b>　'+values[selected].toFixed(2)+' GB</div>'+rows+
+ '<div class="rule" style="margin-top:12px"><b>流量计算与颜色说明</b><br>历史：深绿色；昨日：低于120GB翠绿色、120–199.99GB橙色、200GB及以上红色；今日：低于120GB黄绿色、120–199.99GB黄色、200GB及以上紫色；剩余：浅灰绿色。<br><br>今日 = 套餐已用 − 历史 − 昨日；历史 = 套餐已用 − 昨日 − 今日；剩余 = 套餐总量 − 套餐已用。每日数据优先使用机场每日流量接口，采样数据仅作接口缺失时的回退。</div>';
+ modal((a?a.name:'机场账号')+' · 流量分段',html,function(){});
+}
+function switchStatsTab(tab){currentStatsTab=tab;document.querySelectorAll('.stats-tab').forEach(function(x){x.classList.toggle('active',x.dataset.tab===tab)});renderStatsTab()}
+function makeMarketChart(items,mode){
+ if(!items.length)return '<div class="empty">暂无足够的真实流量数据，采集后将自动生成图表。</div>';
+ var max=1;items.forEach(function(d){max=Math.max(max,Number(mode==='daily'?d.downloadBytes/1073741824:d.downloadGb)||0,Number(mode==='daily'?d.uploadBytes/1073741824:d.uploadGb)||0)});
+ var w=640,h=240,left=46,right=10,top=16,bottom=34,ph=h-top-bottom,pw=w-left-right,step=pw/items.length,bw=Math.min(14,step*.28),svg='<svg class="market-chart" viewBox="0 0 '+w+' '+h+'">';
+ for(var g=0;g<=4;g++){var yy=top+ph*g/4,v=max*(1-g/4);svg+='<line x1="'+left+'" y1="'+yy+'" x2="'+(w-right)+'" y2="'+yy+'" stroke="#e2e8f0"/><text x="'+(left-7)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#8492a6">'+v.toFixed(v<10?1:0)+'</text>'}
+ items.forEach(function(d,i){var down=Number(mode==='daily'?d.downloadBytes/1073741824:d.downloadGb)||0,up=Number(mode==='daily'?d.uploadBytes/1073741824:d.uploadGb)||0,x=left+step*i+step/2,dh=down/max*ph,uh=up/max*ph;svg+='<rect data-index="'+i+'" data-mode="'+mode+'" x="'+(x-bw-1)+'" y="'+(top+ph-dh)+'" width="'+bw+'" height="'+Math.max(1,dh)+'" rx="3" fill="#21865f"/><rect data-index="'+i+'" data-mode="'+mode+'"  x="'+(x+1)+'" y="'+(top+ph-uh)+'" width="'+bw+'" height="'+Math.max(1,uh)+'" rx="3" fill="#72a9d7"/><text x="'+x+'" y="'+(h-11)+'" text-anchor="middle" font-size="9" fill="#718096">'+esc((mode==='daily'?d.date:(d.hour||'').slice(-5)))+'</text>'});
+ svg+='</svg><div class="chart-legend"><span><i style="background:#21865f"></i>下载（GB）</span><span><i style="background:#72a9d7"></i>上传（GB）</span></div>';
+ return svg;
+}
+function selectChartPoint(i,mode){var s=airportStats[currentStatsId]||{},arr=mode==='daily'?(s.dailyTraffic||[]):(s.hourTraffic||[]),d=arr[Number(i)];if(!d)return;var down=mode==='daily'?Number(d.downloadBytes||0)/1073741824:Number(d.downloadGb||0),up=mode==='daily'?Number(d.uploadBytes||0)/1073741824:Number(d.uploadGb||0),label=mode==='daily'?d.date:d.hour;el('trafficFocus').innerHTML='<b>'+esc(label||'')+'</b><div>下载 '+trafficNumber(down)+'　上传 '+trafficNumber(up)+'　合计 '+trafficNumber(down+up)+'</div>'+(mode==='daily'?['1','2','3'].map(function(n){var u=Number(d['rate'+n+'UploadBytes']||0)/1073741824,v=Number(d['rate'+n+'DownloadBytes']||0)/1073741824;return '<div style="margin-top:7px;padding:8px 10px;border-radius:9px;background:#eaf2fb;color:#315b91"><b>'+n+'倍速</b>　上传 '+trafficNumber(u)+'　下载 '+trafficNumber(v)+'　合计 '+trafficNumber(u+v)+'</div>'}).join(''):'');if(mode==='daily'){document.querySelectorAll('[data-daily-date]').forEach(function(row){var active=row.dataset.dailyDate===label;row.style.background=active?'#eaf3ff':'';row.style.borderRadius=active?'10px':'';row.style.paddingLeft=active?'10px':'0';row.style.borderLeft=active?'4px solid #72a9d7':'0';row.style.color=active?'#2477b8':'';})}}
+function showStats(id){
+ var a=airports.find(function(x){return x.id===id});if(!a)return;currentStatsId=id;currentStatsTab='overview';
+ el('statsTitle').textContent=a.name+' · 流量统计';el('statsMeta').textContent='账户流量行情 · 数据来自机场接口及本机采集记录';
+ el('trafficFocus').textContent='点击柱状图可查看对应日期或小时的下载、上传与合计流量。';
+ var sm=el('statsModal');sm.classList.remove('anchor-pop');var sheet=sm.querySelector('.sheet');if(sheet){sheet.style.left='';sheet.style.top=''}sm.classList.add('show');switchStatsTab('overview');
+}
+function renderStatsTab(){
+ var a=airports.find(function(x){return x.id===currentStatsId}),s=airportStats[currentStatsId]||{};if(!a)return;
+ var daily=(s.dailyTraffic||[]).slice(-30),hours=(s.hourTraffic||[]).slice(-24),panel=el('statsPanel'),html='';
+ if(currentStatsTab==='overview'){
+  html='<div class="stats-subtitle">账户行情总览</div><div class="stats-kpis">'+
+  '<div class="stats-kpi"><span>套餐到期</span><b>'+esc(s.expiresText||'等待采集')+'</b></div><div class="stats-kpi"><span>最近采集</span><b style="font-size:13px">'+esc(fmtTime(s.lastCheck))+'</b></div>'+
+  '<div class="stats-kpi"><span>今日流量</span><b>'+trafficNumber(s.todayGb)+'</b></div><div class="stats-kpi"><span>昨日流量</span><b>'+trafficNumber(s.yesterdayGb)+'</b></div>'+
+  '<div class="stats-kpi"><span>历史流量</span><b>'+trafficNumber(s.historyGb)+'</b></div><div class="stats-kpi"><span>套餐已用</span><b>'+Number(s.lastUsedGb||0).toFixed(2)+' GB</b></div></div>'+
+  '<div class="stats-subtitle" style="margin-top:16px">近 7 日流量走势</div>'+makeMarketChart(daily.slice(-7),'daily');
+ }else if(currentStatsTab==='daily'){
+  html='<div class="stats-subtitle">日线流量 · 最近 30 天</div>'+makeMarketChart(daily,'daily')+'<div class="stats-list">'+daily.slice().reverse().map(function(d){var down=Number(d.downloadBytes||0)/1073741824,up=Number(d.uploadBytes||0)/1073741824;return '<div class="log-row" data-daily-date="'+esc(d.date)+'"><b>'+esc(d.date)+'</b><br>下载 '+trafficNumber(down)+'　上传 '+trafficNumber(up)+'　合计 '+trafficNumber(down+up)+'</div>'}).join('')+'</div>';
+ }else if(currentStatsTab==='hourly'){
+  html='<div class="stats-subtitle">分时流量 · 最近 24 个采样小时</div>'+makeMarketChart(hours,'hourly')+'<div class="stats-list">'+hours.slice().reverse().map(function(d){var down=Number(d.downloadGb||0),up=Number(d.uploadGb||0);return '<div class="log-row"><b>'+esc(d.hour||'')+'</b><br>下载 '+trafficNumber(down)+'　上传 '+trafficNumber(up)+'　合计 '+trafficNumber(down+up)+'</div>'}).join('')+'</div><div class="hint">小时数据从 GL 开始采集后逐步积累，不会伪造此前的小时记录。</div>';
+ }else if(currentStatsTab==='logs'){
+  var r=s.returnCode||{},logs=(s.logs||[]).slice().reverse();
+  html='<div class="stats-subtitle">最近一次接口返回</div><div class="log-row">状态：'+esc(s.status||'尚未采集')+'<br>时间：'+esc(fmtTime(s.lastCheck))+'<br>HTTP：'+esc(r.httpStatus||'—')+' · '+esc(r.method||'—')+' '+esc(r.endpoint||'—')+'<br>类型：'+esc(r.responseType||'—')+' · '+esc(r.contentType||'—')+'<pre>'+esc(r.responsePreview||'暂无返回内容')+'</pre></div><div class="stats-subtitle" style="margin-top:14px">历史采集记录</div>'+logs.slice(0,30).map(function(x){return '<div class="log-row">'+esc(fmtTime(x.time))+' · '+esc(x.status)+'<br>'+esc(x.message)+'</div>'}).join('')+(logs.length?'':'<div class="empty">暂无采集记录</div>');
+ }else{
+  var subLogs=[];try{if(window.GLNative)subLogs=JSON.parse(GLNative.loadAirportSubscribeLogs(currentStatsId)||'[]')}catch(e){}
+  html='<div class="stats-subtitle">订阅凭证激活记录</div>'+subLogs.slice().reverse().slice(0,50).map(function(x){return '<div class="log-row">'+esc(fmtTime(x.time))+' · '+(x.result==='success'?'凭证启用并复制成功':x.result==='activated'?'凭证已启用，等待复制':x.result==='copy_failed'?'凭证已启用但复制失败':'激活失败')+(x.message?'<br>'+esc(x.message):'')+(x.httpStatus?'<br>HTTP：'+esc(x.httpStatus)+' · '+esc(x.endpoint||''):'')+(x.responsePreview?'<pre>'+esc(x.responsePreview)+'</pre>':'')+'</div>'}).join('')+(subLogs.length?'':'<div class="empty">暂无订阅激活记录</div>');
+ }
+ panel.innerHTML=html;panel.onclick=function(ev){var bar=ev.target&&ev.target.closest?ev.target.closest('[data-index][data-mode]'):null;if(bar&&panel.contains(bar))selectChartPoint(bar.dataset.index,bar.dataset.mode)};
+}
+function closeStats(){var m=el('statsModal');m.classList.remove('show','anchor-pop');var sh=m.querySelector('.sheet');if(sh){sh.style.left='';sh.style.top=''}airportMoreAnchor=null}
+
+
+
+var activeMessageCategory='operation',cachedMessages=[];
+function recordGlEvent(type,title,detail){var row={type:type,title:title,detail:detail||'',time:Date.now()};try{if(window.GLNative&&GLNative.logEvent)GLNative.logEvent(type,title,detail);else{var a=JSON.parse(localStorage.getItem('gl_message_logs')||'[]');a.push(row);localStorage.setItem('gl_message_logs',JSON.stringify(a.slice(-500)))}}catch(e){}}
+function readGlMessages(){try{if(window.GLNative&&GLNative.loadMessageLogs)return JSON.parse(GLNative.loadMessageLogs()||'[]')}catch(e){}try{return JSON.parse(localStorage.getItem('gl_message_logs')||'[]')}catch(e){return []}}
+function refreshMessages(){cachedMessages=readGlMessages();[['operation','operationCount'],['system','systemCount'],['scrape','scrapeCount']].forEach(function(x){var e=el(x[1]);if(e)e.textContent=cachedMessages.filter(function(r){return r.type===x[0]}).length+' 条'});if(el('messageDetail').style.display!=='none')showMessageCategory(activeMessageCategory)}
+function showMessageCategory(type){activeMessageCategory=type;var names={operation:'操作日志',system:'系统提示',scrape:'抓取日志'};el('messageDetail').style.display='block';el('messageTitle').textContent=names[type]||'日志';var rows=cachedMessages.filter(function(r){return r.type===type}).slice().reverse();el('messageList').innerHTML=rows.length?rows.map(function(r){return '<div class="message-entry"><b>'+esc(r.title||'日志')+'</b><span class="meta">'+esc(fmtTime(r.time))+'</span><div>'+esc(r.detail||'')+'</div>'+(r.httpStatus?'<div>HTTP：'+esc(r.httpStatus)+'</div>':'')+(r.preview?'<pre>'+esc(r.preview)+'</pre>':'')+'</div>'}).join(''):'<div class="message-empty">暂无'+names[type]+'记录</div>'}
+function hideMessageDetail(){el('messageDetail').style.display='none'}
+function copyMessageLogs(){var rows=cachedMessages.filter(function(r){return r.type===activeMessageCategory}).slice().reverse();var out=rows.map(function(r){return '['+new Date(r.time).toLocaleString()+'] '+r.title+'\n'+(r.detail||'')+(r.httpStatus?'\nHTTP '+r.httpStatus:'')+(r.preview?'\n'+r.preview:'')}).join('\n\n');if(window.GLNative&&GLNative.copyText)GLNative.copyText(out);else if(navigator.clipboard)navigator.clipboard.writeText(out)}
+function toggleFloatMenu(){el('floatMenu').classList.toggle('show')}
+
+function syncFloatOrb(){var b=el('floatOrb');if(b)b.classList.toggle('off',!monitorEnabled);var t=el('floatMonitorText');if(t)t.textContent=monitorEnabled?'开启':'关闭'}
+function toggleAirportMore(i,button){var menu=el('airport_more_'+i);if(!menu)return;if(menu.parentElement!==document.body)document.body.appendChild(menu);var opening=menu.hidden;document.querySelectorAll('.airport-more-menu').forEach(function(x){x.hidden=true;x.style.left='';x.style.top=''});document.querySelectorAll('.airport-actions button[aria-controls]').forEach(function(x){x.setAttribute('aria-expanded','false')});if(!opening){menu.hidden=true;button.setAttribute('aria-expanded','false');return}menu.hidden=false;button.setAttribute('aria-expanded','true');var r=button.getBoundingClientRect(),vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight,w=menu.getBoundingClientRect().width,h=menu.getBoundingClientRect().height,left=Math.max(12,Math.min(vw-w-12,r.right-w)),below=vh-r.bottom-10,top=below>=Math.min(h,170)?r.bottom+7:Math.max(12,r.top-h-7);top=Math.max(12,Math.min(top,vh-Math.min(h,vh-24)-12));menu.style.left=Math.round(left)+'px';menu.style.top=Math.round(top)+'px'}
+function runAirportMore(i,action){var menu=el('airport_more_'+i);if(menu)menu.hidden=true;var accountId=menu?menu.id.slice('airport_more_'.length):String(i);var a=airports.find(function(x){return String(x.id)===String(accountId)});if(!a){el('monitorHint').textContent='未找到对应机场账号，未提交采集任务';return;}i=String(a.id);airportMoreAnchor=document.querySelector('.airport-actions button[aria-controls="airport_more_'+i+'"]');if(action==='expense')showExpense(i);else if(action==='detect'){airportMoreAnchor=null;testAirport(i)}else if(action==='login'){loginAirport(i);airportMoreAnchor=null}else if(action==='stats')showStats(i);else if(action==='edit')editAirport(i);else if(action==='template')editSubscriptionTemplate(i);else if(action==='delete'){airportMoreAnchor=null;delAirport(i)}}
+function showAirportMore(i){var b=document.querySelector('[aria-controls="airport_more_'+i+'"]');if(b)toggleAirportMore(i,b)}
+function showExpense(i){glOperationAdd(glAccountName(i),'正在打开订单金额明细……','done',Date.now());
+ var a=airports.find(function(x){return x.id===i}),s=airportStats[i]||{};if(!a)return;
+ var orders=Array.isArray(s.orders)?s.orders.slice():[];
+ function dateKey(x){return String(x.date||'').slice(0,10)}
+ function monthStart(key){var p=key.split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]))}
+ function cycleFor(key){var d=monthStart(key),y=d.getUTCFullYear(),m=d.getUTCMonth(),day=d.getUTCDate();if(day<17){m--;if(m<0){m=11;y--}}var start=new Date(Date.UTC(y,m,17)),end=new Date(Date.UTC(y,m+1,19));return {start:start.toISOString().slice(0,10),end:end.toISOString().slice(0,10)}}
+ orders.sort(function(x,y){return dateKey(y).localeCompare(dateKey(x))});
+ var groups={};orders.forEach(function(o){var key=dateKey(o);if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return;var c=cycleFor(key),k=c.start+'~'+c.end;(groups[k]||(groups[k]={start:c.start,end:c.end,rows:[],total:0})).rows.push(o);groups[k].total+=Number(o.amountYuan||0)});
+ var grand=orders.reduce(function(n,o){return n+Number(o.amountYuan||0)},0);
+ var html=Object.keys(groups).sort().reverse().map(function(k){var g=groups[k];return '<div class="stats-subtitle">'+g.start+' 至 '+g.end+'　合计 '+g.total.toFixed(2)+' 元</div>'+g.rows.map(function(o){return '<div class="log-row" style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(dateKey(o))+'</span><b>'+Number(o.amountYuan||0).toFixed(2)+' 元</b></div>'}).join('')}).join('');
+ if(!orders.length)html='<div class="empty">'+(s.ordersError?'订单接口暂时未能读取：'+esc(s.ordersError):'暂无已支付订单记录；点击刷新统计或等待下一次采集。')+'</div>';
+ html+='<div class="stats-subtitle" style="margin-top:14px">账户累计已支付金额：'+grand.toFixed(2)+' 元</div><div class="hint">订单来自机场 /api/v1/user/order/fetch，仅统计支付成功（status=3）的订单，金额按 total_amount 分转换为元，日期优先使用 paid_at。</div>';
+ modal(a.name+' · 订单金额',html,function(){});
+}
+window.handleAndroidBack=function(){var a=el('statsModal'),b=el('modal');if(a&&a.classList.contains('show')){closeStats();return true}if(b&&b.classList.contains('show')){closeModal();return true}var p=document.querySelector('.page.active');if(p&&p.id!=='airport'){go('airport');return true}return false};
+function installOutsideClose(){document.querySelectorAll('.modal').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m){m.classList.remove('show','anchor-pop');airportMoreAnchor=null;if(el('floatMenu'))el('floatMenu').classList.remove('show')}})});document.addEventListener('click',function(e){var menu=el('floatMenu'),orb=el('floatOrb');if(menu&&menu.classList.contains('show')&&!menu.contains(e.target)&&!(orb&&orb.contains(e.target)))menu.classList.remove('show')})}function closeAirportMoreMenus(){document.querySelectorAll('.airport-more-menu').forEach(function(menu){menu.hidden=true});document.querySelectorAll('.airport-actions button[aria-controls]').forEach(function(button){button.setAttribute('aria-expanded','false')})}document.addEventListener('pointerdown',function(e){var t=e.target;if(t&&t.closest&&t.closest('.airport-more-menu,.airport-actions button[aria-controls]'))return;closeAirportMoreMenus()},true);document.addEventListener('touchstart',function(e){var t=e.target;if(t&&t.closest&&t.closest('.airport-more-menu,.airport-actions button[aria-controls]'))return;closeAirportMoreMenus()},{capture:true,passive:true});document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('.airport-more-menu,.airport-actions button[aria-controls]'))return;closeAirportMoreMenus()});
+function editAirport(i){openAirport(airports.find(function(a){return a.id===i}))}function delAirport(i){if(confirm('删除这个机场账号？')){airports=airports.filter(function(a){return a.id!==i});persist();renderAirports()}}
+function testAirport(i){var id=String(i),a=airports.find(function(x){return String(x.id)===id});if(!a){el('monitorHint').textContent='未找到对应机场账号，采集未启动';return}recordGlEvent('operation','手动触发机场采集',a.name||id);startAirportCollection(id)}
+function openSeat(a){recordGlEvent('operation',a?'编辑奈飞车位':'新增奈飞车位',a&&a.name||'');a=a||null;var f='<div class="field"><label>账号 / 车位名称</label><input id="sName" value="'+esc(a&&a.name)+'"></div><div class="field"><label>最近使用频率</label><select id="sType"><option value="green" '+(a&&a.type==='green'?'selected':'')+'>很久未使用 / 从未使用（绿色）</option><option value="orangeSeat" '+(a&&a.type==='orangeSeat'?'selected':'')+'>每天使用（橙色）</option><option value="blueSeat" '+(a&&a.type==='blueSeat'?'selected':'')+'>隔几天使用（蓝色）</option></select></div><div class="field"><label>最近观看记录</label><input id="sLast" value="'+esc(a&&a.last)+'" placeholder="例如：2026-12-10"></div><div class="field"><label>备注</label><input id="sMemo" value="'+esc(a&&a.memo)+'"></div>';modal(a?'编辑车位':'添加车位',f,function(){var o={id:a?a.id:uid(),name:el('sName').value.trim()||'未命名车位',type:el('sType').value,last:el('sLast').value,memo:el('sMemo').value};if(a)seats=seats.map(function(x){return x.id===a.id?o:x});else seats.push(o);persist();renderSeats()})}
+function renderSeats(){el('seatList').innerHTML=seats.length?seats.map(function(s){return '<div class="card"><div class="seat '+s.type+'"><div class="dot"></div><div class="seatinfo"><div class="name">'+esc(s.name)+'</div><div class="meta">最近观看：'+esc(s.last||'暂无记录')+' · '+esc(s.memo)+'</div></div><span class="pill">'+(s.type==='green'?'长期闲置':s.type==='orangeSeat'?'每日使用':'间隔使用')+'</span></div><div class="tags"><button class="btn ghost" onclick="editSeat(\''+s.id+'\')">编辑</button><button class="btn ghost" onclick="delSeat(\''+s.id+'\')">删除</button></div></div>'}).join(''):'<div class="empty">还没有车位记录，点击添加开始管理。</div>'}
+function editSeat(i){openSeat(seats.find(function(s){return s.id===i}))}function delSeat(i){if(confirm('删除这个车位？')){seats=seats.filter(function(s){return s.id!==i});persist();renderSeats()}}
+
+var serviceUrls={Netflix:'https://www.netflix.com/login',YouTube:'https://accounts.google.com/',HBO:'https://www.max.com/signin','Disney+':'https://www.disneyplus.com/login',Amazon:'https://www.amazon.com/ap/signin'};
+function saveStreamAccounts(){if(window.GLNative)GLNative.saveStreamingAccounts(JSON.stringify(streamAccounts));summary()}
+function openStreamAccount(a){recordGlEvent('operation',a?'编辑流媒体账号':'新增流媒体账号',a&&a.username||'');a=a||null;var f='<div class="field"><label>服务平台</label><select id="aService">'+['Netflix','YouTube','HBO','Disney+','Amazon'].map(function(x){return '<option '+(a&&a.service===x?'selected':'')+'>'+x+'</option>'}).join('')+'</select></div><div class="field"><label>账号名称 / 邮箱 / 手机号</label><input id="aUser" value="'+esc(a&&a.username)+'" autocomplete="off"></div><div class="field"><label>密码</label><input id="aPass" type="password" value="'+esc(a&&a.password)+'" autocomplete="new-password"></div><div class="field"><label>备注 / 套餐 / 车位信息</label><input id="aMemo" value="'+esc(a&&a.memo)+'"></div>';modal(a?'编辑账号':'添加服务账号',f,function(){var o={id:a?a.id:uid(),service:el('aService').value,username:el('aUser').value.trim(),password:el('aPass').value,memo:el('aMemo').value.trim(),updatedAt:new Date().toISOString()};if(a)streamAccounts=streamAccounts.map(function(x){return x.id===a.id?o:x});else streamAccounts.push(o);saveStreamAccounts();renderStreamAccounts()})}
+function renderStreamAccounts(){el('accountList').innerHTML=streamAccounts.length?streamAccounts.map(function(a){return '<div class="card"><div class="cardtop"><div><div class="name">'+esc(a.service)+' · '+esc(a.username)+'</div><div class="meta">'+esc(a.memo||'无备注')+'</div></div><span class="pill">本机加密</span></div><div class="field"><label>密码（默认隐藏）</label><input id="pw_'+a.id+'" type="password" readonly value="'+esc(a.password)+'"></div><div class="tags"><button class="btn ghost" onclick="toggleAccountPassword(\''+a.id+'\')">显示/隐藏</button><button class="btn" onclick="loginStreamAccount(\''+a.id+'\')">登录</button><button class="btn ghost" onclick="editStreamAccount(\''+a.id+'\')">编辑</button><button class="btn ghost" onclick="deleteStreamAccount(\''+a.id+'\')">删除</button></div></div>'}).join(''):'<div class="empty">还没有保存的服务账号，点击右上角添加。</div>'}
+function toggleAccountPassword(i){var p=el('pw_'+i);if(p)p.type=p.type==='password'?'text':'password'}
+function editStreamAccount(i){openStreamAccount(streamAccounts.find(function(x){return x.id===i}))}
+function deleteStreamAccount(i){if(confirm('删除这条账号资料？')){streamAccounts=streamAccounts.filter(function(x){return x.id!==i});saveStreamAccounts();renderStreamAccounts()}}
+function loginStreamAccount(i){var a=streamAccounts.find(function(x){return x.id===i});if(!a)return;recordGlEvent('operation','点击登录流媒体账号',a.service+' · '+a.username);if(window.GLNative)GLNative.openAccountLogin(serviceUrls[a.service]||serviceUrls.Netflix,a.id);else alert('请在 GL Android 应用中使用内置浏览器')}
+
+function scan(){if(window.GLNative)GLNative.scanQr();else alert('请在 GL Android 应用中使用相机扫码。')}window.onQrScanned=function(v){var html='<div class="card"><b>已识别二维码</b><p class="hint" style="word-break:break-all">'+esc(v)+'</p>';if(/^https?:\/\//i.test(v))html+='<button class="btn" onclick="GLNative.openBrowser('+JSON.stringify(v)+')">在浏览器打开</button>';else html+='<div class="hint">这是应用专用或非网页二维码，请在对应服务官方应用中完成授权。</div>';el('scanResult').innerHTML=html+'</div>';go('scanpage')};
+document.addEventListener('pointerdown',function(e){var b=e.target&&e.target.closest?e.target.closest('#floatMenu button,#floatOrb'):null;if(!b)return;b.classList.add('tap-feedback');},{passive:true});
+document.addEventListener('pointerup',function(e){var b=e.target&&e.target.closest?e.target.closest('#floatMenu button,#floatOrb'):null;if(b)setTimeout(function(){b.classList.remove('tap-feedback')},130);},{passive:true});
+document.addEventListener('pointercancel',function(e){var b=e.target&&e.target.closest?e.target.closest('#floatMenu button,#floatOrb'):null;if(b)b.classList.remove('tap-feedback')},{passive:true});
+installOutsideClose();syncFloatOrb();el('platforms').innerHTML=[['Netflix','奈飞'],['YouTube','视频'],['HBO','流媒体'],['Disney+','流媒体'],['Amazon','Prime Video']].map(function(x){return '<button class="platform" onclick="scan()"><b>'+x[0]+'　⌗</b><span>'+x[1]+' · 扫描设备登录码</span></button>'}).join('');
+function saveNote(){var t=el('noteTitle').value.trim(),b=el('noteBody').value.trim();if(!t&&!b)return;notes.unshift({id:uid(),title:t||'无标题',body:b,at:new Date().toLocaleString()});el('noteTitle').value='';el('noteBody').value='';persist();renderNotes()}function renderNotes(){el('noteList').innerHTML=notes.map(function(n){return '<div class="card"><div class="cardtop"><b>'+esc(n.title)+'</b><button class="btn ghost" onclick="delNote(\''+n.id+'\')">删除</button></div><p class="hint">'+esc(n.body)+'</p><div class="meta">'+esc(n.at)+'</div></div>'}).join('')}function delNote(i){notes=notes.filter(function(n){return n.id!==i});persist();renderNotes()}
+
+function applyTheme(){var mode=localStorage.getItem('gl_theme_mode')||'system',accent=localStorage.getItem('gl_theme_accent')||'#6077d8',dark=mode==='dark'||(mode==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.body.classList.toggle('dark',!!dark);document.documentElement.style.setProperty('--accent',accent);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=dark?'#121316':'#f4f5f8';document.querySelectorAll('.theme-chip').forEach(function(b){b.classList.toggle('active',b.dataset.mode===mode)});var c=el('customAccent');if(c)c.value=accent}
+function setThemeMode(mode){localStorage.setItem('gl_theme_mode',mode);applyTheme()}
+function setAccent(color){if(!/^#[0-9a-fA-F]{6}$/.test(color))return;localStorage.setItem('gl_theme_accent',color);applyTheme()}
+if(window.matchMedia){var themeMedia=window.matchMedia('(prefers-color-scheme: dark)');if(themeMedia.addEventListener)themeMedia.addEventListener('change',function(){if((localStorage.getItem('gl_theme_mode')||'system')==='system')applyTheme()})}
+function collectBackupData(){var nativeData={};try{if(window.GLNative&&GLNative.exportBackupData)nativeData=JSON.parse(GLNative.exportBackupData()||'{}')}catch(e){}return {format:'GL_BACKUP',schemaVersion:2,appVersion:'S1.4.4',exportedAt:new Date().toISOString(),data:{airports:airports,seats:seats,notes:notes,streamAccounts:streamAccounts,airportStats:airportStats||{},messageLogs:readGlMessages(),native:nativeData,subscriptionTemplate:subTemplate,theme:{mode:localStorage.getItem('gl_theme_mode')||'system',accent:localStorage.getItem('gl_theme_accent')||'#6077d8'}}}}
+function exportData(){try{var data=collectBackupData(),json=JSON.stringify(data,null,2);if(window.GLNative&&GLNative.saveBackupFile){if(GLNative.saveBackupFile(json)===false)throw new Error('系统未能启动备份保存');return}var blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='GL-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1500)}catch(e){alert('导出失败：'+e.message)}}
+function importDataFile(input){var file=input.files&&input.files[0];if(!file)return;if(file.size>15*1024*1024){alert('备份文件超过 15MB，无法导入');input.value='';return}var reader=new FileReader();reader.onload=function(){try{var obj=JSON.parse(String(reader.result||'')),d=obj&&obj.data;if(!obj||obj.format!=='GL_BACKUP'||![1,2].includes(obj.schemaVersion)||!d)throw new Error('不是 GL 支持的备份文件');['airports','seats','notes','streamAccounts'].forEach(function(k){if(!Array.isArray(d[k]))throw new Error('备份缺少有效的 '+k+' 数据')});if(!d.airportStats||typeof d.airportStats!=='object')throw new Error('机场统计数据格式错误');if(!confirm('确认从备份恢复？当前本机数据将被备份文件替换。建议先导出一份当前备份。'))return;if(window.GLNative&&GLNative.importBackupData){var ok=GLNative.importBackupData(JSON.stringify(d.native||{}));if(!ok)throw new Error('系统数据恢复失败，当前页面数据未替换')}airports=d.airports;seats=d.seats;notes=d.notes;streamAccounts=d.streamAccounts;airportStats=d.airportStats;persist();saveStreamAccounts();localStorage.setItem('gl_airport_stats',JSON.stringify(airportStats));if(window.GLNative&&GLNative.saveAirportStats)GLNative.saveAirportStats(JSON.stringify(airportStats));if(window.GLNative&&GLNative.saveMessageLogs)GLNative.saveMessageLogs(JSON.stringify(d.messageLogs||[]));else localStorage.setItem('gl_message_logs',JSON.stringify(d.messageLogs||[]));if(d.subscriptionTemplate){subTemplate=normalizeSubscriptionTemplates(d.subscriptionTemplate);persistSubscriptionTemplates()}else if(d.native&&d.native.subscribeTemplate){try{subTemplate=normalizeSubscriptionTemplates(JSON.parse(d.native.subscribeTemplate));persistSubscriptionTemplates()}catch(e){throw new Error('订阅说明模板备份格式错误，未覆盖现有模板')}}if(d.theme){if(d.theme.mode)localStorage.setItem('gl_theme_mode',d.theme.mode);if(d.theme.accent&&/^#[0-9a-fA-F]{6}$/.test(d.theme.accent))localStorage.setItem('gl_theme_accent',d.theme.accent)}applyTheme();renderAirports();renderStreamAccounts();renderSeats();renderNotes();refreshMessages();alert('导入完成。建议重新打开 GL 检查各频道数据。')}catch(e){alert('导入失败：'+e.message)}finally{input.value=''}};reader.onerror=function(){alert('读取文件失败');input.value=''};reader.readAsText(file,'utf-8')}
+
+function exportData_legacy(){var blob=new Blob([JSON.stringify({airports:airports,seats:seats,notes:notes},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='GL-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function recoverAirportCollectionAfterResume(){
+ if(!window.GLNative||!GLNative.loadAirportCollectionStates)return;
+ try{
+  collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
+  var ready=Object.keys(collectionStates).filter(function(id){return collectionStates[id]&&collectionStates[id].stage==='collected'});
+  if(ready.length)airportStats=JSON.parse(GLNative.loadAirportStats()||'{}');
+  ready.forEach(function(id){var taskId=collectionStates[id].taskId;if(taskId&&GLNative.markAirportStatsRefreshed(id,taskId))setTimeout(function(){GLNative.finishAirportStatsRefresh(id,taskId);collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');renderAirports()},3000)});
+  Object.keys(collectionStates).forEach(function(id){var x=collectionStates[id]||{};if(x.stage==='refreshed'&&x.taskId)GLNative.finishAirportStatsRefresh(id,x.taskId)});
+  collectionStates=JSON.parse(GLNative.loadAirportCollectionStates()||'{}');
+  var running={};
+  Object.keys(collectionStates).forEach(function(id){var x=collectionStates[id]||{};if(x.taskId&&['queued','collecting','collected','refreshed'].indexOf(x.stage)>=0)(running[x.taskId]||(running[x.taskId]=[])).push(id)});
+  var taskIds=Object.keys(running);
+  if(taskIds.length&&!activeCollectionTask){var id=taskIds[taskIds.length-1];activeCollectionTask={id:id,targets:running[id],started:Date.now()};pollAirportCollection()}
+ }catch(e){}
+}
+
+/* Global operation feedback: each operation row owns one elapsed-seconds counter. */
+var glOperationRows=[],glOperationKeys={},glOperationHideTimer=null,glCollectionSeen={},glOperationActiveByAccount={};
+function glOperationTime(value){var d=new Date(value||Date.now());return [String(d.getHours()).padStart(2,'0'),String(d.getMinutes()).padStart(2,'0'),String(d.getSeconds()).padStart(2,'0')].join(':')}
+function glOperationElapsed(row,now){return Math.max(1,Math.floor(((row.endedAt||now)-row.startedAt)/1000)+1)}
+function glAccountName(id){var a=airports.find(function(x){return String(x.id)===String(id)});return a?(a.name||'机场账号'):'GL'}
+function glOperationAdd(account,message,kind,time,key){
+ var now=Number(time)||Date.now(),name=account||'GL';
+ if(key&&glOperationKeys[key])return;
+ if(key)glOperationKeys[key]=true;
+ var previous=glOperationActiveByAccount[name]||null;
+ if(previous&&!previous.endedAt){previous.endedAt=now;previous.kind=previous.kind||'done'}
+ var row={account:name,message:String(message||'正在处理…'),kind:kind||'',time:now,startedAt:now,endedAt:(kind==='done'||kind==='failed')?now:0};
+ glOperationRows.push(row);
+ if(glOperationRows.length>120){var dropIndex=glOperationRows.findIndex(function(x){return !!x.endedAt});if(dropIndex>=0)glOperationRows.splice(dropIndex,1)}
+ if(row.endedAt)delete glOperationActiveByAccount[name];else glOperationActiveByAccount[name]=row;
+ var panel=el('glOperationPanel');if(panel){panel.hidden=false;panel.classList.remove('expanded');}
+ if(glOperationHideTimer){clearTimeout(glOperationHideTimer);glOperationHideTimer=null}
+ glOperationRender();
+ if(kind==='done'||kind==='failed')glOperationScheduleHide();
+}
+function glOperationScheduleHide(){if(glOperationHideTimer)clearTimeout(glOperationHideTimer);glOperationHideTimer=setTimeout(function(){if(!glOperationHasActive()){var p=el('glOperationPanel');if(p){p.classList.remove('expanded');p.hidden=true}}},5000)}
+function glOperationHasActive(){return Object.keys(glOperationActiveByAccount).length>0||Object.keys(glCollectionSeen).some(function(id){return glCollectionSeen[id]&&!glCollectionSeen[id].terminal})}
+function glOperationLine(r,now){var elapsed=glOperationElapsed(r,now);return esc(r.account)+'　'+glOperationTime(r.time)+'　'+esc(r.message)+'　'+elapsed+'s'}
+function glOperationRender(){
+ var panel=el('glOperationPanel');if(!panel)return;
+ var now=Date.now(),latest=glOperationRows[glOperationRows.length-1];if(!latest){panel.hidden=true;return}
+ el('glOperationLatest').textContent=glOperationLine(latest,now);
+}
+function glCollectionProgress(task){
+ task.targets.forEach(function(id){
+  var x=collectionStates[id]||{};if(x.taskId!==task.id)return;
+  var key=task.id+':'+id+':'+x.stage;
+  var name=glAccountName(id),stamp=Number(x.updatedAt)||Date.now(),msg='',kind='';
+  if(x.stage==='queued'){
+   glCollectionSeen[id]={terminal:false};
+   return;
+  }else if(x.stage==='collecting'){
+   var p=Number(x.progress)||0;
+   msg=p<20?'正在连接机场并验证账户……':p<45?'套餐流量数据已读取，正在读取每日流量……':p<70?'每日流量已读取，正在采集订单金额……':p<90?'订单金额已读取，正在整理并保存采集结果……':'采集数据已保存，正在刷新页面数据……';
+  }else if(x.stage==='collected')msg='已采集完成，正在清理网页会话并刷新统计数据……';
+  else if(x.stage==='refreshed')msg='统计数据已刷新，正在完成收尾……';
+  else if(x.stage==='complete'){msg='采集与数据刷新全部完成。';kind='done'}
+  else if(x.stage==='failed'){msg='采集失败：'+(x.error||'请检查机场状态后重试');kind='failed'}
+  if(x.statusText&&x.stage!=='complete')msg=String(x.statusText);
+  var active=glOperationActiveByAccount[name];
+  if(kind){
+   if(active&&!active.endedAt){
+    active.message=msg;active.kind=kind;active.endedAt=stamp;
+    delete glOperationActiveByAccount[name];
+    glOperationRender();glOperationScheduleHide();
+   }else glOperationAdd(name,msg,kind,stamp,key);
+  }else if(msg){
+   if(active&&!active.endedAt){active.message=msg;glOperationRender()}
+   else glOperationAdd(name,msg,'',stamp,key);
+  }
+  glCollectionSeen[id]={terminal:x.stage==='complete'||x.stage==='failed'};
+ });
+}
+function glOperationBegin(accountId,message){glOperationAdd(glAccountName(accountId),message,'',Date.now(),'begin:'+accountId+':'+Date.now())}
+function glOperationFinish(accountId,message,ok){glOperationAdd(glAccountName(accountId),message,ok?'done':'failed',Date.now())}
+
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b||b.closest('#glOperationPanel'))return;var action=b.getAttribute('onclick')||'';if(/runAirportCheck|startAirportCollection/.test(action))return;var label=(b.innerText||b.getAttribute('aria-label')||'操作').replace(/\\s+/g,' ').trim();if(!label)return;var card=b.closest('.card'),name=card&&card.querySelector('.name');glOperationAdd(name?name.textContent.trim():'GL','已触发操作：'+label,'done',Date.now())},true);
+applyTheme();summary();renderMonitorSwitch();recoverAirportCollectionAfterResume();renderAirports();renderSeats();renderNotes();
+setInterval(tickSubscriptionCountdowns,1000);
+setInterval(glOperationRender,1000);
+window.addEventListener('load',function(){setTimeout(function(){var m=el('modal');if(m)m.classList.remove('show');},350)});
+window.glOnAutomationEvent=function(raw){
+ try{
+  var ev=typeof raw==='string'?JSON.parse(raw):raw;
+  if(!ev)return;
+  var acc=ev.account||'GL';
+  var t=ev.time||'';
+  var step=ev.step||'';
+  var line=ev.text||('【'+acc+'】'+t+' '+step);
+  var st=ev.state||'running';
+  if(typeof glOperationAdd==='function'){
+   glOperationAdd(acc,step,st,ev.ts||Date.now());
+  }
+  var panel=document.getElementById('glOperationPanel');
+  var latest=document.getElementById('glOperationLatest');
+  if(panel)panel.hidden=false;
+  if(latest)latest.textContent=line;
+ }catch(_){}
+};
+</script></body></html>
