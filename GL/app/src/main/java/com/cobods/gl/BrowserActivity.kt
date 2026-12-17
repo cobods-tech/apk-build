@@ -114,12 +114,12 @@ class BrowserActivity : Activity() {
             setTextColor(green)
             setBackgroundColor(Color.BLACK)
         }
-        root.addView(status, LinearLayout.LayoutParams(-1, dp(30)))
+        root.addView(status, LinearLayout.LayoutParams(-1, dp(20)))
 
         tabStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5), dp(3), dp(5), dp(3))
+            setPadding(dp(4), dp(1), dp(4), dp(1))
             setBackgroundColor(bg)
         }
         val tabsScroll = HorizontalScrollView(this).apply {
@@ -127,12 +127,12 @@ class BrowserActivity : Activity() {
             setFillViewport(false)
             addView(tabStrip, ViewGroup.LayoutParams(-2, -1))
         }
-        root.addView(tabsScroll, LinearLayout.LayoutParams(-1, dp(42)))
+        root.addView(tabsScroll, LinearLayout.LayoutParams(-1, dp(30)))
 
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5), dp(3), dp(5), dp(3))
+            setPadding(dp(4), dp(1), dp(4), dp(1))
             setBackgroundColor(bar)
         }
 
@@ -146,7 +146,7 @@ class BrowserActivity : Activity() {
             text = "◎"; textSize = 21f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
         }
-        addressGroup.addView(globe, LinearLayout.LayoutParams(dp(28), dp(44)))
+        addressGroup.addView(globe, LinearLayout.LayoutParams(dp(24), dp(34)))
         address = EditText(this).apply {
             isSingleLine = true
             textSize = 11f
@@ -158,34 +158,34 @@ class BrowserActivity : Activity() {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
             setOnEditorActionListener { _, _, _ -> navigate(text.toString()); true }
         }
-        addressGroup.addView(address, LinearLayout.LayoutParams(0, dp(44), 1f))
+        addressGroup.addView(address, LinearLayout.LayoutParams(0, dp(34), 1f))
 
         stopButton = TextView(this).apply {
             text = "↻"; textSize = 23f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setOnClickListener { stopOrContinue() }
         }
-        addressGroup.addView(stopButton, LinearLayout.LayoutParams(dp(34), dp(44)))
+        addressGroup.addView(stopButton, LinearLayout.LayoutParams(dp(29), dp(34)))
 
         scanButton = TextView(this).apply {
             text = "▣"; textSize = 20f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setOnClickListener { launchScanner() }
         }
-        addressGroup.addView(scanButton, LinearLayout.LayoutParams(dp(32), dp(44)))
-        toolbar.addView(addressGroup, LinearLayout.LayoutParams(0, dp(46), 0.35f))
+        addressGroup.addView(scanButton, LinearLayout.LayoutParams(dp(27), dp(34)))
+        toolbar.addView(addressGroup, LinearLayout.LayoutParams(0, dp(38), 0.35f))
 
         fun icon(glyph: String, description: String, action: () -> Unit) {
             val item = TextView(this).apply {
                 text = glyph
                 contentDescription = description
-                textSize = 23f
+                textSize = 20f
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
                 setOnClickListener { action() }
                 setBackgroundResource(android.R.drawable.list_selector_background)
             }
-            toolbar.addView(item, LinearLayout.LayoutParams(0, dp(46), 0.13f))
+            toolbar.addView(item, LinearLayout.LayoutParams(0, dp(38), 0.13f))
         }
         icon("⌂", "主页") { navigate(homeUrl) }
         icon("—", "最小化") { minimizeBrowser() }
@@ -194,7 +194,7 @@ class BrowserActivity : Activity() {
         icon("☢", "销毁浏览器") { destroyBrowser(true) }
 
         // Attach the completed single-row address/controls dock below the tab strip.
-        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(52)))
+        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(40)))
 
         // The address group occupies exactly 35% of the toolbar; all remaining controls stay on this row.
         setContentView(root)
@@ -326,7 +326,7 @@ class BrowserActivity : Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(8), 0, dp(5), 0)
+                setPadding(dp(6), 0, dp(3), 0)
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(if (selected) 0xFF303740.toInt() else 0xFF1B2027.toInt())
                     cornerRadius = dp(5).toFloat()
@@ -334,14 +334,14 @@ class BrowserActivity : Activity() {
             }
             val label = TextView(this).apply {
                 text = (tab.title.ifBlank { "新标签页" }).take(10)
-                textSize = 11f
+                textSize = 10f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(if (selected) Color.WHITE else 0xFF9AA3AE.toInt())
                 gravity = Gravity.CENTER_VERTICAL
                 setOnClickListener { current = index; showCurrent() }
             }
-            card.addView(label, LinearLayout.LayoutParams(0, dp(36), 1f))
+            card.addView(label, LinearLayout.LayoutParams(0, dp(26), 1f))
             val close = TextView(this).apply {
                 text = "×"
                 textSize = 19f
@@ -349,8 +349,8 @@ class BrowserActivity : Activity() {
                 setTextColor(if (selected) 0xFFE6E9ED.toInt() else 0xFF7E8792.toInt())
                 setOnClickListener { removeTab(index) }
             }
-            card.addView(close, LinearLayout.LayoutParams(dp(25), dp(36)))
-            val lp = LinearLayout.LayoutParams(dp(112), dp(36))
+            card.addView(close, LinearLayout.LayoutParams(dp(20), dp(26)))
+            val lp = LinearLayout.LayoutParams(dp(96), dp(26))
             lp.marginEnd = dp(5)
             tabStrip.addView(card, lp)
         }
@@ -361,7 +361,7 @@ class BrowserActivity : Activity() {
             setTextColor(Color.WHITE)
             setOnClickListener { if (tabs.size < 12) addBlankTab() else toast("最多 12 个标签页") }
         }
-        tabStrip.addView(plus, LinearLayout.LayoutParams(dp(42), dp(36)))
+        tabStrip.addView(plus, LinearLayout.LayoutParams(dp(34), dp(26)))
         val blank = active()?.url.isNullOrBlank()
         if (::stopButton.isInitialized) {
             stopButton.visibility = if (blank) View.GONE else View.VISIBLE
