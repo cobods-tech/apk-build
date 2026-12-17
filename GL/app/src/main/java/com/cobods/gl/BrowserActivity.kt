@@ -164,7 +164,7 @@ class BrowserActivity : Activity() {
         reportProgress("浏览器已最小化，任务继续执行")
         startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
-    private fun dp(value: Int): Int    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun toggleBrowserMenu() { /* legacy floating browser orb removed */ }
 
