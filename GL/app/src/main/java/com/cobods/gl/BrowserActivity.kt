@@ -45,7 +45,7 @@ class BrowserActivity : Activity() {
     private var autoClose: Runnable? = null
     private var endClose: Runnable? = null
     private var manualInteraction = false
-    private val airportLogin by lazy { intent.getBooleanExtra("airport_login", false) }
+    private var airportLogin = false
     private var captchaDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,10 +53,22 @@ class BrowserActivity : Activity() {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         email = intent.getStringExtra("account_email").orEmpty()
         password = intent.getStringExtra("account_password").orEmpty()
+        airportLogin = intent.getBooleanExtra("airport_login", false)
         buildUi()
         val initialUrl = intent.getStringExtra("url").orEmpty()
         if (initialUrl.isBlank()) addBlankTab() else addTab(initialUrl)
-        scheduleInitialAutoClose()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        email = intent.getStringExtra("account_email").orEmpty()
+        password = intent.getStringExtra("account_password").orEmpty()
+        airportLogin = intent.getBooleanExtra("airport_login", false)
+        val url = intent.getStringExtra("url").orEmpty()
+        if (url.isBlank()) {
+            if (tabs.isEmpty()) addBlankTab() else showCurrent()
+        } else addTab(url)
     }
 
     private fun buildUi() {
@@ -121,7 +133,7 @@ class BrowserActivity : Activity() {
     }
 
     private fun addBlankTab() {
-        if (tabs.size >= 3) { toast("最多同时打开 3 个标签页"); return }
+        if (tabs.size >= 12) { toast("最多同时打开 12 个标签页"); return }
         val view = WebView(this)
         view.settings.javaScriptEnabled = false
         view.settings.domStorageEnabled = false
@@ -172,7 +184,7 @@ class BrowserActivity : Activity() {
         if (rawUrl.isBlank()) { addBlankTab(); return }
         val url = normalizeUrl(rawUrl) ?: run { toast("仅支持有效的 HTTP/HTTPS 地址"); return }
         if (tabs.isEmpty()) homeUrl = url
-        if (tabs.size >= 3) { toast("最多同时打开 3 个标签页"); return }
+        if (tabs.size >= 12) { toast("最多同时打开 12 个标签页"); return }
         val view = WebView(this)
         view.settings.javaScriptEnabled = true
         view.settings.domStorageEnabled = true
@@ -215,7 +227,7 @@ class BrowserActivity : Activity() {
             tabStrip.addView(b)
             tabStrip.addView(makeButton("×") { removeTab(index) })
         }
-        tabStrip.addView(makeButton("＋") { if (tabs.size < 3) addTab("https://www.google.com/") else toast("最多 3 个标签页") })
+        tabStrip.addView(makeButton("＋") { if (tabs.size < 12) addTab("https://www.google.com/") else toast("最多 12 个标签页") })
     }
 
     private fun showCurrent() {
@@ -376,7 +388,10 @@ class BrowserActivity : Activity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        destroyBrowser(true)
+        // Keep this shared Activity and its live WebViews in the task.
+        startActivity(Intent(this, MainActivity::class.java).addFlags(
+            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        ))
     }
 
     override fun onDestroy() {
