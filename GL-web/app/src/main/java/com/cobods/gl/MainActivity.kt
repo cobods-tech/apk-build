@@ -2,6 +2,7 @@ package com.cobods.gl
 
 import android.Manifest
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -24,19 +25,14 @@ import android.net.Uri
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.TextView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.work.WorkManager
 import com.google.zxing.integration.android.IntentIntegrator
 import org.json.JSONArray
 import org.json.JSONObject
@@ -102,7 +98,7 @@ class MainActivity : Activity() {
     private fun showStartupError(t: Throwable) {
         try {
             val tv = TextView(this)
-            tv.text = "启动异常：" + t.javaClass.name + "\n" + (t.message ?: "") + "\n" +
+            tv.text = "构建 4.9.5 / 10415\n" + "启动异常：" + t.javaClass.name + "\n" + (t.message ?: "") + "\n" +
                 t.stackTrace.take(8).joinToString("\n") { "  at " + it.toString() }
             tv.setTextColor(Color.parseColor("#b42318"))
             tv.setPadding(48, 160, 48, 48)
@@ -148,19 +144,34 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
         root.setBackgroundColor(Color.parseColor("#f4f5f8"))
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                WindowInsets.CONSUMED
+            } else {
+                @Suppress("DEPRECATION")
+                run {
+                    view.setPadding(
+                        insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight, insets.systemWindowInsetBottom
+                    )
+                    insets.consumeSystemWindowInsets()
+                }
+            }
         }
         setContentView(root)
-        WindowInsetsControllerCompat(window, root).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.setSystemBarsAppearance(
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
         }
-        ViewCompat.requestApplyInsets(root)
+        root.requestApplyInsets()
         web.loadUrl("file:///android_asset/index.html")
         AutomationRuntime.bindEventSink { payloadJson ->
             val js = "window.glOnAutomationEvent && window.glOnAutomationEvent(" + JSONObject.quote(payloadJson) + ");"
@@ -174,12 +185,10 @@ class MainActivity : Activity() {
             }
         }
         // Cancel the retired API collector and hourly scheduler left by older GL builds.
-        cancelLegacyWork("gl_airport_hourly")
-        cancelLegacyWork("gl_airport_manual")
         prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
         recoverInterruptedLegacyCollection()
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 301)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 301)
         }
     }
 
@@ -202,14 +211,6 @@ class MainActivity : Activity() {
                 .remove("active_legacy_collection_task").commit()
         } catch (_: Exception) {
             prefs.edit().remove("active_legacy_collection_task").apply()
-        }
-    }
-
-    /** WorkManager 只用于清理旧版遗留任务；初始化失败时不得影响首页启动。 */
-    private fun cancelLegacyWork(name: String) {
-        try {
-            WorkManager.getInstance(applicationContext).cancelUniqueWork(name)
-        } catch (_: Throwable) {
         }
     }
 
@@ -400,8 +401,6 @@ class MainActivity : Activity() {
                 }
                 if (!editor.commit()) return false
                 prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
-                cancelLegacyWork("gl_airport_hourly")
-                cancelLegacyWork("gl_airport_manual")
                 true
             } catch (_: Exception) { false }
         }
@@ -462,8 +461,6 @@ class MainActivity : Activity() {
         @JavascriptInterface fun isAirportMonitoringEnabled(): Boolean = false
         @JavascriptInterface fun setAirportMonitoring(enabled: Boolean) {
             prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
-            cancelLegacyWork("gl_airport_hourly")
-            cancelLegacyWork("gl_airport_manual")
         }
         @JavascriptInterface fun runAirportCheck(): String = startLegacyAirportCollection(null)
 
@@ -711,10 +708,18 @@ class MainActivity : Activity() {
             }
         }
         @JavascriptInterface fun showNotice(title: String, message: String) {
-            val n = NotificationCompat.Builder(this@MainActivity, "gl_airport")
-                .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(message)
-                .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
-            getSystemService(NotificationManager::class.java).notify((System.currentTimeMillis() % 100000).toInt(), n)
+            try {
+                val builder = if (Build.VERSION.SDK_INT >= 26) {
+                    Notification.Builder(this@MainActivity, "gl_airport")
+                } else {
+                    @Suppress("DEPRECATION")
+                    Notification.Builder(this@MainActivity)
+                }
+                val n = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle(title).setContentText(message).setAutoCancel(true).build()
+                getSystemService(NotificationManager::class.java).notify((System.currentTimeMillis() % 100000).toInt(), n)
+            } catch (_: Throwable) {
+            }
         }
     }
 
