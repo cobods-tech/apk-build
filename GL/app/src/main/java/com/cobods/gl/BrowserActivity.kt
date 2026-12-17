@@ -216,7 +216,7 @@ class BrowserActivity : Activity() {
         val tab = Tab(view, "新标签", url)
         tabs.add(tab)
         current = tabs.lastIndex
-        root.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        webFrame.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view.loadUrl(url)
         refreshTabs()
     }
