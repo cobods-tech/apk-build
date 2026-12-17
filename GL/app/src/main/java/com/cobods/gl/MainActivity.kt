@@ -210,6 +210,7 @@ class MainActivity : Activity() {
             appendMessageLog(safeType, title, detail)
         }
         @JavascriptInterface fun loadMessageLogs(): String = prefs.getString("message_logs", "[]") ?: "[]"
+        @JavascriptInterface fun loadBrowserProgress(): String = prefs.getString("browser_progress", "{}") ?: "{}"
         @JavascriptInterface fun saveAirportStats(json: String) {
             try { prefs.edit().putString("airport_stats", JSONObject(json).toString()).apply() } catch (_: Exception) { }
         }
@@ -311,7 +312,8 @@ class MainActivity : Activity() {
                         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                         .putExtra("url", url).putExtra("account_email", item.optString("loginUser"))
                         .putExtra("account_password", item.optString("loginPassword"))
-                        .putExtra("airport_login", true).putExtra("airport_id", accountId))
+                        .putExtra("airport_login", true).putExtra("auto_login", true)
+                        .putExtra("account_label", item.optString("name")).putExtra("airport_id", accountId))
                 } catch (_: Exception) { showNotice("无法打开机场登录页", "请检查登录网址和账号资料") }
             }
         }
@@ -332,7 +334,9 @@ class MainActivity : Activity() {
                         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                         .putExtra("url", url)
                         .putExtra("account_email", item.optString("username"))
-                        .putExtra("account_password", item.optString("password")))
+                        .putExtra("account_password", item.optString("password"))
+                        .putExtra("airport_login", true).putExtra("auto_login", true)
+                        .putExtra("account_label", item.optString("service") + " · " + item.optString("username")))
                 } catch (_: Exception) { showNotice("无法打开登录页", "请检查账号资料和登录网址") }
             }
         }
