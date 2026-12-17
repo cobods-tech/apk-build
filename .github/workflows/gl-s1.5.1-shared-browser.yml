@@ -1,7 +1,7 @@
-name: GL S1.5.1 Shared Browser Android APK
+name: GL S1.5.3 Full Screen Browser Android APK
 on:
   push:
-    branches: [gl-s1.5.1-shared-browser]
+    branches: [gl-s1.5.3-fullscreen-browser]
     paths:
       - 'GL/**'
       - '.github/workflows/gl-s1.5.1-shared-browser.yml'
@@ -38,10 +38,10 @@ jobs:
           Path('/tmp/gl-inline.js').write_text(scripts[-1], encoding='utf-8')
           PY
           node --check /tmp/gl-inline.js
-      - name: Build GL S1.5.1 Shared Browser
+      - name: Build GL S1.5.3 Full Screen Browser
         run: gradle -p GL :app:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.5.1-shared-browser.apk
+        run: cp GL/app/build/outputs/apk/debug/app-debug.apk GL-S1.5.3-fullscreen-browser.apk
       - name: Verify APK
         run: |
           test -s GL-S1.5.1-shared-browser.apk
