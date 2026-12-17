@@ -579,6 +579,24 @@ function refreshAirportViewOnResume(){
 }
 window.addEventListener("pageshow",refreshAirportViewOnResume);window.addEventListener("focus",refreshAirportViewOnResume);document.addEventListener("visibilitychange",refreshAirportViewOnResume);
 applyTheme();summary();renderMonitorSwitch();recoverAirportCollectionAfterResume();renderAirports();renderSeats();renderNotes();
+var lastBrowserProgressTime=0;
+function pollBrowserProgress(){
+ if(!window.GLNative||!GLNative.loadBrowserProgress)return;
+ try{
+  var p=JSON.parse(GLNative.loadBrowserProgress()||'{}');
+  if(!p.time||p.time<=lastBrowserProgressTime)return;
+  lastBrowserProgressTime=p.time;
+  if(!operationPanelState.started||operationPanelState.account!==String(p.account||''))beginOperationStatus(p.account||'浏览器',p.action||'正在执行');
+  operationPanelState.account=p.account||operationPanelState.account;
+  operationPanelState.action=p.action||operationPanelState.action;
+  operationPanelState.started=operationPanelState.started||p.time;
+  operationPanelState.finishedAt=p.finished?p.time:0;
+  operationPanelState.failed=false;
+  renderOperationPanel();
+  if(p.finished){clearTimeout(operationPanelTimer);operationPanelTimer=setTimeout(function(){operationPanelState.visible=false;operationPanelState.expanded=false;renderOperationPanel()},5000)}
+ }catch(e){}
+}
+setInterval(pollBrowserProgress,500);
 setInterval(tickSubscriptionCountdowns,1000);setInterval(function(){if(operationPanelState.visible&&!operationPanelState.finishedAt)renderOperationPanel()},1000);
 window.addEventListener('load',function(){setTimeout(function(){var m=el('modal');if(m)m.classList.remove('show');},350)});</script></body></html>
 <!-- GL S1.4.8 timed per-account refresh and static grey expiry separator --><!-- GL S1.4.8 build trigger after workflow label correction -->
