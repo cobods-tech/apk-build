@@ -1663,6 +1663,10 @@ class UnifiedBrowserActivity : Activity() {
         val dir = File(filesDir, "offline").apply { mkdirs() }
         val file = File(dir, "snap_$id.png")
         browserView.capturePixels().then({ bitmap ->
+            if (bitmap == null) {
+                handler.post { toast("快照保存失败") }
+                return@then GeckoResult<Void>()
+            }
             try {
                 FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
                 store.addOffline(OfflineSnapshot(id, tab.title.ifBlank { prettyUrl(tab.url) }, tab.url, file.absolutePath, id))
