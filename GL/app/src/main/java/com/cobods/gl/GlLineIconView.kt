@@ -26,7 +26,7 @@ class GlLineIconView(context: Context, var glyph: String, var tint: Int = Color.
     }
     private var tabCountValue = 1
 
-    fun setGlyph(value: String) {
+    fun updateGlyph(value: String) {
         if (glyph == value) return
         glyph = value
         invalidate()

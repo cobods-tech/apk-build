@@ -496,7 +496,7 @@ class UnifiedBrowserActivity : Activity() {
         tabCountView.setTabCount(tabs.size)
         val tab = activeTab()
         val home = tab.url.isBlank()
-        rightAction.setGlyph(if (home) "scan" else "refresh")
+        rightAction.updateGlyph(if (home) "scan" else "refresh")
         rightAction.contentDescription = if (home) "扫码" else "刷新"
         refreshAddressDisplay()
         refreshQuickTabs()
