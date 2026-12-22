@@ -18,6 +18,59 @@ function diagNode(e){
 function diagPath(e){const out=[];for(let n=e;n&&n.nodeType===1&&out.length<5&&n!==document.body;n=n.parentElement)out.push(diagNode(n));return out.join(' ← ')}
 let diagCount=0;
 function diagSend(kind,detail){if((!diagManual&&!diagAuto)||diagCount>=100)return;diagCount++;try{AirportResult.deliver('__DIAG__'+JSON.stringify({t:Date.now(),kind,detail:String(detail||'').slice(0,1200)}))}catch(e){}}
+// Debug-only network response diagnostics; credentials and full URLs are redacted before native delivery.
+function installNetworkDiagnostics(){
+ if(window.__airportNetworkDiagInstalled)return;window.__airportNetworkDiagInstalled=true;
+ const relevant=/(?:subscribe|subscription|credential|auth|login|token|user.?info|userinfo)/i;
+ function safePath(raw){
+  try{
+   const u=new URL(String(raw||''),location.href);
+   let p=u.pathname||'/';
+   p=p.replace(/\b[A-Z0-9._~-]{24,}\b/gi,'[segment-hidden]').replace(/[\w.+-]+@[\w.-]+\.[A-Z]{2,}/gi,'[email-hidden]');
+   return p.slice(0,220);
+  }catch(e){return String(raw||'').split('?')[0].slice(0,220)}
+ }
+ function safeBody(raw){
+  let s=String(raw==null?'':raw);
+  s=s.replace(/(["']?(?:auth_data|password|passwd|subscribe_url|token|access_token|refresh_token|authorization|cookie|set-cookie)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,\s}&]+)/gi,'$1"[已隐藏]"');
+  s=s.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,'Bearer [已隐藏]');
+  s=s.replace(/https?:\/\/[^\s"'<>]+/gi,'[链接已隐藏]');
+  s=s.replace(/[\w.+-]+@[\w.-]+\.[A-Z]{2,}/gi,'[邮箱已隐藏]');
+  return s.slice(0,800);
+ }
+ function record(method,url,status,body){
+  const path=safePath(url);if(!relevant.test(path))return;
+  diagSend('接口响应',JSON.stringify({method:String(method||'GET').toUpperCase(),path,status:Number(status)||0,responsePreview:safeBody(body)}));
+ }
+ if(typeof window.fetch==='function'){
+  const originalFetch=window.fetch;
+  window.fetch=function(){
+   const args=arguments,req=args[0],init=args[1]||{};
+   let url='';try{url=typeof req==='string'?req:(req&&req.url)||''}catch(e){}
+   const method=init.method||(req&&req.method)||'GET';
+   return originalFetch.apply(this,args).then(function(response){
+    try{const copy=response.clone();copy.text().then(body=>record(method,url,response.status,body)).catch(()=>record(method,url,response.status,''))}
+    catch(e){record(method,url,response.status,'[响应体不可读取]')}
+    return response;
+   },function(error){record(method,url,0,'请求失败：'+(error&&error.message||'网络错误'));throw error});
+  };
+ }
+ if(window.XMLHttpRequest&&XMLHttpRequest.prototype){
+  const proto=XMLHttpRequest.prototype,originalOpen=proto.open,originalSend=proto.send;
+  proto.open=function(method,url){this.__airportDiagMethod=method;this.__airportDiagUrl=url;return originalOpen.apply(this,arguments)};
+  proto.send=function(){
+   if(!this.__airportDiagListener){
+    this.__airportDiagListener=true;
+    this.addEventListener('loadend',function(){
+     let body='';try{body=this.responseType===''||this.responseType==='text'?this.responseText:(typeof this.response==='string'?this.response:JSON.stringify(this.response))}catch(e){body='[响应体不可读取]'}
+     record(this.__airportDiagMethod,this.__airportDiagUrl,this.status,body);
+    });
+   }
+   return originalSend.apply(this,arguments);
+  };
+ }
+}
+if(diagManual||diagAuto)installNetworkDiagnostics();
 let diagPrev='';
 function diagSnapshot(){
  const rows=[];

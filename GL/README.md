@@ -1,27 +1,38 @@
-# GL S1.0.5
+# GL-web 4.9.9
 
-GL is an independent Android app project in this repository. The existing Notes app sources and APKs are untouched.
+GL-web is the separately named web edition of the GL project, maintained independently from the original GL Android repository.
+
+## Project contents
+- Complete GL Android shell and native bridge.
+- Web interface: `app/src/main/assets/index.html`.
+- Airport automation client: `app/src/main/assets/airport-login.js`.
+- Airport account center, browser module, QR flow, local data and supporting Kotlin services.
+- Independent GitHub Actions build workflow.
 
 ## Build
-GitHub Actions builds the debug APK on pushes to branch `gl-s1.0.5` and publishes `GL-S1.0.5.apk`.
+Run **GL-web 4.9.9 APK** on `main`, or locally:
 
-## Airport traffic monitoring
-- WorkManager checks configured airport JSON endpoints approximately once per hour when network is available. Android battery policies may delay execution.
-- Each account has an independent hourly threshold and can be paused separately.
-- Rancho accounts default to `https://rancho.mcwy.net/api/v1/user/getSubscribe` when that endpoint is left blank.
-- Rancho traffic fields `u`, `d`, and `transfer_enable` are byte counters; the default AUTO unit converts them to GiB.
-- The worker supports common JSON field names, nested paths such as `data.u` and `data.transfer_enable`, and the `subscription-userinfo` response header.
-- For an endpoint requiring authorization, configure its API token inside GL. Do not share tokens, cookies, passwords, or authorization headers in chat.
-- Usage is sampled from cumulative counters. Counter resets are handled without negative deltas.
-- Stores today's total, yesterday's total, historical usage, three time bands for today, latest status, and recent sampling logs.
-- Today's traffic bar changes to red when today's sampled usage exceeds yesterday's.
+```bash
+gradle -p GL-web :app:assembleDebug --no-daemon
+```
 
-## Other modules retained
-- Airport login page with saved account autofill and manual CAPTCHA completion.
-- Netflix seat classification: green (never/long-unused), orange (daily use), blue (every-few-days).
-- Streaming account vault encrypted with Android Keystore + AES-GCM.
-- Shared in-app browser, QR scanning, local notes, and JSON export.
+Artifact: `GL-web-4.9.9-coexist.apk`.
 
-## Signing and testing
-- This workflow currently produces a debug-signed APK for installation/testing.
-- Verify install/update compatibility on the target Android device before treating the build as production-ready.
+## App identity
+- Display name: GL-web
+- Application ID: `com.cobods.glweb` (intentionally distinct from the original GL app)
+- Version: `4.9.9`
+- Version code: `10490`
+- Kotlin namespace remains `com.cobods.gl`.
+
+## Update installation and signing
+The workflow supports a persistent signing identity through repository Actions secrets:
+- `GL_KEYSTORE_BASE64`
+- `GL_KEYSTORE_PASSWORD`
+- `GL_KEY_ALIAS`
+- `GL_KEY_PASSWORD`
+
+When these are configured, each build uses the same signing certificate and can update-install over the previous GL-web build. Without them, GitHub Actions falls back to its temporary debug certificate; that fallback is for testing and is not guaranteed to update-install over another build. Do not uninstall an existing installation merely to work around a signature mismatch until its data has been backed up.
+
+## Migration
+Source: `cobods-tech/apk-build`, branch `gl-legacy-browser-collector`. Historical Notes APKs and unrelated signing archives are excluded.
