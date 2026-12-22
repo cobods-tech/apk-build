@@ -23,7 +23,7 @@ GL-web is the separately named 4.9 web edition packaged in an Android WebView sh
    - Scan QR codes for TV / Apple TV sign-in flows for Netflix, YouTube, HBO Max, Disney+, and Amazon.
    - Validate scanned content and open supported HTTPS URLs in a new in-app browser tab.
 5. In-app Browser
-   - Up to three tabs, address bar, navigation controls, QR-to-new-tab.
+   - Up to 20 tabs with compact bottom address bar, quick tab strip, tab manager sheet and two-page swipe menu, navigation controls and QR-to-new-tab.
    - End/close controls and automatic cleanup after two minutes when idle.
    - Manual close immediately destroys WebViews and clears cookies, web storage, cache, history and form data.
    - Browser session data is separate from encrypted GL account credentials.

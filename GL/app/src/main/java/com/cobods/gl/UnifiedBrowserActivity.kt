@@ -771,7 +771,7 @@ class UnifiedBrowserActivity : Activity() {
                 perms: List<GeckoSession.PermissionDelegate.ContentPermission?>,
                 hasUserGesture: Boolean
             ) {
-                if (url.isNullOrBlank()) return
+                if (url.isNullOrBlank() || url == "about:blank") return
                 tab.url = url
                 if (tab.title.isBlank() || tab.title == "新标签页" || tab.title == "主页") tab.title = hostLabel(url)
                 if (url.startsWith("http", true) && !store.incognito) store.addHistory(tab.title, url)
@@ -1209,8 +1209,8 @@ class UnifiedBrowserActivity : Activity() {
             rightMargin = dp(10)
         })
         sheet.addView(controls, LinearLayout.LayoutParams(-1, dp(50)))
-        updateMenuDots()
         menuCurrentPage = 0
+        updateMenuDots()
         showOverlay(sheet, "menu", 0)
         pager.post { pager.scrollTo(0, 0) }
     }
@@ -1579,7 +1579,10 @@ class UnifiedBrowserActivity : Activity() {
                 subtitle = entry.url.ifBlank { entry.path },
                 meta = "${entry.status} ${formatSize(entry.size)}".trim(),
                 trailingGlyph = "close",
-                onClick = { openLocalFile(File(entry.path), entry.mime) },
+                onClick = {
+                    dismissOverlay(false)
+                    openLocalFile(File(entry.path), entry.mime)
+                },
                 onTrailing = {
                     store.removeDownload(entry.id)
                     showDownloads()
@@ -2237,16 +2240,18 @@ class UnifiedBrowserActivity : Activity() {
             val controller = GeckoBrowserCore.runtime(this).webExtensionController
             controller.ensureBuiltIn("resource://android/assets/gl_sniffer/", "gl-sniffer@cobods.tech").accept({ extension ->
                 if (extension == null) return@accept
-                snifferExtension = extension
-                try { controller.setAllowedInPrivateBrowsing(extension, true) } catch (_: Exception) {}
-                extension.setMessageDelegate(object : WebExtension.MessageDelegate {
-                    override fun onMessage(nativeApp: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
-                        handleSnifferMessage(message)
-                        return null
-                    }
+                handler.post {
+                    snifferExtension = extension
+                    try { controller.setAllowedInPrivateBrowsing(extension, true) } catch (_: Exception) {}
+                    extension.setMessageDelegate(object : WebExtension.MessageDelegate {
+                        override fun onMessage(nativeApp: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
+                            handleSnifferMessage(message)
+                            return null
+                        }
 
-                    override fun onConnect(port: WebExtension.Port) {}
-                }, "browser")
+                        override fun onConnect(port: WebExtension.Port) {}
+                    }, "browser")
+                }
             }, { error ->
                 handler.post {
                     store.addNetworkLog("EXT", "资源嗅探", "初始化失败", error?.message.orEmpty().take(120))
