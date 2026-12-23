@@ -1,50 +1,19 @@
 'use strict';
-let port = null;
-let learning = false;
 
-function connect() {
-  try {
-    port = browser.runtime.connectNative('browser');
-    port.onMessage.addListener(function (msg) {
-      if (!msg || !msg.cmd) return;
-      if (msg.cmd === 'mode') learning = !!msg.on;
-      relayToTabs(msg);
-    });
-    port.onDisconnect.addListener(function () {
-      port = null;
-      setTimeout(connect, 1000);
-    });
-  } catch (_) {
-    setTimeout(connect, 1000);
-  }
-}
-
-function relayToTabs(msg) {
-  browser.tabs.query({}).then(function (list) {
-    (list || []).forEach(function (tab) {
-      if (tab.id == null) return;
-      try { browser.tabs.sendMessage(tab.id, msg).catch(function () {}); } catch (_) {}
-    });
-  }).catch(function () {});
-}
-
-function sendNative(msg) {
-  try {
-    if (!port) connect();
-    if (port) port.postMessage(msg);
-  } catch (_) {}
-}
-
+// Relay every content-script message to the native application and send
+// native commands (replay / extract / mode) back to the originating tab.
 browser.runtime.onMessage.addListener(function (message, sender) {
   if (!message || typeof message !== 'object') return;
-  if (message.type === 'learner_ready') {
-    sendNative(message);
-    if (learning && sender && sender.tab && sender.tab.id != null) {
-      try { browser.tabs.sendMessage(sender.tab.id, { cmd: 'mode', on: true }).catch(function () {}); } catch (_) {}
+  var tabId = sender && sender.tab && sender.tab.id != null ? sender.tab.id : null;
+  try {
+    var pending = browser.runtime.sendNativeMessage('browser', message);
+    if (pending && typeof pending.then === 'function') {
+      pending.then(function (resp) {
+        if (!resp || !resp.cmds || !resp.cmds.length || tabId == null) return;
+        resp.cmds.forEach(function (cmd) {
+          try { browser.tabs.sendMessage(tabId, cmd).catch(function () {}); } catch (_) {}
+        });
+      }).catch(function () {});
     }
-    return;
-  }
-  sendNative(message);
+  } catch (_) {}
 });
-
-connect();

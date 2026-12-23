@@ -108,7 +108,7 @@ class UnifiedBrowserActivity : Activity() {
     private var airportPassword = ""
     private var pendingAutoLearning = false
     private var learnerExtension: WebExtension? = null
-    private var learnerPort: WebExtension.Port? = null
+    private val learnerCommandQueue = java.util.ArrayDeque<JSONObject>()
     private val learnerCallbacks = mutableMapOf<String, (JSONObject) -> Unit>()
     private var replayRunning = false
     private var replayScheduled = false
@@ -1320,6 +1320,7 @@ class UnifiedBrowserActivity : Activity() {
         MenuEntry("有图模式", "image", { !store.noImages }) { toggleImages() },
         MenuEntry("资源嗅探", "sniffer") { showSnifferResources() },
         MenuEntry("学习", "learn") { showLearningPlugin() },
+        MenuEntry("最小化", "fullscreen_exit") { minimizeBrowser() },
         MenuEntry("隔离 Demo", "shield") { startActivity(Intent(this, SessionIsolationDemoActivity::class.java)) },
         MenuEntry("网络日志", "log") { showNetworkLogs() }
     )
@@ -1333,27 +1334,19 @@ class UnifiedBrowserActivity : Activity() {
                     learnerExtension = extension
                     try { controller.setAllowedInPrivateBrowsing(extension, true) } catch (_: Exception) {}
                     extension.setMessageDelegate(object : WebExtension.MessageDelegate {
-                        override fun onConnect(port: WebExtension.Port) {
-                            handler.post {
-                                try { learnerPort?.setDelegate(null) } catch (_: Exception) {}
-                                learnerPort = port
-                                port.setDelegate(object : WebExtension.PortDelegate {
-                                    override fun onPortMessage(message: Any, port: WebExtension.Port) {
-                                        handleLearnerMessage(message)
+                        override fun onMessage(nativeApp: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
+                            val json = toLearnerJson(message) ?: return GeckoResult.fromValue<Any>(JSONObject())
+                            handleLearnerMessage(json)
+                            val cmds = JSONArray()
+                            val type = json.optString("type")
+                            if (type == "learner_tick" || type == "learner_ready") {
+                                synchronized(learnerCommandQueue) {
+                                    while (learnerCommandQueue.isNotEmpty() && cmds.length() < 6) {
+                                        cmds.put(learnerCommandQueue.removeFirst())
                                     }
-                                    override fun onDisconnect(port: WebExtension.Port) {
-                                        handler.post { if (learnerPort === port) learnerPort = null }
-                                    }
-                                })
-                                if (learningRecording) {
-                                    sendLearnerCommand(JSONObject().put("cmd", "mode").put("on", true))
                                 }
                             }
-                        }
-
-                        override fun onMessage(nativeApp: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
-                            handleLearnerMessage(message)
-                            return null
+                            return GeckoResult.fromValue<Any>(JSONObject().put("cmds", cmds))
                         }
                     }, "browser")
                 }
@@ -1365,25 +1358,29 @@ class UnifiedBrowserActivity : Activity() {
         }
     }
 
-    private fun sendLearnerCommand(command: JSONObject): Boolean {
-        val port = learnerPort ?: return false
-        return try {
-            port.postMessage(command)
-            true
-        } catch (_: Exception) {
-            false
+    private fun toLearnerJson(message: Any): JSONObject? = try {
+        when (message) {
+            is JSONObject -> message
+            is String -> JSONObject(message)
+            is Map<*, *> -> JSONObject(message as Map<*, *>)
+            else -> null
         }
+    } catch (_: Exception) { null }
+
+    private fun sendLearnerCommand(command: JSONObject): Boolean {
+        synchronized(learnerCommandQueue) {
+            if (learnerCommandQueue.size > 60) learnerCommandQueue.clear()
+            learnerCommandQueue.add(command)
+        }
+        return true
+    }
+
+    private fun clearLearnerCommands() {
+        synchronized(learnerCommandQueue) { learnerCommandQueue.clear() }
     }
 
     private fun handleLearnerMessage(message: Any) {
-        val json = try {
-            when (message) {
-                is JSONObject -> message
-                is String -> JSONObject(message)
-                is Map<*, *> -> JSONObject(message as Map<*, *>)
-                else -> null
-            }
-        } catch (_: Exception) { null } ?: return
+        val json = toLearnerJson(message) ?: return
         handler.post {
             when (json.optString("type")) {
                 "learner_ready" -> {
@@ -1435,6 +1432,7 @@ class UnifiedBrowserActivity : Activity() {
         if (!learningRecording) { toast("无法开始学习"); return }
         learningStartUrl = url
         addLearningBall()
+        BrowserTaskService.start(this, "正在后台运行学习记录任务")
         if (!sendLearnerCommand(JSONObject().put("cmd", "mode").put("on", true))) {
             toast("学习已开始，等待页面组件就绪…")
         } else {
@@ -1480,13 +1478,28 @@ class UnifiedBrowserActivity : Activity() {
         sendLearnerCommand(JSONObject().put("cmd", "mode").put("on", false))
         learningBall?.let { rootFrame.removeView(it) }
         learningBall = null
+        clearLearnerCommands()
         if (!save) {
             learningPlugin.cancelLearning()
+            if (!replayRunning) BrowserTaskService.stop(this)
             toast("已放弃本次学习")
             return
         }
         val saved = learningPlugin.stopLearning()
+        if (!replayRunning) BrowserTaskService.stop(this)
         toast(if (saved == null) "没有记录到操作步骤" else "学习完成，已保存：${saved.name}（${saved.steps.size} 步）")
+    }
+
+    private fun minimizeBrowser() {
+        try {
+            if (learningRecording || replayRunning) {
+                BrowserTaskService.start(this, if (replayRunning) "正在后台自动执行采集任务" else "正在后台运行学习记录任务")
+            }
+            moveTaskToBack(true)
+            toast("已最小化，浏览器任务继续在后台运行")
+        } catch (e: Exception) {
+            toast("最小化失败：" + (e.message ?: "未知错误"))
+        }
     }
 
     private fun showLearningPlugin() {
@@ -1560,6 +1573,7 @@ class UnifiedBrowserActivity : Activity() {
         replayIndex = 0
         replayRunning = true
         replayScheduled = false
+        BrowserTaskService.start(this, "正在后台自动执行采集任务")
         if (workflow.startUrl.startsWith("https://") && activeTab().url != workflow.startUrl) {
             navigateTo(workflow.startUrl)
         }
@@ -1582,14 +1596,14 @@ class UnifiedBrowserActivity : Activity() {
         if (workflow == null) { finishReplay(false); return }
         if (replayIndex >= workflow.steps.size) {
             val id = java.util.UUID.randomUUID().toString()
-            learnerCallbacks[id] = { json -> finishReplay(true, json.optString("text")) }
+            learnerCallbacks[id] = { json -> finishReplay(true, json.optString("text"), json.optJSONObject("quota")) }
             val sent = sendLearnerCommand(JSONObject().put("cmd", "extract_text").put("id", id))
             if (!sent) { toast("学习组件未就绪，无法读取页面"); finishReplay(false) }
             else handler.postDelayed({
                 if (learnerCallbacks.remove(id) != null && replayRunning) {
                     toast("读取页面超时"); finishReplay(false)
                 }
-            }, 6000L)
+            }, 15000L)
             return
         }
         val step = workflow.steps[replayIndex]
@@ -1628,26 +1642,40 @@ class UnifiedBrowserActivity : Activity() {
                 toast("自动执行超时，请重试")
                 finishReplay(false)
             }
-        }, 6000L)
+        }, 15000L)
     }
 
-    private fun finishReplay(success: Boolean, text: String = "") {
+    private fun finishReplay(success: Boolean, text: String = "", quota: JSONObject? = null) {
         replayRunning = false
         replayScheduled = false
         learnerCallbacks.clear()
+        clearLearnerCommands()
+        if (!learningRecording) BrowserTaskService.stop(this)
         if (!success) return
         var saved = false
-        if (learningAccountId.isNotBlank() && text.isNotBlank()) {
-            saved = saveReplayStats(text)
+        if (learningAccountId.isNotBlank() && (text.isNotBlank() || quota != null)) {
+            saved = saveReplayStats(text, quota)
         }
         toast(if (saved) "自动执行完成，已更新机场采集结果" else "自动执行完成")
     }
 
-    private fun saveReplayStats(text: String): Boolean {
+    private fun saveReplayStats(text: String, quota: JSONObject? = null): Boolean {
         return try {
             val prefs = getSharedPreferences("gl_data", MODE_PRIVATE)
             val all = try { JSONObject(prefs.getString("airport_stats", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
             val record = all.optJSONObject(learningAccountId) ?: JSONObject()
+            var parsedFromQuota = false
+            if (quota != null) {
+                val qTotal = quota.optDouble("totalGb", 0.0)
+                val qUsed = quota.optDouble("usedGb", 0.0)
+                val qRemain = quota.optDouble("remainingGb", 0.0)
+                val qExpiry = quota.optString("expiresText")
+                if (qTotal > 0.0) { record.put("totalGb", qTotal); parsedFromQuota = true }
+                if (qUsed > 0.0) { record.put("lastUsedGb", qUsed); parsedFromQuota = true }
+                if (qRemain > 0.0) { record.put("remainingGb", qRemain); parsedFromQuota = true }
+                if (qExpiry.isNotBlank()) { record.put("expiresText", qExpiry); parsedFromQuota = true }
+            }
+            if (!parsedFromQuota) {
             val quota = Regex("到期[：:]\\s*([^\\n]+)[\\s\\S]*?剩余[：:]\\s*([0-9.]+)\\s*GB[\\s\\S]*?已用[：:]\\s*([0-9.]+)\\s*GB\\s*/\\s*总量[：:]\\s*([0-9.]+)\\s*GB").find(text)
             if (quota != null) {
                 record.put("expiresText", quota.groupValues[1].trim())
@@ -1663,6 +1691,11 @@ class UnifiedBrowserActivity : Activity() {
                 if (used != null) record.put("lastUsedGb", used)
                 val expiry = Regex("(?:到期时间|到期|有效期)[：:]\\s*([^\\n]{4,30})").find(text)?.groupValues?.get(1)?.trim()
                 if (!expiry.isNullOrBlank()) record.put("expiresText", expiry)
+            }
+            }
+            if (!parsedFromQuota) {
+                val remain2 = quota?.optDouble("remainingGb", 0.0) ?: 0.0
+                if (remain2 > 0.0) record.put("remainingGb", remain2)
             }
             record.put("lastCheck", System.currentTimeMillis()).put("status", "学习自动执行完成")
             all.put(learningAccountId, record)
@@ -2787,12 +2820,16 @@ class UnifiedBrowserActivity : Activity() {
     }
 
     override fun onStop() {
-        try { activeTab().session?.setActive(false) } catch (_: Exception) {}
+        if (!learningRecording && !replayRunning) {
+            try { activeTab().session?.setActive(false) } catch (_: Exception) {}
+        }
         super.onStop()
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        clearLearnerCommands()
+        BrowserTaskService.stop(this)
         closeAllTabSessions()
         faviconExecutor.shutdownNow()
         super.onDestroy()
