@@ -951,7 +951,7 @@ class UnifiedBrowserActivity : Activity() {
                     refreshTabChrome()
                     if (pendingAutoLearning && success) {
                         pendingAutoLearning = false
-                        if (!learningRecording) startLearningFlow(hostLabel(session.url ?: tab.url), tab.url)
+                        if (!learningRecording) startLearningFlow(hostLabel(tab.url), tab.url)
                     }
                     if (learningRecording && success) {
                         sendLearnerCommand(JSONObject().put("cmd", "mode").put("on", true))
