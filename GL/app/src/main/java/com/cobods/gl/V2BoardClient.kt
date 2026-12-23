@@ -5,8 +5,8 @@ import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
-import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,10 +29,18 @@ class V2BoardClient(
     private val onAuthData: (String) -> Unit = {}
 ) {
     companion object {
-        // Default Rancho API origin. Prefer per-account configuration in production UI.
         const val DEFAULT_BASE_URL = "https://rancho.mcwy.net"
-        // GL uses the confirmed Rancho website/API origin; never silently switch to another host.
-        fun normalizeApiBase(value: String?): String = DEFAULT_BASE_URL
+        // Preserve a valid HTTPS API origin from account data; reject credentials and URL decorations.
+        fun normalizeApiBase(value: String?): String {
+            val candidate = value?.trim().orEmpty().ifBlank { DEFAULT_BASE_URL }
+            return try {
+                val uri = URI(candidate)
+                require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank())
+                require(uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null)
+                URI("https", null, uri.host, uri.port, uri.path?.trimEnd('/').orEmpty(), null, null)
+                    .toASCIIString().trimEnd('/')
+            } catch (_: Exception) { DEFAULT_BASE_URL }
+        }
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val MAX_RESPONSE_CHARS = 2_000_000
@@ -40,9 +48,24 @@ class V2BoardClient(
 
     private val baseUrl = baseUrl.trim().trimEnd('/')
     @Volatile private var authData: String = ""
-    @Volatile private var lastDiagnostic: JSONObject = JSONObject()
+    private val requestDiagnostic = object : ThreadLocal<JSONObject>() {
+        override fun initialValue(): JSONObject = JSONObject()
+    }
 
-    fun getLastDiagnostic(): JSONObject = JSONObject(lastDiagnostic.toString())
+    fun getLastDiagnostic(): JSONObject = JSONObject(requestDiagnostic.get().toString())
+
+    private fun markDiagnosticFailure(stage: String, error: Throwable) {
+        val current = requestDiagnostic.get()
+        current.put("result", "failed")
+            .put("failureStage", stage)
+            .put("exceptionClass", error.javaClass.simpleName)
+            .put("errorMessage", (error.message ?: "未知错误").take(240))
+            .put("finishedAt", System.currentTimeMillis())
+        if (!current.has("elapsedMs")) {
+            val started = current.optLong("startedAt", System.currentTimeMillis())
+            current.put("elapsedMs", (System.currentTimeMillis() - started).coerceAtLeast(0L))
+        }
+    }
 
     init {
         require(this.baseUrl.startsWith("https://")) { "接口地址必须使用 HTTPS" }
@@ -54,15 +77,20 @@ class V2BoardClient(
     fun login(): String {
         val payload = JSONObject().put("email", email).put("password", password)
         val result = requestRaw("/api/v1/passport/auth/login", "POST", null, payload)
-        val root = parseJson(result.first)
-        ensureBusinessSuccess(root, "登录失败")
-        val token = root.optJSONObject("data")?.optString("auth_data").orEmpty()
-        if (token.isBlank() || token == "null") {
-            throw V2BoardException("登录失败：接口未返回 data.auth_data")
+        return try {
+            val root = parseJson(result.first)
+            ensureBusinessSuccess(root, "登录失败")
+            val token = root.optJSONObject("data")?.optString("auth_data").orEmpty()
+            if (token.isBlank() || token == "null") {
+                throw V2BoardException("登录失败：接口未返回 data.auth_data")
+            }
+            authData = token
+            onAuthData(token)
+            token
+        } catch (error: Exception) {
+            markDiagnosticFailure("login_response", error)
+            throw error
         }
-        authData = token
-        onAuthData(token)
-        return token
     }
 
     fun getSubscribe(): JSONObject = authenticatedGet("/api/v1/user/getSubscribe")
@@ -104,7 +132,15 @@ class V2BoardClient(
             credential.optBoolean("is_active", false) || credential.optBoolean("enabled", false) ||
             credential.optBoolean("activated", false) || credential.optLong("activated_at", 0L) > 0L
         if (requireActive && !active) throw V2BoardException("凭证尚未确认启用")
-        val expiresAt = credential.optLong("expires_at", 0L) * 1000L
+        val rawExpiry = credential.optLong("expires_at", 0L)
+        val expiresAt = when {
+            rawExpiry <= 0L -> 0L
+            rawExpiry > 10_000_000_000L -> rawExpiry
+            else -> rawExpiry * 1000L
+        }
+        if (expiresAt > 0L && expiresAt <= System.currentTimeMillis()) {
+            throw V2BoardException("订阅凭证已过期，不能返回该订阅链接")
+        }
         return SubscribeCredentialResult(url, explicitlyUsed, expiresAt)
     }
 
@@ -116,17 +152,29 @@ class V2BoardClient(
     }
 
     @Synchronized
-    fun activateSubscribeCredential(): SubscribeCredentialResult {
+    fun activateSubscribeCredential(forceNew: Boolean = false): SubscribeCredentialResult {
+        return try {
+            activateSubscribeCredentialInternal(forceNew)
+        } catch (error: Exception) {
+            markDiagnosticFailure("credential_activation", error)
+            throw error
+        }
+    }
+
+    private fun activateSubscribeCredentialInternal(forceNew: Boolean): SubscribeCredentialResult {
         var credentials = getSubscribeCredentials()
         var first = credentials.optJSONObject(0)
 
-        // Issue once when no credential exists, then always verify using a fresh
-        // authoritative read. An issued URL alone is never proof of activation.
-        if (first == null) {
+        // Issue once when no credential exists, or when the locally tracked
+        // 10-minute subscription window has expired. Always verify using a fresh
+        // authoritative read; an issued URL alone is never proof of activation.
+        if (first == null || forceNew) {
             authenticatedPost("/api/v1/user/issueSubscribeCredential", JSONObject())
             credentials = getSubscribeCredentials()
-            first = credentials.optJSONObject(0)
-                ?: throw V2BoardException("凭证签发请求已完成，但服务器仍未返回凭证")
+            first = if (forceNew) {
+                credentials.optJSONObject(credentials.length() - 1)
+            } else credentials.optJSONObject(0)
+            first = first ?: throw V2BoardException("凭证签发请求已完成，但服务器仍未返回凭证")
         }
 
         val id = first.optString("credential_id")
@@ -159,44 +207,64 @@ class V2BoardClient(
                 break
             }
         }
-        val authoritative = verified ?: latest.optJSONObject(0)
-            ?: throw V2BoardException("无法读取服务器最新凭证状态")
+        val authoritative = verified
+            ?: throw V2BoardException("服务器最新凭证列表中找不到本次激活的凭证，已停止返回其他凭证")
         return credentialResult(authoritative, requireActive = true)
     }
 
     private fun authenticatedPost(path: String, body: JSONObject): JSONObject {
-        if (authData.isBlank()) login()
-        var response = requestRaw(path, "POST", authData, body)
-        if (response.second == HttpURLConnection.HTTP_UNAUTHORIZED ||
-            response.second == HttpURLConnection.HTTP_FORBIDDEN) {
-            synchronized(this) { login() }
-            response = requestRaw(path, "POST", authData, body)
+        var tokenUsed = synchronized(this) {
+            if (authData.isBlank()) login()
+            authData
+        }
+        var response = requestRaw(path, "POST", tokenUsed, body)
+        if (response.second == HttpURLConnection.HTTP_UNAUTHORIZED) {
+            synchronized(this) {
+                if (authData == tokenUsed) login()
+                tokenUsed = authData
+            }
+            response = requestRaw(path, "POST", tokenUsed, body)
         }
         if (response.second !in 200..299) {
-            throw V2BoardException("接口请求失败（HTTP " + response.second + "）：" + safeError(response.first))
+            val error = V2BoardException("接口请求失败（HTTP " + response.second + "）：" + safeError(response.first))
+            markDiagnosticFailure("http", error); throw error
         }
-        val root = parseJson(response.first)
-        ensureBusinessSuccess(root, "接口请求失败")
-        return root
+        return try {
+            parseJson(response.first).also { ensureBusinessSuccess(it, "接口请求失败") }
+        } catch (error: Exception) {
+            markDiagnosticFailure("response_parse_or_business", error); throw error
+        }
     }
 
     private fun authenticatedGet(path: String): JSONObject {
-        if (authData.isBlank()) login()
-        var response = requestRaw(path, "GET", authData, null)
-        if (response.second == HttpURLConnection.HTTP_UNAUTHORIZED ||
-            response.second == HttpURLConnection.HTTP_FORBIDDEN) {
-            synchronized(this) { login() }
-            response = requestRaw(path, "GET", authData, null)
+        var tokenUsed = synchronized(this) {
+            if (authData.isBlank()) login()
+            authData
+        }
+        var response = requestRaw(path, "GET", tokenUsed, null)
+        if (response.second == HttpURLConnection.HTTP_UNAUTHORIZED) {
+            synchronized(this) {
+                if (authData == tokenUsed) login()
+                tokenUsed = authData
+            }
+            response = requestRaw(path, "GET", tokenUsed, null)
         }
         if (response.second !in 200..299) {
-            throw V2BoardException("接口请求失败（HTTP ${response.second}）：${safeError(response.first)}")
+            val error = V2BoardException("接口请求失败（HTTP ${response.second}）：" + safeError(response.first))
+            markDiagnosticFailure("http", error); throw error
         }
-        val root = parseJson(response.first)
-        ensureBusinessSuccess(root, "接口请求失败")
-        return root
+        return try {
+            parseJson(response.first).also { ensureBusinessSuccess(it, "接口请求失败") }
+        } catch (error: Exception) {
+            markDiagnosticFailure("response_parse_or_business", error); throw error
+        }
     }
 
     private fun requestRaw(path: String, method: String, token: String?, body: JSONObject?): Pair<String, Int> {
+        val startedAt = System.currentTimeMillis()
+        var phase = "connect"
+        requestDiagnostic.set(JSONObject().put("httpStatus", "").put("endpoint", path)
+            .put("method", method).put("responsePreview", "").put("phase", phase).put("startedAt", startedAt))
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
@@ -204,16 +272,20 @@ class V2BoardClient(
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 useCaches = false
+                instanceFollowRedirects = false
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 token?.takeIf { it.isNotBlank() }?.let { setRequestProperty("Authorization", it) }
                 if (body != null) {
+                    phase = "write"
                     doOutput = true
                     outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
                 }
             }
+            phase = "response_headers"
             val code = connection.responseCode
             val contentType = connection.contentType.orEmpty()
+            phase = "read_body"
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.use { input ->
                 BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
@@ -227,11 +299,9 @@ class V2BoardClient(
                     out.toString()
                 }
             }.orEmpty()
-            lastDiagnostic = JSONObject()
-                .put("httpStatus", code)
-                .put("endpoint", path)
-                .put("method", method)
-                .put("contentType", contentType.ifBlank { "未提供" })
+            val finishedAt = System.currentTimeMillis()
+            requestDiagnostic.set(JSONObject().put("httpStatus", code).put("endpoint", path)
+                .put("method", method).put("contentType", contentType.ifBlank { "未提供" })
                 .put("responseType", when {
                     text.isBlank() -> "EMPTY"
                     contentType.contains("json", true) -> "JSON"
@@ -239,16 +309,19 @@ class V2BoardClient(
                     else -> "TEXT"
                 })
                 .put("responsePreview", redactResponse(text).take(1200))
-                .put("checkedAt", System.currentTimeMillis())
+                .put("phase", "complete").put("startedAt", startedAt).put("finishedAt", finishedAt)
+                .put("elapsedMs", finishedAt - startedAt)
+                .put("result", if (code in 200..299) "http_success" else "http_failure"))
             return text to code
         } catch (e: java.net.SocketTimeoutException) {
-            throw V2BoardException("网络请求超时，请检查网络或机场服务器状态", e)
+            val error = V2BoardException("网络请求超时（阶段：${phase}），请检查网络或机场服务器状态", e)
+            markDiagnosticFailure(phase, error); throw error
         } catch (e: java.net.UnknownHostException) {
-            throw V2BoardException("无法连接机场 API 域名，请检查 BASE_URL 和网络", e)
-        } catch (e: V2BoardException) {
-            throw e
+            val error = V2BoardException("无法连接机场 API 域名，请检查 BASE_URL 和网络", e)
+            markDiagnosticFailure(phase, error); throw error
         } catch (e: Exception) {
-            throw V2BoardException("网络请求异常：${e.message ?: "未知错误"}", e)
+            val error = if (e is V2BoardException) e else V2BoardException("网络请求异常（阶段：${phase}）：${e.message ?: "未知错误"}", e)
+            markDiagnosticFailure(phase, error); throw error
         } finally {
             connection?.disconnect()
         }
@@ -276,11 +349,10 @@ class V2BoardClient(
 
     private fun redactResponse(body: String): String {
         var safe = body
-        val keys = listOf("auth_data", "authorization", "password", "subscribe_url", "token", "access_token", "refresh_token", "cookie")
-        for (key in keys) {
-            val pattern = Regex("(?i)([\\\"']?" + Regex.escape(key) + "[\\\"']?\\s*[:=]\\s*[\\\"'])(.*?)([\\\"'])")
-            safe = pattern.replace(safe) { m -> m.groupValues[1] + "[已隐藏]" + m.groupValues[3] }
-        }
+        val pattern = Regex("""(?i)(["']?(?:auth_data|authorization|password|passwd|email|subscribe_url|token|access_token|refresh_token|cookie|set-cookie)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,\s}&]+)""")
+        safe = pattern.replace(safe) { it.groupValues[1] + "\"[已隐藏]\"" }
+        safe = safe.replace(Regex("""(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
+        safe = safe.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]")
         return safe
     }
 
@@ -352,7 +424,7 @@ class V2BoardClient(
             totals[0] += upload
             totals[1] += download
             totals[2] += ((upload.toDouble() + download.toDouble()) * rate).toLong()
-            val rateIndex = when (rate.toInt()) { 1 -> 3; 2 -> 5; 3 -> 7; else -> -1 }
+            val rateIndex = when (rate) { 1.0 -> 3; 2.0 -> 5; 3.0 -> 7; else -> -1 }
             if (rateIndex >= 0) {
                 totals[rateIndex] += upload
                 totals[rateIndex + 1] += download

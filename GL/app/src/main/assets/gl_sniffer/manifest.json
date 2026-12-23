@@ -1,0 +1,19 @@
+{
+  "manifest_version": 2,
+  "name": "GL-web Resource Sniffer",
+  "version": "1.0",
+  "description": "Reports media and file requests to the GL-web browser for its resource panel.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "gl-sniffer@cobods.tech"
+    }
+  },
+  "permissions": [
+    "webRequest",
+    "nativeMessaging",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  }
+}

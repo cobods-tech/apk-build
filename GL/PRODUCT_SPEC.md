@@ -1,7 +1,7 @@
-# GL — Product Specification
+# GL-web 4.9 — Product Specification
 
 ## Product boundary
-GL is a standalone Android application. It is not the V3.8.3 notes application and must not import, copy, link, or reuse any of that application's source, UI, data model, assets, or features. This specification is the sole product basis for GL.
+GL-web is the separately named 4.9 web edition packaged in an Android WebView shell. It is not the V3.8.3 notes application and must not import, copy, link, or reuse any of that application's source, UI, data model, assets, or features. This specification is the sole product basis for GL.
 
 ## Product modules
 1. Airport Center
@@ -23,7 +23,7 @@ GL is a standalone Android application. It is not the V3.8.3 notes application a
    - Scan QR codes for TV / Apple TV sign-in flows for Netflix, YouTube, HBO Max, Disney+, and Amazon.
    - Validate scanned content and open supported HTTPS URLs in a new in-app browser tab.
 5. In-app Browser
-   - Up to three tabs, address bar, navigation controls, QR-to-new-tab.
+   - Up to 20 tabs with compact bottom address bar, quick tab strip, tab manager sheet and two-page swipe menu, navigation controls and QR-to-new-tab.
    - End/close controls and automatic cleanup after two minutes when idle.
    - Manual close immediately destroys WebViews and clears cookies, web storage, cache, history and form data.
    - Browser session data is separate from encrypted GL account credentials.
@@ -59,3 +59,14 @@ GL is a standalone Android application. It is not the V3.8.3 notes application a
 - The Statistics sheet has four horizontally scrollable columns on narrow phones: expiry/last collection; daily upload/download chart; hourly upload/download chart; and collection return-code plus subscription activation-time logs.
 - Daily charts use `getTrafficLog` rows. Hourly upload/download values are derived from changes in the authenticated `u` and `d` counters during GL sampling; older hourly values are not reconstructed.
 - Each subscription-button tap requests credential activation (or issues a credential if none exists) and copies the returned HTTPS URL. The same provider URL is not logged or stored in local web storage. A per-account 10-minute deadline is persisted locally, and a server-reported used marker is the only source for the “已使用” label.
+
+
+## S1.4.7 global operation feedback
+- Add a compact black global operation panel above the bottom capsule navigation. The collapsed state shows the latest account, local time to seconds, and current action; expanded state shows a scrollable chronological log.
+- The panel is informational only and must not intercept page interactions or cover bottom navigation controls. It reserves space around the floating action orb.
+- Collection stages are derived from persisted WorkManager state and real worker progress; queued, collection, traffic-history, order, save, refresh, completion, and failure messages must not be fabricated.
+- Subscription activation/copy and airport login actions are reported in the same panel. Independent tasks can append events without blocking one another.
+- After all tracked work completes, retain the final message for five seconds, then collapse and hide. A new event cancels the hide timer.
+- Keep all existing local account data, credentials, subscription templates, theme settings, and application signing identity intact.
+
+- Release packaging uses the exact `GL-S1.4.7.apk` filename for both verification and published release asset.

@@ -23,31 +23,26 @@ import android.webkit.ValueCallback
 import android.net.Uri
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.Data
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.google.zxing.integration.android.IntentIntegrator
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 import java.util.UUID
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var root: FrameLayout
+    private var collectionCoordinator: AirportCollectionCoordinator? = null
     private var backupFileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingBackupJson: String? = null
     private val prefs by lazy { getSharedPreferences("gl_data", Context.MODE_PRIVATE) }
     private val accountKeyAlias = "gl_streaming_accounts_key"
     private val activationInProgress = mutableSetOf<String>()
+    private val collectionStateLock = Any()
 
     private fun accountSecretKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -113,11 +108,43 @@ class MainActivity : Activity() {
         }
         web.webViewClient = WebViewClient()
         web.addJavascriptInterface(Bridge(), "GLNative")
-        setContentView(web)
+        root = FrameLayout(this)
+        root.addView(web, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
         web.loadUrl("file:///android_asset/index.html")
-        if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
+        glAutoUpdater = GlAutoUpdater(this)
+        glAutoUpdater.start()
+        // Cancel the retired API collector and hourly scheduler left by older GL builds.
+        WorkManager.getInstance(this).cancelUniqueWork("gl_airport_hourly")
+        WorkManager.getInstance(this).cancelUniqueWork("gl_airport_manual")
+        prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
+        recoverInterruptedLegacyCollection()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 301)
+        }
+    }
+
+    private fun recoverInterruptedLegacyCollection() {
+        val taskId = prefs.getString("active_legacy_collection_task", "").orEmpty()
+        if (taskId.isBlank()) return
+        try {
+            val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+            val keys = all.keys()
+            while (keys.hasNext()) {
+                val id = keys.next()
+                val state = all.optJSONObject(id) ?: continue
+                if (state.optString("taskId") == taskId && state.optString("stage") in setOf("queued", "collecting")) {
+                    state.put("stage", "failed").put("progress", 0)
+                        .put("error", "应用重启，网页采集任务中断")
+                        .put("updatedAt", System.currentTimeMillis())
+                }
+            }
+            prefs.edit().putString("airport_collection_state", all.toString())
+                .remove("active_legacy_collection_task").commit()
+        } catch (_: Exception) {
+            prefs.edit().remove("active_legacy_collection_task").apply()
         }
     }
 
@@ -128,41 +155,55 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun enqueueAirportCollection(accountId: String? = null): String {
-        if (!prefs.getBoolean("airport_monitor_enabled", true)) return ""
-        val taskId = UUID.randomUUID().toString()
-        val data = Data.Builder().putString("taskId", taskId).apply {
-            if (!accountId.isNullOrBlank()) putString("accountId", accountId)
-        }.build()
-        val request = OneTimeWorkRequestBuilder<AirportMonitorWorker>()
-            .setInputData(data)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .addTag("gl_airport_manual")
-            .build()
-        WorkManager.getInstance(this).enqueueUniqueWork(
-            "gl_airport_manual", ExistingWorkPolicy.REPLACE, request
-        )
-        return taskId
+    private fun sanitizeDiagnosticPreview(raw: String): String {
+        if (!BuildConfig.DEBUG) return ""
+        val secretPattern = Regex("""(?i)(["']?(?:auth_data|password|passwd|email|username|loginUser|loginPassword|authorization|token|access_token|refresh_token|subscribe_url|cookie|set-cookie)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,\s}&]+)""")
+        val safe = secretPattern.replace(raw) { it.groupValues[1] + "\"[已隐藏]\"" }
+        val noBearer = safe.replace(Regex("""(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"""), "Bearer [已隐藏]")
+        return noBearer.replace(Regex("""https?://[^\s"'<>]+"""), "[链接已隐藏]").take(800)
     }
 
-    private fun scheduleMonitor() {
-        // Align the first recurring snapshot to Beijing local :05. WorkManager may defer it for battery/network policy.
-        val now = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
-        val next = (now.clone() as java.util.Calendar).apply {
-            set(java.util.Calendar.MINUTE, 5)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-            if (timeInMillis <= now.timeInMillis) add(java.util.Calendar.HOUR_OF_DAY, 1)
-        }
-        val initialDelay = (next.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
-        val sampleData = Data.Builder().putBoolean("hourlySample", true).build()
-        val request = PeriodicWorkRequestBuilder<AirportMonitorWorker>(1, TimeUnit.HOURS)
-            .setInputData(sampleData)
-            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
-            .build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork("gl_airport_hourly", ExistingPeriodicWorkPolicy.UPDATE, request)
+    private fun persistSubscribeDiagnostic(
+        accountId: String,
+        client: V2BoardClient?,
+        outcome: String,
+        errorMessage: String = ""
+    ) {
+        if (!BuildConfig.DEBUG) return
+        try {
+            val diagnostic = client?.getLastDiagnostic() ?: JSONObject()
+            val httpStatus = diagnostic.optString("httpStatus", "")
+            val endpoint = diagnostic.optString("endpoint", "").substringBefore("?").take(160)
+            val responsePreview = sanitizeDiagnosticPreview(diagnostic.optString("responsePreview", ""))
+            val now = System.currentTimeMillis()
+            val row = JSONObject()
+                .put("time", now)
+                .put("result", diagnostic.optString("result", outcome))
+                .put("httpStatus", httpStatus)
+                .put("endpoint", endpoint)
+                .put("method", diagnostic.optString("method"))
+                .put("elapsedMs", diagnostic.optLong("elapsedMs", -1L))
+                .put("phase", diagnostic.optString("phase"))
+                .put("failureStage", diagnostic.optString("failureStage"))
+                .put("exceptionClass", diagnostic.optString("exceptionClass"))
+                .put("responsePreview", responsePreview)
+            if (errorMessage.isNotBlank()) row.put("message", errorMessage.take(180))
+            val logsKey = "subscribe_logs_" + accountId
+            val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+            logs.put(row)
+            while (logs.length() > 100) logs.remove(0)
+            prefs.edit().putString(logsKey, logs.toString()).apply()
+            val detail = buildString {
+                append("结果：").append(diagnostic.optString("result", outcome))
+                if (endpoint.isNotBlank()) append("；接口：").append(diagnostic.optString("method")).append(" ").append(endpoint)
+                val elapsed = diagnostic.optLong("elapsedMs", -1L)
+                if (elapsed >= 0L) append("；耗时：").append(elapsed).append("ms")
+                val stage = diagnostic.optString("failureStage").ifBlank { diagnostic.optString("phase") }
+                if (stage.isNotBlank()) append("；阶段：").append(stage)
+                if (errorMessage.isNotBlank()) append("；错误：").append(errorMessage.take(180))
+            }
+            appendMessageLog("scrape", "机场订阅接口诊断", detail, httpStatus, responsePreview)
+        } catch (_: Exception) { }
     }
 
     @Synchronized
@@ -173,26 +214,36 @@ class MainActivity : Activity() {
             rows.put(JSONObject().put("type", type).put("title", title).put("detail", detail.take(1200))
                 .put("time", System.currentTimeMillis()).put("httpStatus", httpStatus)
                 .put("preview", preview.take(2400)))
-            while (rows.length() > 100) rows.remove(0)
+            while (rows.length() > 500) rows.remove(0)
             prefs.edit().putString(key, rows.toString()).apply()
         } catch (_: Exception) { }
     }
 
     inner class Bridge {
+        @JavascriptInterface fun checkForUpdates() { runOnUiThread { if (::glAutoUpdater.isInitialized) glAutoUpdater.checkForUpdates(true) } }
+        @JavascriptInterface fun openBrowserHome() {
+            runOnUiThread {
+                val collecting = !prefs.getString("active_legacy_collection_task", "").isNullOrBlank()
+                val url = prefs.getString("active_airport_browser_url", "").orEmpty()
+                // The general Browser tab always opens the new GeckoView browser shell.
+                // Airport collection/login WebView flows remain isolated in their dedicated paths.
+                val intent = Intent(this@MainActivity, UnifiedBrowserActivity::class.java)
+                if (collecting && url.startsWith("https://")) intent.putExtra("url", url)
+                startActivity(intent)
+            }
+        }
         @JavascriptInterface fun saveAirports(json: String) {
             try {
                 val incoming = JSONArray(json); val publicRows = JSONArray(); val secrets = JSONObject()
                 for (i in 0 until incoming.length()) {
                     val item = incoming.optJSONObject(i) ?: continue
                     val copy = JSONObject(item.toString()); val id = copy.optString("id", i.toString())
-                    copy.put("baseUrl", V2BoardClient.normalizeApiBase(copy.optString("baseUrl")))
                     val login = JSONObject().put("loginUrl", copy.optString("loginUrl")).put("loginUser", copy.optString("loginUser")).put("loginPassword", copy.optString("loginPassword"))
                     if (login.optString("loginUser").isNotBlank() || login.optString("loginPassword").isNotBlank()) secrets.put(id, login)
                     copy.remove("loginUser"); copy.remove("loginPassword"); publicRows.put(copy)
                 }
                 prefs.edit().putString("airport_accounts", publicRows.toString()).putString("airport_credentials_enc", encryptAccounts(secrets.toString())).apply()
             } catch (_: Exception) { }
-            if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
         }
         @JavascriptInterface fun loadAirports(): String {
             val rows = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
@@ -210,16 +261,11 @@ class MainActivity : Activity() {
             appendMessageLog(safeType, title, detail)
         }
         @JavascriptInterface fun loadMessageLogs(): String = prefs.getString("message_logs", "[]") ?: "[]"
-        @JavascriptInterface fun loadBrowserProgress(): String = prefs.getString("browser_progress", "{}") ?: "{}"
         @JavascriptInterface fun saveAirportStats(json: String) {
             try { prefs.edit().putString("airport_stats", JSONObject(json).toString()).apply() } catch (_: Exception) { }
         }
         @JavascriptInterface fun saveMessageLogs(json: String) {
-            try {
-                val rows = JSONArray(json)
-                while (rows.length() > 100) rows.remove(0)
-                prefs.edit().putString("message_logs", rows.toString()).apply()
-            } catch (_: Exception) { }
+            try { prefs.edit().putString("message_logs", JSONArray(json).toString()).apply() } catch (_: Exception) { }
         }
         @JavascriptInterface fun saveBackupFile(json: String): Boolean {
             if (json.isBlank() || json.length > 15 * 1024 * 1024) return false
@@ -268,11 +314,7 @@ class MainActivity : Activity() {
                 val data = JSONObject(json)
                 val editor = prefs.edit()
                 if (data.has("airportStats")) editor.putString("airport_stats", data.optJSONObject("airportStats")?.toString() ?: "{}")
-                if (data.has("messageLogs")) {
-                    val messageLogs = data.optJSONArray("messageLogs") ?: JSONArray()
-                    while (messageLogs.length() > 100) messageLogs.remove(0)
-                    editor.putString("message_logs", messageLogs.toString())
-                }
+                if (data.has("messageLogs")) editor.putString("message_logs", data.optJSONArray("messageLogs")?.toString() ?: "[]")
                 if (data.has("subscribeTemplate")) editor.putString("subscribe_template", data.optString("subscribeTemplate"))
                 if (data.has("monitorEnabled")) editor.putBoolean("airport_monitor_enabled", data.optBoolean("monitorEnabled", true))
                 val states = data.optJSONObject("subscribeStates") ?: JSONObject()
@@ -289,8 +331,9 @@ class MainActivity : Activity() {
                     editor.putString("subscribe_logs_" + id, logs.optJSONArray(id)?.toString() ?: "[]")
                 }
                 if (!editor.commit()) return false
-                if (prefs.getBoolean("airport_monitor_enabled", true)) scheduleMonitor()
-                else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+                prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
+                WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+                WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_manual")
                 true
             } catch (_: Exception) { false }
         }
@@ -308,15 +351,35 @@ class MainActivity : Activity() {
                     val item = found ?: return@runOnUiThread; val url = item.optString("loginUrl").trim(); val uri = android.net.Uri.parse(url)
                     appendMessageLog("operation", "点击机场登录", item.optString("name"))
                     if (uri.scheme != "https" || uri.host.isNullOrBlank()) { showNotice("无法打开机场登录页", "请先为该机场填写 HTTPS 登录网址"); return@runOnUiThread }
-                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                        .putExtra("url", url).putExtra("account_email", item.optString("loginUser"))
-                        .putExtra("account_password", item.optString("loginPassword"))
-                        .putExtra("airport_login", true).putExtra("auto_login", true)
-                        .putExtra("account_label", item.optString("name")).putExtra("airport_id", accountId))
+                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java).putExtra("url", url).putExtra("account_email", item.optString("loginUser")).putExtra("account_password", item.optString("loginPassword")).putExtra("airport_login", true).putExtra("airport_id", accountId))
                 } catch (_: Exception) { showNotice("无法打开机场登录页", "请检查登录网址和账号资料") }
             }
         }
+        @JavascriptInterface fun openAirportLearning(accountId: String) {
+            runOnUiThread {
+                try {
+                    val accounts = JSONArray(loadAirports())
+                    var found: JSONObject? = null
+                    for (i in 0 until accounts.length()) {
+                        val item = accounts.optJSONObject(i)
+                        if (item?.optString("id") == accountId) { found = item; break }
+                    }
+                    val item = found ?: return@runOnUiThread
+                    val url = item.optString("loginUrl").trim()
+                    val uri = android.net.Uri.parse(url)
+                    if (uri.scheme != "https" || uri.host.isNullOrBlank()) { showNotice("无法打开学习模式", "请先为该机场填写 HTTPS 登录网址"); return@runOnUiThread }
+                    appendMessageLog("operation", "进入机场学习模式（GeckoView）", item.optString("name"))
+                    startActivity(Intent(this@MainActivity, UnifiedBrowserActivity::class.java)
+                        .putExtra("url", url)
+                        .putExtra("account_email", item.optString("loginUser"))
+                        .putExtra("account_password", item.optString("loginPassword"))
+                        .putExtra("start_learning", true)
+                        .putExtra("airport_id", accountId))
+                } catch (_: Exception) { showNotice("无法打开学习模式", "请检查登录网址和账号资料") }
+            }
+        }
+        @JavascriptInterface fun loadLearningSummary(): String =
+            try { BrowserLearningPlugin(this@MainActivity).accountSummaries().toString() } catch (_: Exception) { "{}" }
         @JavascriptInterface fun openAccountLogin(url: String, accountId: String) {
             runOnUiThread {
                 try {
@@ -331,38 +394,64 @@ class MainActivity : Activity() {
                     val item = found ?: return@runOnUiThread
                     appendMessageLog("operation", "点击流媒体登录", item.optString("service") + " · " + item.optString("username"))
                     startActivity(Intent(this@MainActivity, BrowserActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                         .putExtra("url", url)
                         .putExtra("account_email", item.optString("username"))
-                        .putExtra("account_password", item.optString("password"))
-                        .putExtra("airport_login", true).putExtra("auto_login", true)
-                        .putExtra("account_label", item.optString("service") + " · " + item.optString("username")))
+                        .putExtra("account_password", item.optString("password")))
                 } catch (_: Exception) { showNotice("无法打开登录页", "请检查账号资料和登录网址") }
             }
         }
         @JavascriptInterface fun openBrowser(url: String) {
             runOnUiThread {
                 try {
-                    val clean = url.trim()
-                    if (clean.isNotEmpty()) {
-                        val uri = android.net.Uri.parse(clean)
-                        if (uri.scheme != "https" && uri.scheme != "http") return@runOnUiThread
+                    val uri = android.net.Uri.parse(url)
+                    if (uri.scheme == "https" || uri.scheme == "http") {
+                        startActivity(Intent(this@MainActivity, UnifiedBrowserActivity::class.java).putExtra("url", url))
                     }
-                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                        .putExtra("url", clean))
                 } catch (_: Exception) {}
             }
         }
-        @JavascriptInterface fun isAirportMonitoringEnabled(): Boolean = prefs.getBoolean("airport_monitor_enabled", true)
+        @JavascriptInterface fun isAirportMonitoringEnabled(): Boolean = false
         @JavascriptInterface fun setAirportMonitoring(enabled: Boolean) {
-            prefs.edit().putBoolean("airport_monitor_enabled", enabled).apply()
-            if (enabled) scheduleMonitor() else WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+            prefs.edit().putBoolean("airport_monitor_enabled", false).apply()
+            WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_hourly")
+            WorkManager.getInstance(this@MainActivity).cancelUniqueWork("gl_airport_manual")
         }
-        @JavascriptInterface fun runAirportCheck(): String = enqueueAirportCollection()
+        @JavascriptInterface fun runAirportCheck(): String = startLegacyAirportCollection(null)
 
         @JavascriptInterface fun runAirportCheckForAccount(accountId: String): String =
-            enqueueAirportCollection(accountId)
+            startLegacyAirportCollection(accountId)
+
+        private fun startLegacyAirportCollection(accountId: String?): String {
+            val source = JSONArray(loadAirports())
+            val selected = JSONArray()
+            val states = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
+            val taskId = UUID.randomUUID().toString()
+            for (i in 0 until source.length()) {
+                val row = source.optJSONObject(i) ?: continue
+                val id = row.optString("id", i.toString())
+                if (accountId.isNullOrBlank() && !row.optBoolean("enabled", true)) continue
+                if (!accountId.isNullOrBlank() && id != accountId) continue
+                selected.put(row)
+                states.put(id, JSONObject().put("taskId", taskId).put("stage", "queued")
+                    .put("progress", 3).put("updatedAt", System.currentTimeMillis()).put("error", ""))
+            }
+            if (selected.length() == 0) return ""
+            synchronized(collectionStateLock) {
+                if (!prefs.getString("active_legacy_collection_task", "").isNullOrBlank() || collectionCoordinator != null) return ""
+                if (!prefs.edit().putString("airport_collection_state", states.toString())
+                        .putString("active_legacy_collection_task", taskId).commit()) return ""
+            }
+            appendMessageLog("operation", "启动机场网页采集", "按账号顺序逐个登录、读取套餐/流量/订单并清理会话")
+            runOnUiThread {
+                collectionCoordinator = AirportCollectionCoordinator(
+                    this@MainActivity, root, selected.toString(), taskId
+                ) {
+                    collectionCoordinator = null
+                    prefs.edit().remove("active_legacy_collection_task").apply()
+                }.start()
+            }
+            return taskId
+        }
 
         @JavascriptInterface fun loadAirportCollectionStates(): String =
             prefs.getString("airport_collection_state", "{}") ?: "{}"
@@ -382,7 +471,7 @@ class MainActivity : Activity() {
                 val all = JSONObject(prefs.getString("airport_collection_state", "{}") ?: "{}")
                 val state = all.optJSONObject(accountId) ?: return false
                 if (state.optString("taskId") != taskId || state.optString("stage") != "refreshed") return false
-                state.put("stage", "complete").put("progress", 100).put("completedAt", System.currentTimeMillis())
+                state.put("stage", "complete").put("progress", 100)
                 all.put(accountId, state)
                 prefs.edit().putString("airport_collection_state", all.toString()).commit()
             } catch (_: Exception) { false }
@@ -489,6 +578,7 @@ class MainActivity : Activity() {
                 }
             }
             Thread {
+                var diagnosticClient: V2BoardClient? = null
                 try {
                     val accounts = JSONArray(prefs.getString("airport_accounts", "[]") ?: "[]")
                     var account: JSONObject? = null
@@ -506,11 +596,17 @@ class MainActivity : Activity() {
                     }
                     val baseUrl = V2BoardClient.normalizeApiBase(item.optString("baseUrl"))
                     appendMessageLog("operation", "点击机场订阅", item.optString("name"))
-                    val activation = V2BoardClient(baseUrl, email, password).activateSubscribeCredential()
+                    diagnosticClient = V2BoardClient(baseUrl, email, password)
+                    val previous = try { JSONObject(prefs.getString("subscribe_state_" + accountId, "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+                    val previousValidUntil = previous.optLong("validUntil", 0L)
+                    val forceNewCredential = previousValidUntil > 0L && previousValidUntil <= System.currentTimeMillis()
+                    if (forceNewCredential) appendMessageLog("operation", "订阅链接已超过10分钟，重新启用订阅凭证", item.optString("name"))
+                    val activation = diagnosticClient!!.activateSubscribeCredential(forceNewCredential)
                     val subscribeUrl = activation.subscribeUrl
                     if (!subscribeUrl.startsWith("https://")) {
                         throw IllegalStateException("服务器返回的订阅地址不是 HTTPS")
                     }
+                    persistSubscribeDiagnostic(accountId, diagnosticClient, "success")
                     val now = System.currentTimeMillis()
                     val tenMinuteDeadline = now + 10L * 60L * 1000L
                     val deadline = if (activation.expiresAtMillis > now)
@@ -540,14 +636,9 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                     val now = System.currentTimeMillis()
                     val message = (e.message ?: "未知错误").replace(Regex("https?://\\S+"), "[链接已隐藏]").take(180)
+                    persistSubscribeDiagnostic(accountId, diagnosticClient, "failed", message)
                     val state = JSONObject().put("attemptAt", now).put("status", "error").put("error", message)
-                    appendMessageLog("system", "机场订阅获取失败", message)
-                    val logsKey = "subscribe_logs_" + accountId
-                    val logs = try { JSONArray(prefs.getString(logsKey, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                    logs.put(JSONObject().put("time", now).put("result", "failed").put("message", message))
-                    while (logs.length() > 100) logs.remove(0)
-                    prefs.edit().putString("subscribe_state_" + accountId, state.toString())
-                        .putString(logsKey, logs.toString()).apply()
+                    prefs.edit().putString("subscribe_state_" + accountId, state.toString()).apply()
                     runOnUiThread {
                         showNotice("获取订阅链接失败", message)
                         val callback = "window.onSubscriptionResult && window.onSubscriptionResult(" +
@@ -562,7 +653,7 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun scanQr() {
             runOnUiThread {
-                try { IntentIntegrator(this@MainActivity).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setPrompt("扫描电视或设备上的登录二维码").setBeepEnabled(false).setOrientationLocked(false).initiateScan() }
+                try { IntentIntegrator(this@MainActivity).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setPrompt("扫描电视或设备上的登录二维码").setBeepEnabled(false).setOrientationLocked(true).initiateScan() }
                 catch (_: Exception) { showNotice("扫码暂不可用", "请检查相机权限后重试") }
             }
         }
@@ -580,6 +671,13 @@ class MainActivity : Activity() {
                 .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
             getSystemService(NotificationManager::class.java).notify((System.currentTimeMillis() % 100000).toInt(), n)
         }
+    }
+
+    override fun onDestroy() {
+        if (::glAutoUpdater.isInitialized) glAutoUpdater.stop()
+        collectionCoordinator?.cancel()
+        collectionCoordinator = null
+        super.onDestroy()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
@@ -626,6 +724,14 @@ class MainActivity : Activity() {
         } else super.onActivityResult(requestCode, resultCode, data)
     }
 
+    private lateinit var glAutoUpdater: GlAutoUpdater
+
+    override fun onResume() {
+        super.onResume()
+        if (::glAutoUpdater.isInitialized) glAutoUpdater.installPending()
+        if (::web.isInitialized) web.evaluateJavascript("window.refreshAirports && window.refreshAirports()", null)
+    }
+
     private var lastBackPressedAt = 0L
 
     @Deprecated("Deprecated in Android")
@@ -646,7 +752,3 @@ class MainActivity : Activity() {
         }
     }
 }
-
-// Collection-fix build trigger; no runtime behavior change.
-
-// Trigger build with corrected workflow.

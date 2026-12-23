@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Session 隔离测试</title>
+<style>
+body{font:16px system-ui,sans-serif;margin:16px;color:#202124}h2{font-size:20px}
+input,button{font-size:16px;padding:10px;margin:4px 0}input{width:95%;box-sizing:border-box}
+button{border:0;border-radius:8px;background:#e8eef8;color:#17365d}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f7;padding:12px;border-radius:8px}
+</style>
+</head>
+<body>
+<h2>浏览器存储隔离测试</h2>
+<p>在当前账户输入标记并写入，然后切换 A/B 账户。每个账户应只读到自己的数据。</p>
+<input id="marker" placeholder="输入账户标记，例如 ACCOUNT-A">
+<div><button onclick="writeAll()">写入四类存储</button> <button onclick="readAll()">重新读取</button></div>
+<div><button onclick="registerWorker()">注册 Service Worker</button></div>
+<pre id="result">正在检查…</pre>
+<script>
+const $=id=>document.getElementById(id);
+const dbOpen=()=>new Promise((resolve,reject)=>{
+ const req=indexedDB.open("gl-session-isolation",1);
+ req.onupgradeneeded=()=>req.result.createObjectStore("kv");
+ req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+});
+async function idbSet(value){
+ const db=await dbOpen(); await new Promise((resolve,reject)=>{
+  const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(value,"marker");
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+ });db.close();
+}
+async function idbGet(){
+ const db=await dbOpen();const value=await new Promise((resolve,reject)=>{
+  const req=db.transaction("kv").objectStore("kv").get("marker");
+  req.onsuccess=()=>resolve(req.result||"(空)");req.onerror=()=>reject(req.error);
+ });db.close();return value;
+}
+async function writeAll(){
+ const value=$("marker").value.trim()||("TEST-"+Date.now());
+ $("marker").value=value;
+ document.cookie="gl_isolation_cookie="+encodeURIComponent(value)+"; Path=/; SameSite=Lax";
+ localStorage.setItem("gl_isolation_local",value);
+ await idbSet(value);
+ await registerWorker();
+ const regs=await navigator.serviceWorker.getRegistrations();
+ if(regs.length){const cache=await caches.open("gl-isolation-cache");await cache.put("/gl-proof",new Response(value));}
+ await readAll();
+}
+async function registerWorker(){
+ if(!("serviceWorker" in navigator)){ $("result").textContent="Service Worker 不受支持";return; }
+ try{await navigator.serviceWorker.register("/sw.js",{scope:"/"});await navigator.serviceWorker.ready;}
+ catch(e){$("result").textContent="Service Worker 注册失败："+e;}
+ await readAll();
+}
+async function readAll(){
+ let idb="读取失败",sw="不支持",cache="不可用";
+ try{idb=await idbGet()}catch(e){idb="错误："+e}
+ try{sw=(await navigator.serviceWorker.getRegistrations()).map(x=>x.scope).join(", ")||"(无注册)"}catch(e){sw="错误："+e}
+ try{cache=(await caches.keys()).join(", ")||"(无缓存)"}catch(e){cache="错误："+e}
+ $("result").textContent=[
+  "Cookie: "+(document.cookie.match(/(?:^|; )gl_isolation_cookie=([^;]*)/)||[])[1]||"(空)",
+  "LocalStorage: "+(localStorage.getItem("gl_isolation_local")||"(空)"),
+  "IndexedDB: "+idb,
+  "Service Worker: "+sw,
+  "CacheStorage: "+cache
+ ].join("\n");
+}
+readAll();
+</script>
+</body></html>
