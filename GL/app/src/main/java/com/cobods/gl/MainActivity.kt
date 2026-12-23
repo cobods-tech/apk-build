@@ -378,6 +378,29 @@ class MainActivity : Activity() {
                 } catch (_: Exception) { showNotice("无法打开学习模式", "请检查登录网址和账号资料") }
             }
         }
+        @JavascriptInterface fun openAirportReplay(accountId: String) {
+            runOnUiThread {
+                try {
+                    val accounts = JSONArray(loadAirports())
+                    var found: JSONObject? = null
+                    for (i in 0 until accounts.length()) {
+                        val item = accounts.optJSONObject(i)
+                        if (item?.optString("id") == accountId) { found = item; break }
+                    }
+                    val item = found ?: return@runOnUiThread
+                    val url = item.optString("loginUrl").trim()
+                    val uri = android.net.Uri.parse(url)
+                    if (uri.scheme != "https" || uri.host.isNullOrBlank()) { showNotice("无法自动采集", "请先为该机场填写 HTTPS 登录网址"); return@runOnUiThread }
+                    appendMessageLog("operation", "按学习流程自动采集（GeckoView）", item.optString("name"))
+                    startActivity(Intent(this@MainActivity, UnifiedBrowserActivity::class.java)
+                        .putExtra("url", url)
+                        .putExtra("account_email", item.optString("loginUser"))
+                        .putExtra("account_password", item.optString("loginPassword"))
+                        .putExtra("auto_replay", true)
+                        .putExtra("airport_id", accountId))
+                } catch (_: Exception) { showNotice("无法自动采集", "请检查登录网址和账号资料") }
+            }
+        }
         @JavascriptInterface fun loadLearningSummary(): String =
             try { BrowserLearningPlugin(this@MainActivity).accountSummaries().toString() } catch (_: Exception) { "{}" }
         @JavascriptInterface fun openAccountLogin(url: String, accountId: String) {

@@ -25,8 +25,8 @@ android {
         applicationId = "com.cobods.glweb"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10494
-        versionName = "4.9.13"
+        versionCode = 10495
+        versionName = "4.9.14"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     val stableStorePath = System.getenv("GL_KEYSTORE_PATH")

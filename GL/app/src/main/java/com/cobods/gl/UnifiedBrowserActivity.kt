@@ -107,6 +107,7 @@ class UnifiedBrowserActivity : Activity() {
     private var airportEmail = ""
     private var airportPassword = ""
     private var pendingAutoLearning = false
+    private var pendingAutoReplay = false
     private var learnerExtension: WebExtension? = null
     private val learnerCommandQueue = java.util.ArrayDeque<JSONObject>()
     private val learnerCallbacks = mutableMapOf<String, (JSONObject) -> Unit>()
@@ -186,6 +187,7 @@ class UnifiedBrowserActivity : Activity() {
         airportPassword = intent.getStringExtra("account_password").orEmpty()
         learningAccountId = intent.getStringExtra("airport_id").orEmpty()
         pendingAutoLearning = intent.getBooleanExtra("start_learning", false)
+        pendingAutoReplay = intent.getBooleanExtra("auto_replay", false)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -953,6 +955,12 @@ class UnifiedBrowserActivity : Activity() {
                         pendingAutoLearning = false
                         if (!learningRecording) startLearningFlow(hostLabel(tab.url), tab.url)
                     }
+                    if (pendingAutoReplay && success) {
+                        pendingAutoReplay = false
+                        val learned = learningPlugin.workflowForUrlOrAccount(tab.url, learningAccountId)
+                        if (learned == null) toast("该机场尚未学习，请先点击“学习”")
+                        else startReplay(learned)
+                    }
                     if (learningRecording && success) {
                         sendLearnerCommand(JSONObject().put("cmd", "mode").put("on", true))
                     }
@@ -1487,7 +1495,17 @@ class UnifiedBrowserActivity : Activity() {
         }
         val saved = learningPlugin.stopLearning()
         if (!replayRunning) BrowserTaskService.stop(this)
-        toast(if (saved == null) "没有记录到操作步骤" else "学习完成，已保存：${saved.name}（${saved.steps.size} 步）")
+        if (saved == null) {
+            toast("没有记录到操作步骤，请确认页面已加载并重新学习")
+        } else {
+            toast("学习完成，已保存：${saved.name}（${saved.steps.size} 步）")
+            AlertDialog.Builder(this)
+                .setTitle("学习完成")
+                .setMessage("已保存 ${saved.steps.size} 步操作。是否立即自动执行一次并采集信息？")
+                .setPositiveButton("立即自动执行") { _, _ -> startReplay(saved) }
+                .setNegativeButton("稍后", null)
+                .show()
+        }
     }
 
     private fun minimizeBrowser() {
